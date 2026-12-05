@@ -109,10 +109,9 @@ func _ready() -> void:
 		_show_brief.call_deferred()
 
 
-## Electronics and Memory are hard to read cold, so each of their puzzles
-## opens its ? card the first time it's visited.
+## Every puzzle opens its ? card the first time it's visited.
 func _wants_brief() -> bool:
-	return (level.is_power() or level.is_memory()) and not Game.brief_seen(index)
+	return not Game.brief_seen(index)
 
 
 func _pad(sb: StyleBoxFlat, h: float, v: float) -> StyleBoxFlat:
@@ -969,12 +968,19 @@ func _show_brief() -> void:
 		var icon := _IconTile.new()
 		icon.type = t
 		row.add_child(icon)
+		var gate: bool = t in _TruthTable.GATES
+		var text_w := 420.0 if gate else 560.0
 		var col := VBoxContainer.new()
-		var head := Chips.rich("NEW BLOCK  {%s}" % t, 18, Art.CATS[BlockDefs.get_def(t)["cat"]].lightened(0.25), 560)
+		var head := Chips.rich("NEW BLOCK  {%s}" % t, 18, Art.CATS[BlockDefs.get_def(t)["cat"]].lightened(0.25), text_w)
 		head.add_theme_font_override("normal_font", Art.bold())
 		col.add_child(head)
-		col.add_child(Chips.rich(BlockDefs.get_def(t)["desc"], 17, Art.MUTED, 560))
+		col.add_child(Chips.rich(BlockDefs.get_def(t)["desc"], 17, Art.MUTED, text_w))
 		row.add_child(col)
+		if gate:
+			# a logic gate's whole behaviour fits in a little truth table
+			var tt := _TruthTable.new()
+			tt.type = t
+			row.add_child(tt)
 		vb.add_child(row)
 	var go := PillButton.make("Let's build", "next", Vector2(240, 68), Art.ACCENT)
 	go.text_color = Art.INK
@@ -1057,6 +1063,47 @@ class _IconTile extends Control:
 		var cat: Color = Art.CATS[BlockDefs.get_def(type)["cat"]]
 		Art.panel(self, Rect2(Vector2.ZERO, size), cat, 16)
 		Art.draw_icon(self, type, size * 0.5, 36, Color.WHITE)
+
+
+## Every input combination of a gate and what comes out, like the tables in
+## textbooks: inputs on the left, the gate's output (highlighted) on the right.
+class _TruthTable extends Control:
+	const GATES := ["not", "and", "or", "xor", "nand", "nor"]
+	const CW := 46.0
+	const RH := 27.0
+	var type := ""
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(CW * (2 if type == "not" else 3) + 4, RH * (3 if type == "not" else 5) + 4)
+		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+
+	func _draw() -> void:
+		var cat: Color = Art.CATS[BlockDefs.get_def(type)["cat"]]
+		var one_in := type == "not"
+		var heads: Array = ["A", "OUT"] if one_in else ["A", "B", "OUT"]
+		var rows: Array = []
+		if one_in:
+			for a in 2:
+				rows.append([a, BlockDefs.gate(type, a, 0)])
+		else:
+			for a in 2:
+				for b in 2:
+					rows.append([a, b, BlockDefs.gate(type, a, b)])
+		var w := CW * heads.size()
+		var h := RH * (rows.size() + 1)
+		var box := Rect2(2, 2, w, h)
+		Art.panel(self, box, Art.BG, 8, Art.PANEL_LINE, 1)
+		var out_col := Rect2(2 + CW * (heads.size() - 1), 2, CW, h)
+		Art.panel(self, out_col, Color(cat, 0.22), 8)
+		for c in heads.size():
+			var x := 2 + CW * (c + 0.5)
+			Art.text(self, Vector2(x, 2 + RH * 0.5), heads[c], 13, cat.lightened(0.3) if c == heads.size() - 1 else Art.MUTED, 0, Art.bold())
+		draw_line(Vector2(2, 2 + RH), Vector2(2 + w, 2 + RH), Art.PANEL_LINE, 1.0)
+		for r in rows.size():
+			var y := 2 + RH * (r + 1.5)
+			for c in heads.size():
+				var v: int = rows[r][c]
+				Art.text(self, Vector2(2 + CW * (c + 0.5), y), str(v), 16, Art.GOLD if v == 1 else Art.MUTED, 0, Art.bold())
 
 
 class _StarRow extends Control:

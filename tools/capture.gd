@@ -20,8 +20,7 @@ func _ready() -> void:
 		Game.mark_intro_seen(s["id"])
 	# Electronics puzzles open their ? card on first visit: tested further down
 	for i in LevelData.ALL.size():
-		if str(LevelData.ALL[i]).contains("/power/") or str(LevelData.ALL[i]).contains("/memory/"):
-			Game.mark_brief_seen(i)
+		Game.mark_brief_seen(i)
 	var demo := [3, 3, 2, 3, 1, 3]
 	for i in demo.size():
 		Game.set_stars(i, demo[i])
@@ -301,8 +300,7 @@ func _ready() -> void:
 	for s in LevelData.subjects():
 		Game.mark_intro_seen(s["id"])
 	for i in LevelData.ALL.size():
-		if str(LevelData.ALL[i]).contains("/power/") or str(LevelData.ALL[i]).contains("/memory/"):
-			Game.mark_brief_seen(i)
+		Game.mark_brief_seen(i)
 	Game.tutorial_done = true
 	for i in Game.levels.size():
 		Game.set_stars(i, 2 if i % 3 == 0 else 3)
@@ -313,6 +311,25 @@ func _ready() -> void:
 	main.current.show_pack("gates")
 	await _wait(0.5)
 	await _shot("20_gates_levels")
+	# a gate's NEW BLOCK card carries its truth table
+	main.show_puzzle(Game.pack_start("gates") + 5)
+	await _wait(0.6)
+	main.current._close_dialog()
+	main.current._show_brief()
+	await _wait(0.6)
+	await _shot("20b_xor_truth_table")
+	main.current._close_dialog()
+	main.show_puzzle(Game.pack_start("gates"))
+	await _wait(0.6)
+	main.current._close_dialog()
+	main.current._show_brief()
+	await _wait(0.6)
+	await _shot("20c_not_truth_table")
+	main.current._close_dialog()
+	main.show_levels()
+	await _wait(0.4)
+	main.current.show_pack("gates")
+	await _wait(0.3)
 	var g0: int = Game.pack_start("gates")
 	# a failed run must play out fully before the failure message appears:
 	# OR feeds AND's A socket, AND's B socket is left unwired (nothing lands)
