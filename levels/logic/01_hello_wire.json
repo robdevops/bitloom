@@ -7,7 +7,7 @@
   "source": ["r", "b", "y", "g"],
   "goal": ["r", "b", "y", "g"],
   "tools": {},
-  "stars": [0, 0],
+  "stars": [0, 1],
   "new_blocks": [],
   "solution": {"blocks": [], "wires": [["src", 0, "goal", 0]]}
 }

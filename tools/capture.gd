@@ -208,6 +208,30 @@ func _ready() -> void:
 	await _wait(0.5)
 	await _shot("20_gates_levels")
 	var g0: int = Game.pack_start("gates")
+	# a failed run must play out fully before the failure message appears:
+	# OR feeds AND's A socket, AND's B socket is left unwired (nothing lands)
+	var fp = await _open_solved(g0 + 1)
+	var fg := CircuitGraph.from_dict({"blocks": [
+		{"id": "o1", "type": "or", "param": "", "x": -200, "y": 60},
+		{"id": "a1", "type": "and", "param": "", "x": 60, "y": 200}],
+		"wires": [["src", 0, "o1", 0], ["src", 1, "o1", 1], ["o1", 0, "a1", 0], ["a1", 0, "goal", 0]]})
+	fg.set_io(Game.level(g0 + 1))
+	fp.graph = fg
+	fp.stage.setup(Game.level(g0 + 1), fg)
+	await _wait(0.3)
+	fp._on_run()
+	var last_move := 0.0
+	for inst in fp.stage.runner.insts:
+		for e in inst["events"]:
+			last_move = maxf(last_move, e["t1"])
+	var early_toast := false
+	var guard := 0
+	while fp._state == "running" and guard < 900:
+		if fp.stage.runner != null and fp.stage.runner.t < last_move and fp._toast.modulate.a > 0.0:
+			early_toast = true
+		await get_tree().process_frame
+		guard += 1
+	print("CHECK failure waits for every bead to stop: ", not early_toast and fp._state != "won" and (fp.stage.runner == null or fp.stage.runner.t >= last_move))
 	var gp = await _open_solved(g0 + 8) # half adder
 	await _shot("21_half_adder")
 	gp._on_run()

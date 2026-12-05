@@ -47,8 +47,14 @@ func _init(s, r: Dictionary) -> void:
 			var from: String = stage.graph.wires[e["wire"]]["from"]
 			if from != CircuitGraph.SRC:
 				_events.append({"t": e["t0"], "kind": "pass", "block": from})
+		# every bead must finish its trip before the run can end, including
+		# ones used up inside a block or left waiting at an unwired socket
+		for e in inst["events"]:
+			end_t = maxf(end_t, float(e.get("t1", e["t0"])) + 0.4)
 		var end: Dictionary = inst["end"]
 		match end.get("kind", ""):
+			"absorb":
+				end_t = maxf(end_t, end["t"] + 0.3)
 			"goal":
 				var slot: int = end["slot"]
 				var ok: bool = slot < (res["slots"] as Array).size() and res["slots"][slot]

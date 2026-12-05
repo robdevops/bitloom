@@ -69,10 +69,7 @@
     "and": 2,
     "or": 1
   },
-  "stars": [
-    2,
-    2
-  ],
+  "stars": [2, 3],
   "new_blocks": [],
   "solution": {
     "blocks": [
