@@ -2,8 +2,8 @@
   "id": 8,
   "title": "Rotate",
   "concept": "Counting and position",
-  "brief": "Colour doesn't help here. Look at where the beads are, not what they are: the first three have moved to the end. Count If sends the first N beads out YES and everything after out NO.",
-  "hint": "Count If first 3. The NO beads must come first, so wire NO into Join A and YES into Join B.",
+  "brief": "Colour doesn't help here. Look at where the beads are, not what they are: the first three need to move to the end. {counter} sends the first N beads out YES and everything after out NO.",
+  "hint": "{counter} first 3. The NO beads must come first, so wire NO into {join} A and YES into {join} B.",
   "source": ["y", "o", "p", "r", "b", "g", "b"],
   "goal": ["r", "b", "g", "b", "y", "o", "p"],
   "tools": {"counter": 1, "join": 1, "if": 1},
@@ -11,8 +11,8 @@
   "new_blocks": ["counter"],
   "solution": {
     "blocks": [
-      {"id": "b1", "type": "counter", "param": "first=3", "x": -116, "y": 24},
-      {"id": "b2", "type": "join", "param": "", "x": -116, "y": 240}
+      {"id": "b1", "type": "counter", "param": "first=3", "x": -58, "y": 23},
+      {"id": "b2", "type": "join", "param": "", "x": -58, "y": 240}
     ],
     "wires": [["src", 0, "b1", 0], ["b1", 1, "b2", 0], ["b1", 0, "b2", 1], ["b2", 0, "goal", 0]]
   }

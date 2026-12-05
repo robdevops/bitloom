@@ -145,16 +145,20 @@ func _compute_states() -> void:
 		if node == null:
 			continue
 		var m := q.size()
-		var bead_w: float = Art.bead_extent(insts[q[0]["i"]]["bead"], stage._bead_r()).x * 0.62 + 4.0
-		var step := bead_w if bead_w > 40.0 else minf(30.0, (node.size.x - 40.0) / maxf(1.0, m - 1))
+		# queued beads shrink to fit inside the block, and overlap like a stack when there are many
+		var ext: Vector2 = Art.bead_extent(insts[q[0]["i"]]["bead"], stage._bead_r())
+		var qs := minf(0.62, 22.0 / ext.y)
+		var bead_w := ext.x * qs
+		var lane := node.size.x - 44.0 # right of the icon tile
+		var step := minf(bead_w + 3.0, (lane - bead_w) / maxf(1.0, m - 1))
 		for j in m:
 			var s: Dictionary = q[j]
-			var slot: Vector2 = node.position + Vector2(node.size.x * 0.5 + (j - (m - 1) * 0.5) * step, node.size.y * 0.5 + 4)
+			var slot: Vector2 = node.position + Vector2(38.0 + lane * 0.5 + (j - (m - 1) * 0.5) * step, node.size.y - 16.0)
 			var leave_k := clampf((t - (s["dep"] - 0.22)) / 0.22, 0.0, 1.0)
 			var enter_k := clampf((t - s["arr"]) / 0.2, 0.0, 1.0)
 			var p: Vector2 = s["in_pos"].lerp(slot, ease(enter_k, -2.0))
 			s["pos"] = p.lerp(s["out_pos"], ease(leave_k, -2.0))
-			s["scale"] = lerpf(1.0, 0.62, enter_k) if leave_k <= 0.0 else lerpf(0.62, 1.0, leave_k)
+			s["scale"] = lerpf(1.0, qs, enter_k) if leave_k <= 0.0 else lerpf(qs, 1.0, leave_k)
 
 
 func _state(inst: Dictionary) -> Dictionary:

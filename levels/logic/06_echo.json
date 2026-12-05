@@ -2,15 +2,15 @@
   "id": 6,
   "title": "Echo, Echo, Echo",
   "concept": "Loops: for each, repeat N",
-  "brief": "A For loop does the same job again and again. This one sends each bead out N times before moving on to the next. Count carefully: how many copies does the goal need?",
-  "hint": "Tap the For block's label to change it from x 2 to x 3.",
+  "brief": "A {repeat} loop does the same job again and again. This one sends each bead out N times before moving on to the next. Count carefully: how many copies does the goal need?",
+  "hint": "Tap the {repeat} block's label to change it from x 2 to x 3.",
   "source": ["b", "y", "r"],
   "goal": ["b", "b", "b", "y", "y", "y", "r", "r", "r"],
   "tools": {"repeat": 1},
   "stars": [1, 2],
   "new_blocks": ["repeat"],
   "solution": {
-    "blocks": [{"id": "b1", "type": "repeat", "param": "n=3", "x": -116, "y": 150}],
+    "blocks": [{"id": "b1", "type": "repeat", "param": "n=3", "x": -58, "y": 150}],
     "wires": [["src", 0, "b1", 0], ["b1", 0, "goal", 0]]
   }
 }

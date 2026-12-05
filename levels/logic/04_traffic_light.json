@@ -3,7 +3,7 @@
   "title": "Traffic Light",
   "concept": "Chained conditions: else if",
   "brief": "Three colours need three groups: red, then yellow, then green. One question isn't enough, so ask a second question about the beads that answered NO the first time.",
-  "hint": "If red? NO goes into a second If yellow?. Join yellow then green, then Join red in front of that.",
+  "hint": "{if} red? NO goes into a second {if} yellow?. {join} yellow then green, then {join} red in front of that.",
   "source": ["g", "r", "y", "g", "y", "r", "g"],
   "goal": ["r", "r", "y", "y", "g", "g", "g"],
   "tools": {"if": 2, "join": 2},
@@ -11,10 +11,10 @@
   "new_blocks": [],
   "solution": {
     "blocks": [
-      {"id": "b1", "type": "if", "param": "color=red", "x": -420, "y": 10},
-      {"id": "b2", "type": "if", "param": "color=yellow", "x": -60, "y": 40},
-      {"id": "b3", "type": "join", "param": "", "x": 250, "y": 190},
-      {"id": "b4", "type": "join", "param": "", "x": -300, "y": 300}
+      {"id": "b1", "type": "if", "param": "color=red", "x": -210, "y": 10},
+      {"id": "b2", "type": "if", "param": "color=yellow", "x": -30, "y": 40},
+      {"id": "b3", "type": "join", "param": "", "x": 125, "y": 190},
+      {"id": "b4", "type": "join", "param": "", "x": -150, "y": 300}
     ],
     "wires": [
       ["src", 0, "b1", 0], ["b1", 1, "b2", 0], ["b2", 0, "b3", 0], ["b2", 1, "b3", 1],

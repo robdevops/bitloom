@@ -2,8 +2,8 @@
   "id": 2,
   "title": "Only Red",
   "concept": "Conditions: if / else",
-  "brief": "An If block asks every bead a question. Matching beads leave through YES, the rest through NO. Every bead must go somewhere, so send the unwanted ones to a Bin.",
-  "hint": "Wire IN into the If. YES goes to the GOAL, NO goes into the Bin.",
+  "brief": "An {if} block asks every bead a question. Matching beads leave through YES, the rest through NO. Every bead must go somewhere, so send the unwanted ones to a {bin}.",
+  "hint": "Wire IN into the {if}. YES goes to the GOAL, NO goes into the {bin}.",
   "source": ["r", "b", "r", "y", "r", "b"],
   "goal": ["r", "r", "r"],
   "tools": {"if": 1, "bin": 1},
@@ -11,8 +11,8 @@
   "new_blocks": ["if", "bin"],
   "solution": {
     "blocks": [
-      {"id": "b1", "type": "if", "param": "color=red", "x": -116, "y": 30},
-      {"id": "b2", "type": "bin", "x": 150, "y": 230, "param": ""}
+      {"id": "b1", "type": "if", "param": "color=red", "x": -58, "y": 30},
+      {"id": "b2", "type": "bin", "x": 75, "y": 230, "param": ""}
     ],
     "wires": [["src", 0, "b1", 0], ["b1", 0, "goal", 0], ["b1", 1, "b2", 0]]
   }

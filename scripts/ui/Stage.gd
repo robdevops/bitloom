@@ -16,8 +16,9 @@ signal run_reset
 
 const STRIP_H := 100.0
 const GRID := 24.0
-const PORT_R := 12.0
-const PORT_HIT := 38.0
+const SNAP := 12.0
+const PORT_R := 9.0
+const PORT_HIT := 30.0
 const BEAD_R := 21.0
 
 var level: LevelData
@@ -158,7 +159,7 @@ func _clamp_pos(p: Vector2, sz: Vector2) -> Vector2:
 
 func _snap(p: Vector2, sz: Vector2) -> Vector2:
 	var b := to_board(_clamp_pos(p, sz))
-	b = Vector2(roundf(b.x / GRID) * GRID, roundf(b.y / GRID) * GRID)
+	b = Vector2(roundf(b.x / SNAP) * SNAP, roundf(b.y / SNAP) * SNAP)
 	return _clamp_pos(to_stage(b), sz)
 
 
@@ -182,7 +183,7 @@ func add_block_auto(type: String) -> void:
 	var cols := [0, -1, 1, -2, 2, -3, 3]
 	for row in 4:
 		for c in cols:
-			var p := _clamp_pos(Vector2(size.x * 0.5 - sz.x * 0.5 + c * (sz.x + 40), STRIP_H + 24 + row * (sz.y + 24)), sz)
+			var p := _clamp_pos(Vector2(size.x * 0.5 - sz.x * 0.5 + c * (sz.x + 30), STRIP_H + 24 + row * (sz.y + 30)), sz)
 			var r := Rect2(p, sz).grow(16)
 			var free := true
 			for n in nodes.values():
@@ -285,6 +286,13 @@ func _reset_if_running() -> void:
 func _port_at(p: Vector2, want := "") -> Dictionary:
 	var best := {}
 	var best_d := PORT_HIT
+	# Blocks are small: inside a block's body only a press right on a port
+	# counts, so taps and drags on the block itself still reach the block.
+	var under := _node_at(p) if want == "" else ""
+	if under != "":
+		var body := Rect2(nodes[under].position, nodes[under].size).grow_individual(0, -10, 0, -10)
+		if body.has_point(p):
+			best_d = PORT_R + 4.0
 	var candidates: Array = []
 	candidates.append({"id": CircuitGraph.SRC, "io": "out", "idx": 0})
 	candidates.append({"id": CircuitGraph.GOAL, "io": "in", "idx": 0})
@@ -357,7 +365,7 @@ func _press(p: Vector2) -> void:
 	var id := _node_at(p)
 	if id != "":
 		var n: BlockNode = nodes[id]
-		var on_chip := n.chip_rect().has_point(p - n.position)
+		var on_chip := BlockDefs.has_params(n.type) # tap anywhere on the block: a bigger target
 		_drag_block = {"id": id, "offset": n.position - p, "start": p, "held": 0.0, "moved": false, "chip": on_chip}
 		move_child(n, get_child_count() - 2)
 		return

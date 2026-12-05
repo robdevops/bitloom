@@ -2,8 +2,8 @@
   "id": 7,
   "title": "Checkerboard",
   "concept": "Interleaving streams",
-  "brief": "The goal alternates red, blue, red, blue. Separate the colours into two lines, then Zip them back together. Zip takes one bead from A, then one from B, like the teeth of a zipper.",
-  "hint": "If red? YES into Zip A, NO into Zip B.",
+  "brief": "The goal alternates red, blue, red, blue. Separate the colours into two lines, then zip them back together. {zip} takes one bead from A, then one from B, like the teeth of a zipper.",
+  "hint": "{if} red? YES into {zip} A, NO into {zip} B.",
   "source": ["r", "r", "b", "r", "b", "b", "b", "r"],
   "goal": ["r", "b", "r", "b", "r", "b", "r", "b"],
   "tools": {"if": 1, "zip": 1, "join": 1},
@@ -11,8 +11,8 @@
   "new_blocks": ["zip"],
   "solution": {
     "blocks": [
-      {"id": "b1", "type": "if", "param": "color=red", "x": -116, "y": 24},
-      {"id": "b2", "type": "zip", "param": "", "x": -116, "y": 240}
+      {"id": "b1", "type": "if", "param": "color=red", "x": -58, "y": 23},
+      {"id": "b2", "type": "zip", "param": "", "x": -58, "y": 240}
     ],
     "wires": [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b1", 1, "b2", 1], ["b2", 0, "goal", 0]]
   }

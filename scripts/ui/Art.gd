@@ -160,9 +160,9 @@ static func _draw_row(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha: floa
 
 static func wire_points(a: Vector2, b: Vector2, n := 36) -> PackedVector2Array:
 	var dy := b.y - a.y
-	var k := clampf(absf(dy) * 0.5, 50.0, 200.0)
-	if dy < 60.0:
-		k = 110.0 + absf(b.x - a.x) * 0.12 + maxf(0.0, -dy) * 0.25
+	var k := clampf(absf(dy) * 0.5, 30.0, 200.0)
+	if dy < 30.0:
+		k = 60.0 + absf(b.x - a.x) * 0.1 + maxf(0.0, -dy) * 0.25
 	var c1 := a + Vector2(0, k)
 	var c2 := b - Vector2(0, k)
 	var pts := PackedVector2Array()
@@ -322,3 +322,21 @@ static func draw_ui_icon(ci: CanvasItem, kind: String, c: Vector2, s: float, col
 			panel(ci, Rect2(c + Vector2(-h * 0.62, 0), Vector2(h * 1.24, h * 0.85)), col, 4)
 		"info":
 			text(ci, c, "?", int(s * 0.7), col, 0, bold())
+
+
+# ------------------------------------------------------------------ chips
+
+## Width of an inline block chip of height h: icon, then the bold name.
+static func chip_width(type: String, h: float) -> float:
+	var fs := int(h * 0.62)
+	return h * 0.36 + h * 0.8 + h * 0.2 + text_width(BlockDefs.get_def(type)["name"], fs, bold()) + h * 0.42
+
+
+## A small tile that looks like the block: category colour, white icon, white name.
+static func draw_chip(ci: CanvasItem, rect: Rect2, type: String) -> void:
+	var def := BlockDefs.get_def(type)
+	var h := rect.size.y
+	panel(ci, rect, CATS[def["cat"]], h * 0.3)
+	var ic := Vector2(rect.position.x + h * 0.36 + h * 0.4, rect.get_center().y)
+	draw_icon(ci, type, ic, h * 0.68, Color.WHITE, maxf(1.6, h * 0.09))
+	text(ci, Vector2(ic.x + h * 0.4 + h * 0.2, rect.get_center().y), def["name"], int(h * 0.62), Color.WHITE, -1, bold())

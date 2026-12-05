@@ -112,3 +112,16 @@ func _test_levels() -> void:
 			_check(not wire.evaluate(lvl.fresh_source(), lvl.goal)["success"], name + ": a plain wire is not enough")
 		# a correct result must never be possible with fewer blocks than its 3-star target suggests is the minimum
 		_check(lvl.goal.size() > 0, name + ": has a goal")
+		_check_tokens(lvl.brief, name + " brief")
+		_check_tokens(lvl.hint, name + " hint")
+	for t in BlockDefs.DEFS:
+		_check_tokens(BlockDefs.DEFS[t]["desc"], "desc of " + t)
+	var src := FileAccess.get_file_as_string("res://scripts/ui/Puzzle.gd")
+	_check_tokens(src.replace("{%s}", ""), "Puzzle.gd messages")
+
+
+## Every {token} in player text must name a real block, or raw braces show in the game.
+func _check_tokens(text: String, what: String) -> void:
+	var re := RegEx.create_from_string("\\{(\\w+)\\}")
+	for m in re.search_all(text):
+		_check(BlockDefs.DEFS.has(m.get_string(1)) and m.get_string(1) not in ["source", "goal"], what + ": token {" + m.get_string(1) + "} is a block")

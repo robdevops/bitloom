@@ -21,7 +21,7 @@ var _btn_info: PillButton
 var _state := "idle" # idle | running | done
 var _clear_armed := 0.0
 var _toast: PanelContainer
-var _toast_label: Label
+var _toast_label: RichTextLabel
 var _toast_tween: Tween
 var _dialog: Control = null
 var _result: Dictionary = {}
@@ -71,11 +71,7 @@ func _ready() -> void:
 	_toast = PanelContainer.new()
 	_toast.add_theme_stylebox_override("panel", _pad(Art.stylebox(Color("232d42"), 16, Art.ACCENT, 2, 10), 22, 14))
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_label = Label.new()
-	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_toast_label.custom_minimum_size = Vector2(560, 0)
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", 20)
+	_toast_label = Chips.rich("", 20, Art.TEXT, 560, true)
 	_toast.add_child(_toast_label)
 	_toast.modulate.a = 0.0
 	add_child(_toast)
@@ -179,7 +175,7 @@ func _on_tool_empty(t: String) -> void:
 	if stage.is_busy():
 		toast("Stop the run before adding blocks.")
 	else:
-		toast("That's every %s this level allows. Delete one to move it." % BlockDefs.get_def(t)["name"])
+		toast("That's every {%s} this level allows. Delete one to move it." % t)
 
 
 func _on_run() -> void:
@@ -230,7 +226,7 @@ func _failure_reason() -> String:
 	var out: Array = _result["output"]
 	var goal := level.goal
 	if _result["dropped"] > 0:
-		return "%d bead%s spilled out of an empty socket! Every bead needs a wire to follow. Use a Bin to throw beads away on purpose." % [_result["dropped"], "" if _result["dropped"] == 1 else "s"]
+		return "%d bead%s spilled out of an empty socket! Every bead needs a wire to follow. Use a {bin} to throw beads away on purpose." % [_result["dropped"], "" if _result["dropped"] == 1 else "s"]
 	if out.is_empty():
 		return "No beads reached the GOAL. Is something wired into its socket?"
 	for k in mini(out.size(), goal.size()):
@@ -273,7 +269,7 @@ func _go_back() -> void:
 
 
 func toast(t: String, secs := 4.0) -> void:
-	_toast_label.text = t
+	Chips.fill(_toast_label, t, 20, true)
 	_toast.reset_size()
 	_layout()
 	if _toast_tween:
@@ -345,7 +341,7 @@ func _show_brief() -> void:
 	var vb := _open_dialog(720)
 	vb.add_child(_label("PUZZLE %d  /  %s" % [level.id, level.concept.to_upper()], 16, Art.ACCENT, true))
 	vb.add_child(_label(level.title, 38, Art.TEXT, true))
-	vb.add_child(_label(level.brief, 21, Color("c9d2e3"), false, 648))
+	vb.add_child(Chips.rich(level.brief, 21, Color("c9d2e3"), 648))
 	for t in level.new_blocks:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
@@ -353,8 +349,10 @@ func _show_brief() -> void:
 		icon.type = t
 		row.add_child(icon)
 		var col := VBoxContainer.new()
-		col.add_child(_label("NEW BLOCK: " + BlockDefs.get_def(t)["name"], 18, Art.CATS[BlockDefs.get_def(t)["cat"]].lightened(0.25), true))
-		col.add_child(_label(BlockDefs.get_def(t)["desc"], 17, Art.MUTED, false, 560))
+		var head := Chips.rich("NEW BLOCK  {%s}" % t, 18, Art.CATS[BlockDefs.get_def(t)["cat"]].lightened(0.25), 560)
+		head.add_theme_font_override("normal_font", Art.bold())
+		col.add_child(head)
+		col.add_child(Chips.rich(BlockDefs.get_def(t)["desc"], 17, Art.MUTED, 560))
 		row.add_child(col)
 		vb.add_child(row)
 	var go := PillButton.make("Let's build", "next", Vector2(240, 68), Art.ACCENT)

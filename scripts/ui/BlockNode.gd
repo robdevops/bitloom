@@ -3,8 +3,8 @@ extends Control
 ## The visual for one placed block. Input is handled centrally by Stage;
 ## this node only draws itself and animates.
 
-const W := 232.0
-const H := 108.0
+const W := 116.0
+const H := 54.0
 
 var id := ""
 var type := ""
@@ -16,7 +16,7 @@ var _tween: Tween
 
 
 static func size_for(t: String) -> Vector2:
-	return Vector2(170, H) if t == "bin" else Vector2(W, H)
+	return Vector2(85, H) if t == "bin" else Vector2(W, H)
 
 
 func setup(_id: String, _type: String, _param: String) -> void:
@@ -36,7 +36,7 @@ func port_local(is_input: bool, idx: int) -> Vector2:
 func chip_rect() -> Rect2:
 	if not BlockDefs.has_params(type):
 		return Rect2()
-	return Rect2(78, 52, size.x - 90, 36)
+	return Rect2(38, 27, size.x - 43, 21)
 
 
 func set_param(p: String) -> void:
@@ -98,36 +98,41 @@ func _draw() -> void:
 	var body := Art.PANEL.lerp(Art.BAD.darkened(0.4), 0.6) if doomed else Art.PANEL
 	if lifted:
 		body = body.lightened(0.05)
-	Art.panel(self, r, body, 18, cat.darkened(0.15).lerp(Color.WHITE, flash * 0.6), 2 + int(flash * 2.0), 16 if lifted else 8)
+	Art.panel(self, r, body, 10, cat.darkened(0.15).lerp(Color.WHITE, flash * 0.6), 2 + int(flash * 2.0), 10 if lifted else 5)
 	# icon tile
-	var tile := Rect2(12, 24, 56, 60)
-	Art.panel(self, tile, cat, 14)
-	Art.draw_icon(self, type, tile.get_center(), 34, Color.WHITE)
+	var tile := Rect2(6, 9, 27, 36)
+	Art.panel(self, tile, cat, 8)
+	Art.draw_icon(self, type, tile.get_center(), 19, Color.WHITE, 2.2)
 	# name
 	var has_chip := BlockDefs.has_params(type)
-	var name_y := 34.0 if has_chip else 44.0
-	Art.text(self, Vector2(80, name_y), def["name"], 22, Art.TEXT, -1, Art.bold())
+	var avail := size.x - 42.0
+	var name_y := 16.0 if has_chip else 20.0
+	Art.text(self, Vector2(38, name_y), def["name"], _fit(def["name"], 14, avail, Art.bold()), Art.TEXT, -1, Art.bold())
 	if has_chip:
 		var cr := chip_rect()
-		Art.panel(self, cr, Art.PANEL_HI, 10, Art.PANEL_LINE, 1)
+		Art.panel(self, cr, Art.PANEL_HI, 6, Art.PANEL_LINE, 1)
 		var lab := BlockDefs.param_label(param)
-		var tx := cr.position.x + 10
+		var tx := cr.position.x + 5
+		var room := cr.size.x - 18
 		if lab[1] != "":
-			draw_circle(Vector2(tx + 8, cr.get_center().y), 8, Art.bead_color(lab[1]), true, -1.0, true)
-			tx += 22
-		Art.text(self, Vector2(tx, cr.get_center().y), lab[0], 16, Art.TEXT, -1)
+			draw_circle(Vector2(tx + 5, cr.get_center().y), 5, Art.bead_color(lab[1]), true, -1.0, true)
+			tx += 13
+			room -= 13
+		Art.text(self, Vector2(tx, cr.get_center().y), lab[0], _fit(lab[0], 12, room), Art.TEXT, -1)
 		# little "tap to change" arrows
-		var ax := cr.end.x - 14
+		var ax := cr.end.x - 8
 		var ay := cr.get_center().y
-		draw_colored_polygon(PackedVector2Array([Vector2(ax - 5, ay - 2), Vector2(ax + 5, ay - 2), Vector2(ax, ay - 8)]), Art.MUTED)
-		draw_colored_polygon(PackedVector2Array([Vector2(ax - 5, ay + 2), Vector2(ax + 5, ay + 2), Vector2(ax, ay + 8)]), Art.MUTED)
+		draw_colored_polygon(PackedVector2Array([Vector2(ax - 3, ay - 1.5), Vector2(ax + 3, ay - 1.5), Vector2(ax, ay - 6)]), Art.MUTED)
+		draw_colored_polygon(PackedVector2Array([Vector2(ax - 3, ay + 1.5), Vector2(ax + 3, ay + 1.5), Vector2(ax, ay + 6)]), Art.MUTED)
 	elif def["sub"] != "":
-		Art.text(self, Vector2(80, 70), def["sub"], 15, Art.MUTED, -1)
+		var fs := _fit(def["sub"], 11, avail)
+		if Art.text_width(def["sub"], fs) <= avail:
+			Art.text(self, Vector2(38, 37), def["sub"], fs, Art.MUTED, -1)
 	# port labels
 	for k in BlockDefs.n_in(type):
 		var n := BlockDefs.port_name(type, true, k)
 		if BlockDefs.n_in(type) > 1:
-			Art.text(self, port_local(true, k) + Vector2(17, 11), n, 13, Art.MUTED, -1, Art.bold())
+			Art.text(self, port_local(true, k) + Vector2(11, -9), n, 11, Art.MUTED, -1, Art.bold())
 	for k in BlockDefs.n_out(type):
 		var n := BlockDefs.port_name(type, false, k)
 		if BlockDefs.n_out(type) > 1:
@@ -136,4 +141,11 @@ func _draw() -> void:
 				col = Art.GOOD
 			elif n == "no":
 				col = Art.BAD
-			Art.text(self, port_local(false, k) + Vector2(17, -10), n.to_upper(), 12, col, -1, Art.bold())
+			Art.text(self, port_local(false, k) + Vector2(11, 9), n.to_upper(), 11, col, -1, Art.bold())
+
+
+## Largest font size, down to 9, at which t fits in w.
+static func _fit(t: String, size: int, w: float, f: Font = null) -> int:
+	while size > 9 and Art.text_width(t, size, f) > w:
+		size -= 1
+	return size

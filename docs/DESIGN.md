@@ -130,9 +130,11 @@ The difficulty rises by **one new idea per level**, with composition levels (4, 
   "stars":  [4, 5],                      // max blocks for 3★ and for 2★
   "new_blocks": ["sort"],                // introduced in the briefing card
   "solution": {                          // reference answer, checked by tests
-    "blocks": [{"id": "b1", "type": "if", "param": "even", "x": -400, "y": 10}],
+    "blocks": [{"id": "b1", "type": "if", "param": "even", "x": -200, "y": 10}],
     "wires":  [["src", 0, "b1", 0], ["b1", 0, "goal", 0]]
   }
 }
 ```
 Colour codes: `r` red, `o` orange, `y` yellow, `g` green, `c` cyan, `b` blue, `p` purple, `k` grey, `w` white. Block positions are in board coordinates: x is measured from the board's centre line and y from the top of the board.
+
+In `brief` and `hint` text (and block descriptions and game messages), a block type in braces, such as `{if}` or `{bin}`, is shown as a small chip that looks like that block: its colour, icon and name. Plain words like "if" stay plain text. The tests reject any token that is not a block type.

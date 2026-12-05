@@ -2,8 +2,8 @@
   "id": 3,
   "title": "Reds First",
   "concept": "Partition, then combine",
-  "brief": "Nothing gets thrown away this time. Split the beads into two groups with an If, then use a Join to send one whole group, followed by the other.",
-  "hint": "If red? YES into Join A, NO into Join B. Join sends all of A before any of B.",
+  "brief": "Nothing gets thrown away this time. Split the beads into two groups with an {if}, then use a {join} to send one whole group, followed by the other.",
+  "hint": "{if} red? YES into {join} A, NO into {join} B. {join} sends all of A before any of B.",
   "source": ["b", "r", "b", "r", "r", "b"],
   "goal": ["r", "r", "r", "b", "b", "b"],
   "tools": {"if": 1, "join": 1},
@@ -11,8 +11,8 @@
   "new_blocks": ["join"],
   "solution": {
     "blocks": [
-      {"id": "b1", "type": "if", "param": "color=red", "x": -116, "y": 30},
-      {"id": "b2", "type": "join", "param": "", "x": -116, "y": 240}
+      {"id": "b1", "type": "if", "param": "color=red", "x": -58, "y": 30},
+      {"id": "b2", "type": "join", "param": "", "x": -58, "y": 240}
     ],
     "wires": [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b1", 1, "b2", 1], ["b2", 0, "goal", 0]]
   }

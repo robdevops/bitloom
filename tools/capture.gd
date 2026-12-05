@@ -25,6 +25,12 @@ func _ready() -> void:
 	main.show_puzzle(2)
 	await _wait(1.0)
 	await _shot("03_brief")
+	main.show_puzzle(1)
+	await _wait(1.0)
+	await _shot("03b_brief_if")
+	main.show_puzzle(7)
+	await _wait(1.0)
+	await _shot("03c_brief_count")
 
 	var p = await _open_solved(6)
 	await _shot("04_board")
@@ -55,6 +61,19 @@ func _ready() -> void:
 	await _wait_finished(p)
 	await _wait(0.6)
 	await _shot("08_feedback")
+
+	p = await _open_solved(1)
+	for id in p.graph.user_blocks():
+		if p.graph.blocks[id]["type"] == "bin":
+			p.stage.delete_block(id)
+	await _wait(0.4)
+	p._on_run()
+	await _wait_finished(p)
+	await _wait(0.6)
+	await _shot("09_spill_toast")
+	p._btn_hint.pressed.emit()
+	await _wait(0.5)
+	await _shot("10_hint_toast")
 	await _input_check()
 	get_tree().quit()
 
