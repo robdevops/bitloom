@@ -3,7 +3,7 @@
   "pack": "memory",
   "title": "Off Switch",
   "concept": "Set and reset",
-  "brief": "A memory you can't clear isn't much use. Add a reset: S (set) turns Q on, R (reset) turns it off, and when both are 0, Q keeps whatever it had. This is how a light switch with two buttons works, and how a game remembers you've pressed START.",
+  "brief": "A memory you can't clear isn't much use, so add a second button. S (Set) turns Q on, R (Reset) turns Q off, and when both are 0, Q keeps whatever it had. Q is still the bit being remembered, wired to the GOAL. This is how a light with separate ON and OFF buttons works, and how a game remembers you've pressed START.",
   "hint": "Q = (S {or} Q) {and} ({not} R). {branch} the {and}'s output: one copy to the GOAL, one back into the {or}.",
   "inputs": [
     "S",

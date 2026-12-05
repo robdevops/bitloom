@@ -20,7 +20,7 @@ func _ready() -> void:
 		Game.mark_intro_seen(s["id"])
 	# Electronics puzzles open their ? card on first visit: tested further down
 	for i in LevelData.ALL.size():
-		if str(LevelData.ALL[i]).contains("/power/"):
+		if str(LevelData.ALL[i]).contains("/power/") or str(LevelData.ALL[i]).contains("/memory/"):
 			Game.mark_brief_seen(i)
 	var demo := [3, 3, 2, 3, 1, 3]
 	for i in demo.size():
@@ -264,6 +264,11 @@ func _ready() -> void:
 	main.show_puzzle(Game.pack_start("power") + 1)
 	await _wait(0.8)
 	print("CHECK ? card opens only on first visit: ", main.current._dialog == null)
+	main.show_puzzle(Game.pack_start("memory") + 1)
+	await _wait(0.8)
+	print("CHECK memory puzzle opens its ? card: ", main.current._dialog != null)
+	main.current._close_dialog()
+	await _wait(0.3)
 	Game.tutorial_done = false
 	# the very first puzzle: intro card, then the tips tutorial
 	main.show_puzzle(0)
@@ -296,7 +301,7 @@ func _ready() -> void:
 	for s in LevelData.subjects():
 		Game.mark_intro_seen(s["id"])
 	for i in LevelData.ALL.size():
-		if str(LevelData.ALL[i]).contains("/power/"):
+		if str(LevelData.ALL[i]).contains("/power/") or str(LevelData.ALL[i]).contains("/memory/"):
 			Game.mark_brief_seen(i)
 	Game.tutorial_done = true
 	for i in Game.levels.size():
@@ -371,8 +376,26 @@ func _ready() -> void:
 	pp._on_run()
 	await _wait_finished(pp)
 	print("FEEDBACK power: ", pp._failure_reason())
-	print("CHECK power failure names bulbs: ", pp._failure_reason().contains("L1 ") and pp._failure_reason().contains("A o"))
+	print("CHECK power failure names bulbs: ", pp._failure_reason().begins_with("L1 ") and pp._failure_reason().contains("A o"))
 	await _shot("27b_changeover_wrong")
+	# a player's real mistake: L2 in series with the coil, so it only gets 3 V
+	var sg: CircuitGraph = pp.level.new_graph()
+	sg.add_block("switch", "sw=A", Vector2(-200, 60), "b1")
+	sg.add_block("bulb", "L2", Vector2(-260, 240), "b2")
+	sg.add_block("relay", "relay=NC", Vector2(-58, 200), "b3")
+	sg.add_block("bulb", "L1", Vector2(120, 340), "b4")
+	for w in [["src", 0, "b1", 0], ["b1", 0, "b3", 0], ["b3", 0, "b2", 0], ["b2", 0, "goal", 0],
+			["src", 0, "b3", 1], ["b3", 1, "b4", 0], ["b4", 0, "goal", 0]]:
+		sg.connect_ports(w[0], w[1], w[2], w[3])
+	pp.graph = sg
+	pp.stage.setup(pp.level, sg)
+	await _wait(0.3)
+	pp._on_run()
+	await _wait_finished(pp)
+	print("FEEDBACK power series: ", pp._failure_reason())
+	print("CHECK too-dim bulb explained: ", pp._failure_reason().begins_with("L2 is too dim"))
+	print("CHECK too-dim bulb marked on the board: ", pp.stage.flagged.values().has("L2 too dim"))
+	await _shot("27c_changeover_series")
 	# a short circuit is caught, explained, and never crashes
 	main.show_puzzle(p0 + 1)
 	await _wait(0.6)

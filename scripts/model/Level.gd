@@ -64,7 +64,10 @@ const MEMORY_PACK := [
 ## Every puzzle in play order; saves refer to puzzles by their place in this.
 ## New packs go on the end so older saves keep their places.
 const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK + MEMORY_PACK
-const PACKS := ["logic", "gates", "memory", "power"]
+## Tab order, bottom layer first: each subject builds on the one before.
+## Electricity makes switches, switches make gates, gates make memory, and
+## code runs on all of it.
+const PACKS := ["power", "gates", "memory", "logic"]
 const PACK_NAMES := {"logic": "Coding", "gates": "Logic Gates", "memory": "Memory", "power": "Electronics"}
 
 ## From this puzzle on, every block type is in the toolbox, with no limit.

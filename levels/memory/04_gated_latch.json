@@ -3,7 +3,7 @@
   "pack": "memory",
   "title": "Gated Latch",
   "concept": "Remember on command",
-  "brief": "Memory needs a moment to listen and a moment to hold. While E (enable) is 1, Q copies D. When E drops to 0, Q keeps the last value it saw, however D changes. Every bit of RAM in a computer works like this, billions of times over.",
+  "brief": "Memory needs a moment to listen and a moment to hold. D is the Data: the bit you want to store. E is Enable: the 'listen now' signal. While E is 1, Q (the remembered bit) copies D. When E drops to 0, Q keeps the last value it saw, however D changes. Every bit of RAM in a computer works like this, billions of times over.",
   "hint": "Q = (D {and} E) {or} (Q {and} {not} E). {branch} E for its two uses, and {branch} the {or}'s output to the GOAL and back into the second {and}.",
   "inputs": [
     "D",

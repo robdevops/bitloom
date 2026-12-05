@@ -3,7 +3,7 @@
   "pack": "memory",
   "title": "Toggle",
   "concept": "Flip on command",
-  "brief": "A toggle flips each time it's told to, like the power button on a remote: press once for on, again for off. Here Q must flip at the end of every tick where T is 1, and stay put when T is 0. It's also how a clock is divided down: a toggle fed 1 every tick flips every other tick.",
+  "brief": "A toggle flips each time it's told to, like the power button on a remote: press once for on, again for off. T means Toggle: when T is 1, Q (the remembered bit) must flip at the end of that tick. When T is 0, Q stays put. It's also how a clock is divided down: a toggle fed 1 every tick flips every other tick.",
   "hint": "{dff} output to a {branch}: one copy to the GOAL, one into an {xor} with T. The {xor} feeds the {dff}'s D.",
   "inputs": [
     "T"

@@ -109,10 +109,10 @@ func _ready() -> void:
 		_show_brief.call_deferred()
 
 
-## Electronics is hard to read cold, so each of its puzzles opens its ? card
-## the first time it's visited.
+## Electronics and Memory are hard to read cold, so each of their puzzles
+## opens its ? card the first time it's visited.
 func _wants_brief() -> bool:
-	return level.is_power() and not Game.brief_seen(index)
+	return (level.is_power() or level.is_memory()) and not Game.brief_seen(index)
 
 
 func _pad(sb: StyleBoxFlat, h: float, v: float) -> StyleBoxFlat:
@@ -269,6 +269,10 @@ func _go_next() -> void:
 	if not Game.is_pack_end(index):
 		main.show_puzzle(index + 1)
 	else:
+		# the end of a subject: the list opens on the next one up
+		var k := LevelData.PACKS.find(level.pack)
+		if k >= 0 and k + 1 < LevelData.PACKS.size():
+			Game.current_pack = LevelData.PACKS[k + 1]
 		_go_back()
 
 
@@ -325,9 +329,11 @@ func _on_finished() -> void:
 		_update_hint()
 		if was_locked and Game.hint_unlocked(index):
 			toast(_failure_reason() + " The hint is now unlocked.", 0.0)
+			_flag_bulbs()
 			_btn_hint.bump()
 		else:
 			toast(_failure_reason(), 0.0)
+			_flag_bulbs()
 
 
 func _failure_reason() -> String:
@@ -365,6 +371,7 @@ func _power_reason() -> String:
 	for k in moments.size():
 		if moments[k]["short"]:
 			return "Short circuit! In step %d current ran from + to \u2212 without going through a bulb or resistor. Real batteries get dangerously hot like that: make sure every path passes through something." % (k + 1)
+	_bad_bulbs.clear()
 	var out: Array = _result["output"]
 	var lit := false
 	for b in out:
@@ -375,14 +382,79 @@ func _power_reason() -> String:
 	var right := _count_right(out, level.goal)
 	for k in mini(out.size(), level.goal.size()):
 		if (out[k] as Bead).key() != (level.goal[k] as Bead).key():
-			var should := _bulbs(level.goal[k])
-			var were := _bulbs(out[k])
-			if level.inputs.is_empty():
-				return "The bulbs should be %s, but they were %s. Check the volts on the wires." % [should, were]
-			if _is_close(out, level.goal, right):
-				return "So close! Only step %d is off: they should be %s, but they were %s." % [k + 1, should, were]
-			return "In step %d (%s) the bulbs should be %s, but they were %s (%d of %d steps right). Check the volts on the wires." % [k + 1, _switches(k), should, were, right, level.goal.size()]
+			var when := "" if level.inputs.is_empty() else " in step %d (%s)" % [k + 1, _switches(k)]
+			var why := _bulb_problem(level.goal[k], out[k], when)
+			var tally := ""
+			if level.goal.size() > 1:
+				tally = " %d of %d steps right." % [right, level.goal.size()]
+				if _is_close(out, level.goal, right):
+					tally = " So close: every other step is right!"
+			return why + tally
 	return "Not quite. Compare the BULBS strip with what lit up."
+
+
+## What's wrong with the bulbs in one step, bulb by bulb, with the likely
+## cause of the first problem, e.g. "L2 is too dim: it should be fully lit.
+## It's sharing the 6 V with another part in its line..."
+var _bad_bulbs := {} # bulb name -> short problem, for the marks on the board
+
+
+func _bulb_problem(want: Bead, got: Bead, when := "") -> String:
+	_bad_bulbs.clear()
+	var ws := _bulb_states(want)
+	var gs := _bulb_states(got)
+	var issues := PackedStringArray()
+	var cause := ""
+	for j in mini(ws.size(), gs.size()):
+		var w: String = ws[j]
+		var g: String = gs[j]
+		if w == g:
+			continue
+		var name: String = level.outputs[j] if j < level.outputs.size() else "The bulb"
+		var issue := ""
+		var c := ""
+		if w == "lit" and g == "dim":
+			issue = "%s is too dim: it should be fully lit" % name
+			_bad_bulbs[name] = "too dim"
+			c = "It's sharing the %s V with another part in the same line. Give it its own path from + to \u2212." % _volts()
+		elif w == "dim" and g == "lit":
+			issue = "%s is too bright: it should be dim" % name
+			_bad_bulbs[name] = "too bright"
+			c = "It's getting the whole %s V. Put something in its line to share the voltage." % _volts()
+		elif g == "unlit":
+			issue = "%s stays off: it should be %s" % [name, "fully lit" if w == "lit" else "dim"]
+			_bad_bulbs[name] = "off"
+			c = "There's no complete loop through it from + to \u2212."
+		else:
+			issue = "%s is %s: it should be off" % [name, "lit" if g == "lit" else "dim"]
+			_bad_bulbs[name] = "should be off"
+			c = "Something still closes a loop through it."
+		issues.append(issue)
+		if cause == "":
+			cause = c
+	if issues.is_empty():
+		return "The bulbs should be %s, but they were %s." % [_bulbs(want), _bulbs(got)]
+	return "; ".join(issues) + when + ". " + cause
+
+
+## Marks the bulbs that came out wrong on the board until the run is cleared.
+func _flag_bulbs() -> void:
+	if level.is_power():
+		stage.flag_bulbs(_bad_bulbs)
+
+
+static func _bulb_states(b: Bead) -> Array:
+	var out: Array = []
+	if b.is_row():
+		for c in b.cells:
+			out.append(str(c["c"]))
+	else:
+		out.append(b.color)
+	return out
+
+
+func _volts() -> String:
+	return Stage._num(level.battery)
 
 
 ## The switches in step k, e.g. "A on, B off".
@@ -736,9 +808,9 @@ func show_tutorial() -> void:
 		{"holes": [[Rect2(src - Vector2(18, 18), Vector2(36, 36)), 18], [Rect2(goal - Vector2(18, 18), Vector2(36, 36)), 18]],
 			"text": "Drag from one connector circle to another to lay a wire", "rings": [src, goal],
 			"box": Vector2(cx + 200, mid_y + 40), "to": [src + Vector2(14, 14), goal + Vector2(14, -14)]},
-		{"holes": [[goal_strip, 14]], "text": "Make the beads arrive in this order",
+		{"holes": [[goal_strip, 14]], "text": "Make the bulbs light up like this" if level.is_power() else "Make the beads arrive in this order",
 			"box": Vector2(cx - 300, goal_strip.position.y - 70), "to": [Vector2(cx - 300, goal_strip.position.y - 4)]},
-		{"holes": [[run_r, 18]], "text": "Run to start the beads",
+		{"holes": [[run_r, 18]], "text": "Run to switch it on" if level.is_power() else "Run to start the beads",
 			"box": Vector2(run_r.get_center().x - 40, TOP + 110), "to": [Vector2(run_r.get_center().x, run_r.end.y + 4)]},
 		{"holes": [[info_r, 18]], "text": "? for instructions",
 			"box": Vector2(info_r.get_center().x - 60, TOP + 110), "to": [Vector2(info_r.get_center().x, info_r.end.y + 4)]},
@@ -747,7 +819,11 @@ func show_tutorial() -> void:
 	add_child(_tutorial)
 	_tutorial.size = size
 	_tutorial.show_tips(tips, Vector2(cx - 260, mid_y + 40))
-	_tutorial.closed.connect(func(): _tutorial = null; Game.finish_tutorial())
+	_tutorial.closed.connect(func():
+		_tutorial = null
+		Game.finish_tutorial()
+		if _wants_brief():
+			_show_brief())
 
 
 # ---------------------------------------------------------------- intro card

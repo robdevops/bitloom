@@ -28,6 +28,7 @@ var nodes := {} # id -> BlockNode
 var runner = null # Runner or PowerRunner while a run plays
 ## Power Plant: the live solution shown on the board (volts, glowing bulbs).
 var power_view: Dictionary = {}
+var flagged := {} # bulb block id -> what was wrong with it in the failed run
 ## Memory: the bits of one tick (live preview of tick 1, or the run's tick).
 var bit_view: Dictionary = {}
 var trash_hover := false
@@ -311,6 +312,7 @@ func start_run(speed: float) -> Dictionary:
 
 func stop_run() -> void:
 	runner = null
+	flagged.clear()
 	_refresh_power()
 	_refresh_bits()
 
@@ -582,6 +584,29 @@ func burst(at: Vector2, col: Color, n := 10) -> void:
 		_fx.append({"kind": "spark", "pos": at, "vel": Vector2.from_angle(a) * sp, "life": 0.0, "max": randf_range(0.35, 0.6), "col": col, "size": randf_range(2.5, 5.0)})
 
 
+## After a failed Electronics run: a red outline and a label on each bulb that
+## came out wrong, so the problem is plain on the board, not just in words.
+func flag_bulbs(bad: Dictionary) -> void:
+	flagged.clear()
+	for id in nodes:
+		var n: BlockNode = nodes[id]
+		if n.type == "bulb" and bad.has(n.param):
+			flagged[id] = "%s %s" % [n.param, bad[n.param]]
+			ring(n.position + n.size * 0.5, Art.BAD)
+
+
+func _draw_flags(ci: CanvasItem) -> void:
+	var a := snappedf(0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.008), 0.05)
+	for id in flagged:
+		if not nodes.has(id):
+			continue
+		var n: BlockNode = nodes[id]
+		var r := Rect2(n.position - Vector2(6, 6), n.size + Vector2(12, 12))
+		Art.panel(ci, r, Color(0, 0, 0, 0), 14, Color(Art.BAD, a), 3)
+		var t: String = flagged[id]
+		_tag(ci, Vector2(r.get_center().x, r.position.y - 22), t.to_upper(), Art.BAD.lightened(0.15), 0)
+
+
 func ring(at: Vector2, col: Color) -> void:
 	_fx.append({"kind": "ring", "pos": at, "life": 0.0, "max": 0.45, "col": col})
 
@@ -698,11 +723,14 @@ func _draw_strip(top: bool) -> void:
 	var label := "INPUT" if top else "GOAL"
 	if level.is_power():
 		label = ("SWITCHES" if not level.inputs.is_empty() else "POWER") if top else "BULBS"
+	var names: Array = level.inputs if top else level.outputs
+	if level.is_memory() and names.size() == 1:
+		label += ":  " + str(names[0]) # say which letter the beads are
 	Art.text(self, Vector2(rect.position.x + 14, rect.get_center().y), label, 13, Art.ACCENT if top else Art.GOLD, -1, Art.bold())
 	if top and level.is_power():
 		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), "%d V battery" % int(level.battery), 13, Art.MUTED, 1, Art.bold())
 	if top and level.is_memory():
-		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), "one row per tick", 13, Art.MUTED, 1, Art.bold())
+		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), "each bead = one tick", 13, Art.MUTED, 1, Art.bold())
 	var r := _bead_r()
 	if top:
 		var src := level.source_preview()
@@ -872,7 +900,7 @@ func _draw_overlay() -> void:
 		var name := ""
 		if level.is_power():
 			name = "+"
-		elif graph.n_src > 1 and j < level.inputs.size():
+		elif (graph.n_src > 1 or level.is_memory()) and j < level.inputs.size():
 			name = level.inputs[j]
 		if name != "":
 			Art.text(ci, srcp + Vector2(16, 13), name, 15 if name == "+" else 13, Art.BAD.lightened(0.2) if name == "+" else Art.ACCENT, -1, Art.bold())
@@ -882,12 +910,13 @@ func _draw_overlay() -> void:
 		var name := ""
 		if level.is_power():
 			name = "\u2212"
-		elif graph.n_goal > 1 and j < level.outputs.size():
+		elif (graph.n_goal > 1 or level.is_memory()) and j < level.outputs.size():
 			name = level.outputs[j]
 		if name != "":
 			Art.text(ci, gp + Vector2(16, -13), name, 15 if level.is_power() else 13, Art.BEADS["blue"].lightened(0.3) if level.is_power() else Art.GOLD, -1, Art.bold())
 	if level.is_power():
 		_draw_power_tags(ci)
+		_draw_flags(ci)
 	if level.is_memory():
 		_draw_bit_tags(ci)
 	for id in nodes:

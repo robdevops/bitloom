@@ -3,7 +3,7 @@
   "pack": "memory",
   "title": "Load and Hold",
   "concept": "A register",
-  "brief": "A register is a memory cell with a load button: when L is 1, it takes in D at the end of the tick. When L is 0, it holds on to what it has. A processor keeps the numbers it's working on in registers, and loads a new one only when an instruction says so.",
+  "brief": "A register is a memory cell with a load button. D is the Data, L means Load. When L is 1, the register takes in D at the end of the tick. When L is 0, it holds on to what it has. Q is what it's holding. A processor keeps the numbers it's working on in registers, and loads a new one only when an instruction says so.",
   "hint": "Feed the {dff}'s D from (D {and} L) {or} (Q {and} {not} L). {branch} L for its two uses, and {branch} Q to the GOAL and back into the second {and}.",
   "inputs": [
     "D",

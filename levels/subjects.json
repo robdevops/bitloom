@@ -65,7 +65,7 @@
     "tagline": "How a computer remembers",
     "doing": "You're building the part of a computer that remembers. Every circuit so far forgot everything the moment its inputs changed. Here you'll wire a gate's output back into its own input, and that loop holds on to a bit.",
     "used_for": "Everything that has to be remembered: the RAM in your phone, the save in your game, the score on screen, the countdown on a microwave. A computer's memory is billions of these little loops.",
-    "how": "Each INPUT row is one tick of time, played in order. Wires may loop back upwards, and every wire shows the 1 or 0 it carries.",
+    "how": "Time runs left to right: each bead in the INPUT strip is one tick. S, R, D and friends are the inputs, Q is the bit being remembered. Wires may loop back upwards, and every wire shows the 1 or 0 it carries.",
     "learn": [
       "or",
       "nor",

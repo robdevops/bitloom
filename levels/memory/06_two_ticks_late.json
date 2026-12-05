@@ -3,7 +3,7 @@
   "pack": "memory",
   "title": "Two Ticks Late",
   "concept": "Shift register",
-  "brief": "Chain memory cells and a bit walks along them, one cell per tick. That's a shift register. Phones use them to send data down a wire one bit at a time, and the bits arrive in order at the other end. Delay D by two ticks.",
+  "brief": "Chain memory cells and a bit walks along them, one cell per tick. That's a shift register. Phones use them to send data down a wire one bit at a time, and the bits arrive in order at the other end. D is the Data going in, Q what comes out: make Q show D two ticks late.",
   "hint": "Two {dff} in a row.",
   "inputs": [
     "D"

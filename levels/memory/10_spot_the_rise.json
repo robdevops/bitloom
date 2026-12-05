@@ -3,7 +3,7 @@
   "pack": "memory",
   "title": "Spot the Rise",
   "concept": "Edge detection",
-  "brief": "A key held down should type one letter, not a hundred. Circuits solve that by spotting the edge: the one tick where a signal goes from 0 to 1. Give 1 only on the tick when A has just turned on, by comparing A now with A one tick ago.",
+  "brief": "A key held down should type one letter, not a hundred. Circuits solve that by spotting the edge: the one tick where a signal goes from 0 to 1. A is the signal coming in. Make Q give 1 only on the tick when A has just turned on, by comparing A now with A one tick ago, and 0 every other tick.",
   "hint": "{branch} A: one copy into a {dff} (that's A one tick ago), then {not} it. {and} the other copy of A with that.",
   "inputs": [
     "A"

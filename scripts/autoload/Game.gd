@@ -53,7 +53,7 @@ func is_unlocked(i: int) -> bool:
 	return i == pack_start(level(i).pack) or get_stars(i - 1) > 0
 
 
-var current_pack := "logic" ## the pack the puzzle list shows
+var current_pack: String = LevelData.PACKS[0] ## the pack the puzzle list shows
 
 
 ## Indexes of a pack's puzzles, in order.
