@@ -396,6 +396,16 @@ func _ready() -> void:
 	print("CHECK too-dim bulb explained: ", pp._failure_reason().begins_with("L2 is too dim"))
 	print("CHECK too-dim bulb marked on the board: ", pp.stage.flagged.values().has("L2 too dim"))
 	await _shot("27c_changeover_series")
+	# bulbs dropped in take the next free name
+	var bg: CircuitGraph = pp.level.new_graph()
+	pp.graph = bg
+	pp.stage.setup(pp.level, bg)
+	pp.stage.add_block("bulb", Vector2(300, 300))
+	pp.stage.add_block("bulb", Vector2(600, 300))
+	var names: Array = []
+	for id in bg.user_blocks():
+		names.append(bg.blocks[id]["param"])
+	print("CHECK bulbs dropped in are named L1, L2: ", names == ["L1", "L2"])
 	# a short circuit is caught, explained, and never crashes
 	main.show_puzzle(p0 + 1)
 	await _wait(0.6)

@@ -219,11 +219,27 @@ func _snap(p: Vector2, sz: Vector2) -> Vector2:
 	return _clamp_pos(to_stage(b), sz)
 
 
+## The setting a new block starts with. Bulbs take the next name not on the
+## board yet (L1, then L2...), so each one dropped in is a different bulb.
+func _first_param(type: String, opts: Array) -> String:
+	if not BlockDefs.has_params(type) or opts.is_empty():
+		return ""
+	if type == "bulb":
+		var used := {}
+		for id in graph.user_blocks():
+			if graph.blocks[id]["type"] == "bulb":
+				used[graph.blocks[id]["param"]] = true
+		for o in opts:
+			if not used.has(o):
+				return o
+	return opts[0]
+
+
 func add_block(type: String, stage_pos: Vector2) -> void:
 	var opts := level.param_options(type)
 	var sz := BlockNode.size_for(type)
 	var p := _snap(stage_pos, sz)
-	var id := graph.add_block(type, opts[0] if BlockDefs.has_params(type) else "", to_board(p))
+	var id := graph.add_block(type, _first_param(type, opts), to_board(p))
 	var n := _make_node(id)
 	n.position = p
 	n.pop_in()
