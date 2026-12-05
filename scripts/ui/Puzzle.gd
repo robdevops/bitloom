@@ -822,7 +822,7 @@ func _edit_slice(id: String) -> void:
 			else:
 				st["stop"] = clampi(st["stop"] + d, 0, n)
 				st["start"] = mini(st["start"], st["stop"])
-			Sfx.play("click", 1.0 + 0.04 * st[which])
+			Sfx.play("detent", 1.0 + 0.04 * st[which])
 			stage.set_block_param(id, "%d:%d" % [st["start"], st["stop"]])
 			refresh.call()
 		minus.pressed.connect(func(): step.call(-1))

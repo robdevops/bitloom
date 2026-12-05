@@ -430,6 +430,9 @@ func _test_progress_and_sound() -> void:
 	sfx._build()
 	for k in 8:
 		_check(sfx._streams.has("note_%d" % k) and sfx._streams.has("chord_%d" % k), "note and chord %d" % k)
+	for nm in ["click", "tap", "detent", "detent_end", "relay"]:
+		var clip: AudioStreamWAV = sfx._streams.get(nm)
+		_check(clip != null and clip.mix_rate == sfx.CLICK_RATE and clip.get_length() < 0.12, "click sound %s is short and crisp" % nm)
 	sfx.free()
 
 
@@ -763,6 +766,16 @@ func _test_stage() -> void:
 	# first-time tips save progress: keep that away from the player's file
 	var save := "user://progress_stage_test.cfg"
 	root.get_node("Game").use_save_file(save)
+	# switch letters stay unique, like lamp names: a new switch takes the next
+	# free letter, and changing one to a letter in use swaps the two
+	var sw = _stage_on(LevelData.POWER_PACK[6]) # Both Switches: A and B
+	sw.add_block_auto("switch")
+	sw.add_block_auto("switch")
+	var sids: Array = sw.graph.user_blocks()
+	_check(sw.graph.blocks[sids[0]]["param"] == "sw=A" and sw.graph.blocks[sids[1]]["param"] == "sw=B", "switches: the second one dropped in is B")
+	sw._cycle_param(sids[0])
+	_check(sw.graph.blocks[sids[0]]["param"] == "sw=B" and sw.graph.blocks[sids[1]]["param"] == "sw=A", "switches: changing A to B swaps the other to A")
+	sw.queue_free()
 	# a held wire end is dropped when its block goes, so it can't be joined
 	var st = _stage_on(LevelData.GATE_PACK[0])
 	var g: CircuitGraph = st.graph

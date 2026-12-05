@@ -312,10 +312,11 @@ func _snap(p: Vector2, sz: Vector2) -> Vector2:
 func _first_param(type: String, opts: Array) -> String:
 	if not BlockDefs.has_params(type) or opts.is_empty():
 		return ""
-	if type in BlockDefs.LAMPS:
+	var group := _name_group(type)
+	if not group.is_empty():
 		var used := {}
 		for id in graph.user_blocks():
-			if graph.blocks[id]["type"] in BlockDefs.LAMPS:
+			if graph.blocks[id]["type"] in group:
 				used[graph.blocks[id]["param"]] = true
 		for o in opts:
 			if not used.has(o):
@@ -768,8 +769,14 @@ func _cycle_param(id: String) -> void:
 		return
 	var opts := level.param_options(b["type"])
 	var i := opts.find(b["param"])
-	_rename(id, opts[(i + 1) % opts.size()])
-	Sfx.play("tap", 1.0 + 0.05 * ((i + 1) % opts.size()))
+	var to := (i + 1) % opts.size()
+	_rename(id, opts[to])
+	# a dial: each setting is a ratchet stop, a little higher than the last,
+	# and coming back round to the first setting hits the end stop
+	if to == 0 and opts.size() > 2:
+		Sfx.play("detent_end")
+	else:
+		Sfx.play("detent", 1.0 + 0.05 * to)
 	edited.emit()
 
 
@@ -778,18 +785,30 @@ func set_block_param(id: String, p: String) -> void:
 	edited.emit()
 
 
-## Sets a block's param. Bulb names stay unique: a bulb already called that
-## takes this one's old name, so the two swap.
+## The parts that share one set of names with this one: lamps are named after
+## the GOAL strip (L1, L2, Q) and switches after the INPUT strip (A, B). No two
+## parts on the board share a name.
+func _name_group(type: String) -> Array:
+	if type in BlockDefs.LAMPS:
+		return BlockDefs.LAMPS
+	if type == "switch":
+		return ["switch"]
+	return []
+
+
+## Sets a block's param. Lamp and switch names stay unique: a part already
+## called that takes this one's old name, so the two swap.
 func _rename(id: String, p: String) -> void:
 	var b: Dictionary = graph.blocks[id]
 	var old: String = b["param"]
 	b["param"] = p
 	nodes[id].set_param(p)
-	if not (b["type"] in BlockDefs.LAMPS) or old == p:
+	var group := _name_group(b["type"])
+	if group.is_empty() or old == p:
 		return
 	for other in graph.user_blocks():
 		var ob: Dictionary = graph.blocks[other]
-		if other != id and ob["type"] in BlockDefs.LAMPS and ob["param"] == p:
+		if other != id and ob["type"] in group and ob["param"] == p:
 			ob["param"] = old
 			if nodes.has(other):
 				nodes[other].set_param(old)

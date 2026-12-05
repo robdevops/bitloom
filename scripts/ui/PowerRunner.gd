@@ -46,7 +46,14 @@ func update(dt: float) -> void:
 		_moment = k
 		var m: Dictionary = moments[k]
 		stage.show_power(m)
-		Sfx.play("click", 0.9, -4.0)
+		# a relay that changes over is heard: armature, then contact
+		var was: Dictionary = moments[k - 1].get("closed", {}) if k > 0 else {}
+		var now: Dictionary = m.get("closed", {})
+		var relay_moved := false
+		for id in now:
+			if stage.graph.blocks.has(id) and stage.graph.blocks[id]["type"] == "relay" and now[id] != was.get(id, now[id] if k == 0 else not now[id]):
+				relay_moved = true
+		Sfx.play("relay" if relay_moved else "click", 0.9, -4.0)
 		if m["short"]:
 			Sfx.play("error")
 			Sfx.play("spill", 1.4, -2.0)

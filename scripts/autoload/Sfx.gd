@@ -4,6 +4,15 @@ extends Node
 ## To use recorded sounds instead, put an AudioStream into _streams[name].
 
 const RATE := 22050
+## Clicks are a few milliseconds of sharp noise, so they need the full range
+## of highs: they are built at twice the rate of the tones.
+const CLICK_RATE := 44100
+## Mechanical sounds get a little random pitch and volume on every play, so
+## a run of clicks doesn't sound machine-identical.
+## Clicks are very short, so they can peak higher than the tones and still
+## sound no louder; this keeps them well clear of clipping.
+const CLICK_GAIN := 0.5
+const VARIED := ["click", "tap", "detent", "detent_end", "relay"]
 
 var enabled := true
 var _streams := {}
@@ -25,14 +34,21 @@ func play(name: String, pitch := 1.0, volume_db := 0.0) -> void:
 	var p := _players[_next]
 	_next = (_next + 1) % _players.size()
 	p.stream = _streams[name]
+	if name in VARIED:
+		pitch *= randf_range(0.97, 1.03)
+		volume_db += randf_range(-1.2, 0.0)
 	p.pitch_scale = clampf(pitch, 0.25, 4.0)
 	p.volume_db = volume_db
 	p.play()
 
 
 func _build() -> void:
-	_add("click", _tone(1900, 1300, 0.035, "tri", 0.30))
-	_add("tap", _mix(_tone(880, 1180, 0.06, "sine", 0.35), _tone(1760, 2360, 0.04, "sine", 0.10), 0.0))
+	# The click family: a dial dropping into its ratchet stops (see _detent).
+	_add("detent", _detent(DETENT), CLICK_RATE)
+	_add("detent_end", _detent(DETENT_END), CLICK_RATE)
+	_add("click", _detent(CLICK), CLICK_RATE)
+	_add("tap", _detent(TAP), CLICK_RATE)
+	_add("relay", _detent(RELAY), CLICK_RATE)
 	_add("pickup", _tone(520, 860, 0.07, "sine", 0.35))
 	_add("snap", _mix(_tone(240, 150, 0.08, "tri", 0.45, 0.18), _tone(1500, 1100, 0.03, "square", 0.10), 0.0))
 	_add("plug", _mix(_tone(420, 980, 0.07, "sine", 0.40), _tone(2200, 1800, 0.025, "tri", 0.18), 0.05))
@@ -85,14 +101,63 @@ func play_landing(k: int) -> void:
 		play("chord_%d" % (k % SCALE.size()), 1.0, -4.0)
 
 
-func _add(name: String, buf: PackedFloat32Array) -> void:
+## The settings of each click. See _detent for what the numbers mean.
+const DETENT := {"tick": 0.55, "tick_ms": 1.1, "f1": 1250.0, "f2": 2930.0, "body": 0.42, "body_ms": 5.5, "lead": 0.28, "lead_ms": 13.0}
+## The dial's end stop: lower and heavier, with a longer knock.
+const DETENT_END := {"tick": 0.5, "tick_ms": 1.4, "f1": 620.0, "f2": 1510.0, "body": 0.6, "body_ms": 11.0, "lead": 0.3, "lead_ms": 16.0}
+## A button: one light stop, no ratchet lead-in.
+const CLICK := {"tick": 0.45, "tick_ms": 0.9, "f1": 1500.0, "f2": 3400.0, "body": 0.3, "body_ms": 4.0, "lead": 0.0, "lead_ms": 0.0}
+const TAP := {"tick": 0.3, "tick_ms": 0.9, "f1": 1100.0, "f2": 2500.0, "body": 0.3, "body_ms": 5.0, "lead": 0.0, "lead_ms": 0.0}
+## A relay: the armature lands, then the contact, both dull.
+const RELAY := {"tick": 0.35, "tick_ms": 1.6, "f1": 430.0, "f2": 1180.0, "body": 0.55, "body_ms": 9.0, "lead": 0.55, "lead_ms": 9.0}
+
+
+## One stop of a ratcheting dial, in three layers:
+##  - lead: a quiet tick `lead_ms` early, the pawl riding up the tooth;
+##  - tick: a burst of bright noise dying in about `tick_ms`, the pawl
+##    hitting the next tooth;
+##  - body: two damped sines at unrelated pitches (f1, f2) dying in about
+##    `body_ms`, the knock of the knob itself. This is what makes it solid.
+## tick, body and lead are volumes (lead is a share of the tick's).
+func _detent(p: Dictionary) -> PackedFloat32Array:
+	var lead_n := int(float(p["lead_ms"]) * 0.001 * CLICK_RATE) if float(p["lead"]) > 0.0 else 0
+	var tick_tau: float = float(p["tick_ms"]) * 0.001
+	var body_tau: float = float(p["body_ms"]) * 0.001
+	var n := lead_n + int(maxf(tick_tau, body_tau) * 6.0 * CLICK_RATE)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(float(p["f1"]) * 7.0 + float(p["f2"]))
+	# bright noise: each sample minus most of the one before (a high-pass)
+	var noise := PackedFloat32Array()
+	noise.resize(n)
+	var prev := 0.0
+	for i in n:
+		var x := rng.randf() * 2.0 - 1.0
+		noise[i] = x - 0.85 * prev
+		prev = x
+	for i in n:
+		var s := 0.0
+		if lead_n > 0:
+			var tl := float(i) / CLICK_RATE
+			s += noise[i] * float(p["tick"]) * float(p["lead"]) * exp(-tl / (tick_tau * 0.7))
+		if i >= lead_n:
+			var t := float(i - lead_n) / CLICK_RATE
+			s += noise[i] * float(p["tick"]) * exp(-t / tick_tau)
+			var knock := sin(TAU * float(p["f1"]) * t) + 0.6 * sin(TAU * float(p["f2"]) * t)
+			s += knock * float(p["body"]) * exp(-t / body_tau)
+		buf[i] = s * CLICK_GAIN
+	return buf
+
+
+func _add(name: String, buf: PackedFloat32Array, rate := RATE) -> void:
 	var bytes := PackedByteArray()
 	bytes.resize(buf.size() * 2)
 	for i in buf.size():
 		bytes.encode_s16(i * 2, int(clampf(buf[i], -1.0, 1.0) * 32000.0))
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
+	w.mix_rate = rate
 	w.stereo = false
 	w.data = bytes
 	_streams[name] = w
