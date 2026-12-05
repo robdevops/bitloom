@@ -219,7 +219,7 @@ func _test_power() -> void:
 func _test_gates() -> void:
 	var lv := LevelData.load_file(LevelData.GATE_PACK[8]) # half adder: two GOAL sockets
 	var r := lv.run(CircuitGraph.from_dict(lv.solution))
-	_check(r["success"] and (r["output"][3] as Bead).key() == "row:off0,on1", "half adder 1 + 1 = 10")
+	_check(r["success"] and (r["output"][3] as Bead).key() == "row:on1,off0", "half adder 1 + 1 = 10")
 	for t in ["and", "or", "xor", "nand", "nor"]:
 		var outs := []
 		for ab in [[0, 0], [0, 1], [1, 0], [1, 1]]:

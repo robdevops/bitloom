@@ -3,7 +3,7 @@
   "pack": "gates",
   "title": "Half Adder",
   "concept": "Adding two bits",
-  "brief": "Computers add with gates. In binary, 1 + 1 = 10 (that's binary for two, not ten): the sum (S) digit is 0 and a 1 carries (C) to the next column. S is 1 when exactly one input is 1 (an {xor}), and C is 1 when both are (an {and}). The GOAL has two sockets, S and C.",
+  "brief": "Computers add with gates. In binary, 1 + 1 = 10 (that's binary for two, not ten): the sum (S) digit is 0 and a 1 carries (C) to the next column. S is 1 when exactly one input is 1 (an {xor}), and C is 1 when both are (an {and}). The GOAL has two sockets, C and S, in the order you'd write the answer.",
   "table": {
     "heads": [
       "A",
@@ -54,8 +54,8 @@
     "B"
   ],
   "outputs": [
-    "S",
-    "C"
+    "C",
+    "S"
   ],
   "source": [
     [
@@ -81,16 +81,16 @@
       "0"
     ],
     [
-      "1",
-      "0"
-    ],
-    [
-      "1",
-      "0"
+      "0",
+      "1"
     ],
     [
       "0",
       "1"
+    ],
+    [
+      "1",
+      "0"
     ]
   ],
   "tools": {
@@ -175,13 +175,13 @@
         "b3",
         0,
         "goal",
-        0
+        1
       ],
       [
         "b4",
         0,
         "goal",
-        1
+        0
       ]
     ]
   }
