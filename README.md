@@ -30,7 +30,7 @@ The game controls:
 - **?** opens the puzzle's instructions. The first puzzle you open shows a one-screen tour of the controls, which you can see again from the instructions card.
 - **Hint** unlocks after 3 runs that don't solve the puzzle. The dots under it count those runs.
 
-Stars and unlocks are saved to `user://progress.cfg`; circuits are not, so every puzzle opens on an empty board (circuits from older saves are dropped; stars are kept). **Reset** on the puzzle list (tap twice) clears all stars. **Clear** empties the board in one tap. **Run** and **Next** are always on the top bar. Next is greyed out until the puzzle is solved, and lights up after a win. The score card has its own Next. Tap outside a dialog, or anywhere while a tip is showing, to dismiss it. After a run, its results stay on the board until you change the circuit, and **Run** runs again straight away.
+Stars and unlocks are saved to `user://progress.cfg`; circuits are not, so every puzzle opens on an empty board (circuits from older saves are dropped; stars are kept). **Reset** on the puzzle list (tap twice) clears all stars. **Clear** empties the board in one tap. Each subject opens with an intro card explaining what you are doing and what it is used for (tap a section heading on the puzzle list to read it again). Hints stay on screen until you tap. **Run** and **Next** are always on the top bar. Next is greyed out until the puzzle is solved, and lights up after a win. The score card has its own Next. Tap outside a dialog, or anywhere while a tip is showing, to dismiss it. After a run, its results stay on the board until you change the circuit, and **Run** runs again straight away.
 
 ## What's in this build
 

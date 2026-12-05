@@ -100,7 +100,10 @@ func _ready() -> void:
 	_refresh_tools()
 	_info_new = not level.new_blocks.is_empty() and not Game.brief_seen(index)
 	_info_t0 = Time.get_ticks_msec()
-	if not Game.tutorial_done:
+	var subj := LevelData.subject_starting_at(index)
+	if not subj.is_empty() and not Game.intro_seen(subj["id"]):
+		show_intro.call_deferred(subj)
+	elif not Game.tutorial_done:
 		show_tutorial.call_deferred()
 
 
@@ -415,7 +418,7 @@ func _upstream_has(id: String, types: Array) -> bool:
 
 func _on_hint() -> void:
 	if Game.hint_unlocked(index):
-		toast(level.hint, 7.0)
+		toast(level.hint, 0.0) # stays until the player taps
 	else:
 		var left := Game.HINT_AFTER - Game.fails(index)
 		Sfx.play("error", 1.2, -6.0)
@@ -453,8 +456,9 @@ func toast(t: String, secs := 4.0) -> void:
 	_toast_tween.set_parallel()
 	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.18)
 	_toast_tween.tween_property(_toast, "offset_transform_scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_toast_tween.chain().tween_interval(secs)
-	_toast_tween.chain().tween_property(_toast, "modulate:a", 0.0, 0.4)
+	if secs > 0.0: # 0: stays until the player taps
+		_toast_tween.chain().tween_interval(secs)
+		_toast_tween.chain().tween_property(_toast, "modulate:a", 0.0, 0.4)
 
 
 ## Any tap dismisses a showing tip or error; the tap still goes on to do its job.
@@ -656,6 +660,23 @@ func show_tutorial() -> void:
 	_tutorial.size = size
 	_tutorial.show_tips(tips, Vector2(cx - 260, mid_y + 40))
 	_tutorial.closed.connect(func(): _tutorial = null; Game.finish_tutorial())
+
+
+# ---------------------------------------------------------------- intro card
+
+var _intro: IntroCard = null
+
+
+## The card that opens a new subject. On the very first puzzle the tips
+## tutorial follows once it closes.
+func show_intro(subj: Dictionary) -> void:
+	Game.mark_intro_seen(subj["id"])
+	_intro = IntroCard.make(subj)
+	add_child(_intro)
+	_intro.closed.connect(func():
+		_intro = null
+		if not Game.tutorial_done:
+			show_tutorial())
 
 
 # ---------------------------------------------------------------- dialogs

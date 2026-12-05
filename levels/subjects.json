@@ -1,0 +1,77 @@
+[
+  {
+    "id": "coding",
+    "pack": "logic",
+    "section": 0,
+    "first": "res://levels/logic/01_hello_wire.json",
+    "title": "Coding",
+    "tagline": "Writing programs",
+    "doing": "You're programming. Each block is an instruction, and wiring them together writes a program: data comes in, decisions are made, and a result comes out. It's the same thinking as Python or JavaScript, drawn as a picture.",
+    "used_for": "Everything with a screen. A music app shuffling your playlist, a game deciding whether you hit the target, a shop sorting products by price. Describe a job as clear steps, and a computer can do it millions of times without a mistake.",
+    "how": "Beads are the data. Wire blocks from the INPUT strip to the GOAL strip so the right beads land in the right order.",
+    "learn": [
+      "if",
+      "discard",
+      "reverse",
+      "sort",
+      "repeat"
+    ],
+    "layer": "The top layer: what programmers write every day."
+  },
+  {
+    "id": "data",
+    "pack": "logic",
+    "section": 1,
+    "first": "res://levels/data/12_how_many.json",
+    "title": "Data",
+    "tagline": "Organising information",
+    "doing": "You're choosing the right shape for data and using Python's own tools on it. Every block here is a real Python feature.",
+    "used_for": "A high-score table is a sorted list. A contact book is a dictionary. \"How many different songs?\" is a set. Picking the right shape is the first question real programmers ask, and it turns hard problems into one-liners.",
+    "how": "From here on every block is in the toolbox: len(), slices, set(), max(), map(), comprehensions, dictionaries and classes.",
+    "learn": [
+      "measure",
+      "slice",
+      "unique",
+      "map",
+      "make"
+    ],
+    "layer": "Still the top layer: the tools inside every program."
+  },
+  {
+    "id": "gates",
+    "pack": "gates",
+    "section": 0,
+    "first": "res://levels/gates/01_flip_it.json",
+    "title": "Logic Gates",
+    "tagline": "How a computer thinks",
+    "doing": "You're designing the inside of a chip. Every program ends up as billions of tiny yes-or-no decisions, and gates are those decisions. You'll build them, then combine them into a circuit that adds numbers.",
+    "used_for": "Every processor, in phones, consoles and cars, is made of gates. The adder you'll build is the circuit that does every sum a computer has ever done, copied millions of times over.",
+    "how": "Beads are bits: 0 or 1. Each gate turns its input bits into an output bit, and the INPUT strip tries every combination.",
+    "learn": [
+      "not",
+      "and",
+      "or",
+      "xor",
+      "branch"
+    ],
+    "layer": "The layer under the code: your programs end up as gates."
+  },
+  {
+    "id": "power",
+    "pack": "power",
+    "section": 0,
+    "first": "res://levels/power/01_first_light.json",
+    "title": "Electronics",
+    "tagline": "Where the 1s come from",
+    "doing": "You're wiring real circuits with a battery, bulbs, resistors, switches and relays, worked out with real physics. A 1 inside a computer is a wire with voltage on it, and here you'll see why.",
+    "used_for": "Every torch, doorbell, charger and circuit board. The first computers were built from relays like these, before transistors shrank them a billion times.",
+    "how": "Wire from the battery's + through the parts and back to −. Watch the volts on every wire and the ohms on every part.",
+    "learn": [
+      "bulb",
+      "resistor",
+      "switch",
+      "relay"
+    ],
+    "layer": "The bottom layer: everything above runs on this."
+  }
+]

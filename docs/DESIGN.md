@@ -134,6 +134,8 @@ Next to build: **Memory Vault**. It's the biggest conceptual gap, and the Machin
 
 ## 8. Presentation
 
+* **Intro cards:** each subject (Coding basics, Data, Logic Gates, Electronics) opens with an intro card the first time its first puzzle is played. The card gives context before mechanics, in three parts: what you're doing, what it's used for in the real world, and how the puzzles work. It ends with the key blocks and the subject's place in the layer stack. The text lives in `levels/subjects.json`. Tapping a section heading (with its (i)) on the level list shows the card again, and Reset makes the cards show again.
+
 * **Engine:** Godot 4.7. Press squashes, block bounces, card and toast pop-ins use 4.7's Control offset transforms (`offset_transform_scale` with a centred pivot ratio), so they never disturb container layout or hit boxes. Typed dictionaries (4.4) are used in the model.
 
 * **Look:** a dark breadboard with a dot grid snapped to a 24 px pitch, faint red and blue power rails, and flat, rounded, softly shadowed blocks colour-coded by category (flow = violet, combine = teal, transform = orange, sink = pink, list = mustard, dict = green, class = magenta). Glossy beads. Wires are thick bezier curves, tinted green for YES and red for NO, and they glow while a bead travels on them. Everything is vector-drawn (`_draw()` and StyleBoxFlat), with no bitmaps, so it stays sharp at any DPI.

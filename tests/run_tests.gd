@@ -15,8 +15,28 @@ func _init() -> void:
 	_test_power()
 	_test_scoring()
 	_test_gates()
+	_test_subjects()
 	print("\n%d passed, %d failed" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
+
+
+func _test_subjects() -> void:
+	var subs := LevelData.subjects()
+	_check(subs.size() == 4, "subjects: four intro cards")
+	for s in subs:
+		var i := LevelData.ALL.find(s.get("first", ""))
+		_check(i >= 0, "subjects: %s starts at a real puzzle" % s["id"])
+		if i < 0:
+			continue
+		var lvl := LevelData.load_file(LevelData.ALL[i])
+		_check(lvl.pack == s["pack"], "subjects: %s is in its pack" % s["id"])
+		var first_of_section: bool = lvl.id == 1 or (lvl.pack == "logic" and lvl.id == LevelData.OPEN_TOOLBOX_FROM)
+		_check(first_of_section, "subjects: %s starts its section" % s["id"])
+		_check(LevelData.subject_starting_at(i) == s, "subjects: %s found by index" % s["id"])
+		for k in ["title", "doing", "used_for", "how"]:
+			_check(str(s.get(k, "")) != "", "subjects: %s has %s" % [s["id"], k])
+		for t in s.get("learn", []):
+			_check(BlockDefs.DEFS.has(t), "subjects: %s block %s exists" % [s["id"], t])
 
 
 func _near(a: float, b: float) -> bool:

@@ -82,6 +82,37 @@ var path := ""
 var _source_sample: Array = []
 
 
+const SUBJECTS_FILE := "res://levels/subjects.json"
+static var _subjects: Array = []
+
+
+## The subjects (sections of the level list), each with its intro card text.
+static func subjects() -> Array:
+	if _subjects.is_empty():
+		var f := FileAccess.open(SUBJECTS_FILE, FileAccess.READ)
+		if f != null:
+			var data = JSON.parse_string(f.get_as_text())
+			if data is Array:
+				_subjects = data
+	return _subjects
+
+
+## The subject whose first puzzle is global index i, or {}.
+static func subject_starting_at(i: int) -> Dictionary:
+	for s in subjects():
+		if ALL.find(s.get("first", "")) == i:
+			return s
+	return {}
+
+
+## The subject for a section of the level list, or {}.
+static func subject_for(pack: String, section: int) -> Dictionary:
+	for s in subjects():
+		if s.get("pack", "") == pack and int(s.get("section", 0)) == section:
+			return s
+	return {}
+
+
 static func load_file(p: String) -> LevelData:
 	var f := FileAccess.open(p, FileAccess.READ)
 	if f == null:

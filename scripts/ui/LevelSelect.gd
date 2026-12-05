@@ -18,6 +18,7 @@ const SECTIONS := {
 	"power": ["CIRCUITS: BULBS, SWITCHES, OHMS AND RELAYS"],
 }
 var _tab_rects := {} # pack -> Rect2
+var _section_rects := {} # section index -> Rect2 (tap to reopen its intro card)
 
 
 func _ready() -> void:
@@ -115,6 +116,20 @@ func _gui_input(e: InputEvent) -> void:
 			if (_tab_rects[pack] as Rect2).has_point(e.position) and pack != Game.current_pack:
 				show_pack(pack)
 				accept_event()
+				return
+		for k in _section_rects:
+			if (_section_rects[k] as Rect2).has_point(e.position):
+				show_intro(k)
+				accept_event()
+				return
+
+
+func show_intro(section: int) -> void:
+	var subj := LevelData.subject_for(Game.current_pack, section)
+	if subj.is_empty():
+		return
+	Sfx.play("tap")
+	add_child(IntroCard.make(subj))
 
 
 func show_pack(pack: String) -> void:
@@ -137,9 +152,16 @@ func _draw() -> void:
 	Art.text(self, Vector2(size.x - 40, 44), total, 22, Art.GOLD, 1, Art.bold())
 	Art.draw_star(self, Vector2(size.x - 40 - Art.text_width(total, 22, Art.bold()) - 22, 44), 13, true)
 	var secs: Array = SECTIONS[pack]
+	_section_rects.clear()
 	for k in secs.size():
 		var y := _section_y(k)
 		Art.text(self, Vector2(_x0 + 4, y + 10), secs[k], 13, Art.ACCENT, -1, Art.bold())
+		# a little (i): tap the heading to read the subject's intro card again
+		var tw := Art.text_width(secs[k], 13, Art.bold())
+		var ic := Vector2(_x0 + 4 + tw + 16, y + 10)
+		draw_circle(ic, 9, Art.ACCENT, false, 2.0, true)
+		Art.text(self, ic + Vector2(0, 1), "i", 13, Art.ACCENT, 0, Art.bold())
+		_section_rects[k] = Rect2(_x0, y - 6, tw + 34, 32)
 	# the three layers: one pack per layer, never mixed in one puzzle
 	var x := 104.0
 	_tab_rects.clear()

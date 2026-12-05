@@ -15,6 +15,7 @@ var speed := 1.0
 var tutorial_done := false
 var _fails := {} # level index -> runs that did not solve it
 var _briefs := {} # level index -> true once its help card was opened
+var _intros := {} # subject id -> true once its intro card was shown
 
 const HINT_AFTER := 3 ## failed runs before the hint unlocks
 
@@ -103,16 +104,26 @@ func mark_brief_seen(i: int) -> void:
 	_save()
 
 
+func intro_seen(id: String) -> bool:
+	return _intros.has(id)
+
+
+func mark_intro_seen(id: String) -> void:
+	_intros[id] = true
+	_save()
+
+
 func finish_tutorial() -> void:
 	tutorial_done = true
 	_save()
 
 
-## Forgets every star, hint count and tutorial flag. Sound stays as it is.
+## Forgets every star, hint count, intro card and tutorial flag. Sound stays as it is.
 func reset_progress() -> void:
 	_stars.clear()
 	_fails.clear()
 	_briefs.clear()
+	_intros.clear()
 	tutorial_done = false
 	_save()
 
@@ -126,6 +137,8 @@ func _save() -> void:
 		cfg.set_value("fails", str(i), _fails[i])
 	for i in _briefs:
 		cfg.set_value("briefs", str(i), true)
+	for id in _intros:
+		cfg.set_value("intros", id, true)
 	cfg.set_value("settings", "tutorial_done", tutorial_done)
 	cfg.set_value("settings", "save_version", SAVE_VERSION)
 	cfg.save(SAVE_PATH)
@@ -148,6 +161,9 @@ func _load() -> void:
 				else:
 					_briefs[int(k)] = true
 	tutorial_done = cfg.get_value("settings", "tutorial_done", false)
+	if cfg.has_section("intros"):
+		for k in cfg.get_section_keys("intros"):
+			_intros[k] = true
 
 
 func save_settings() -> void:

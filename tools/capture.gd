@@ -15,6 +15,9 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(main)
 	await _wait(1.2)
 	await _shot("01_title")
+	# the intro cards are tested on their own further down
+	for s in LevelData.subjects():
+		Game.mark_intro_seen(s["id"])
 	var demo := [3, 3, 2, 3, 1, 3]
 	for i in demo.size():
 		Game.set_stars(i, demo[i])
@@ -235,6 +238,48 @@ func _ready() -> void:
 	print("CHECK Reset clears stars: ", Game.total_stars() == 0)
 	await _wait(0.5)
 	await _shot("15_levels_reset")
+	print("CHECK Reset forgets the intro cards: ", not Game.intro_seen("gates"))
+
+	# intro cards: first visit to a subject shows one, the second doesn't
+	main.show_puzzle(Game.pack_start("power"))
+	await _wait(1.0)
+	print("CHECK new subject opens with its intro card: ", main.current._intro != null)
+	await _shot("16_intro_power")
+	main.current._intro.close()
+	await _wait(0.4)
+	main.show_puzzle(Game.pack_start("power"))
+	await _wait(0.8)
+	print("CHECK intro card shows only once: ", main.current._intro == null)
+	# the very first puzzle: intro card, then the tips tutorial
+	main.show_puzzle(0)
+	await _wait(1.0)
+	await _shot("17_intro_coding")
+	var had_intro: bool = main.current._intro != null and main.current._tutorial == null
+	main.current._intro.close()
+	await _wait(0.5)
+	print("CHECK tutorial follows the first intro card: ", had_intro and main.current._tutorial != null)
+	main.current._tutorial.close()
+	await _wait(0.3)
+	# the level list heading reopens a subject's card
+	main.show_levels()
+	await _wait(0.4)
+	main.current.show_pack("gates")
+	await _wait(0.3)
+	var hr: Rect2 = main.current._section_rects[0]
+	var hp := InputEventMouseButton.new()
+	hp.button_index = MOUSE_BUTTON_LEFT
+	hp.pressed = true
+	hp.position = hr.get_center()
+	main.current._gui_input(hp)
+	await _wait(0.6)
+	var cards: Array = main.current.find_children("*", "IntroCard", false, false)
+	print("CHECK section heading reopens its intro card: ", cards.size() == 1)
+	await _shot("18_intro_gates")
+	for c in cards:
+		c.close()
+	await _wait(0.3)
+	for s in LevelData.subjects():
+		Game.mark_intro_seen(s["id"])
 	Game.tutorial_done = true
 	for i in Game.levels.size():
 		Game.set_stars(i, 2 if i % 3 == 0 else 3)
