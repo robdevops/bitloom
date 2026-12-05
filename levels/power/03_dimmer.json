@@ -3,7 +3,7 @@
   "pack": "power",
   "title": "Dimmer",
   "concept": "Ohm's law: amps = volts ÷ ohms",
-  "brief": "The bulb alone is 6 Ω, so the battery's 6 volts push 1 amp through it: fully lit. Add a {resistor} to the same loop and there are more ohms to push through, so less current flows and the bulb only glows. Amps = volts ÷ ohms. Make the bulb dim.",
+  "brief": "The bulb alone is 6 Ω, so the battery's 6 volts push 1 amp (1000 mA) through it: fully lit. Add a {resistor} to the same loop and there are more ohms to push through, so less current flows and the bulb only glows. Amps = volts ÷ ohms. Make the bulb dim.",
   "hint": "+ to the {resistor}, the resistor to the {bulb}, the bulb to −.",
   "battery": 6,
   "inputs": [],
