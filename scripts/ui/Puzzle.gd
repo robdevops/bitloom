@@ -27,7 +27,8 @@ var _toast_label: RichTextLabel
 var _toast_tween: Tween
 var _dialog: Control = null
 var _result: Dictionary = {}
-var _info_new := false # the ? button glows until a level's new blocks have been read about
+var _info_new := false # the ? button stays highlighted until a level's new blocks have been read about
+var _info_t0 := 0 # when the highlight started: it pulses once, then holds
 var _tutorial: Tutorial = null
 
 
@@ -98,6 +99,7 @@ func _ready() -> void:
 	_layout()
 	_refresh_tools()
 	_info_new = not level.new_blocks.is_empty() and not Game.brief_seen(index)
+	_info_t0 = Time.get_ticks_msec()
 	if not Game.tutorial_done:
 		show_tutorial.call_deferred()
 
@@ -172,9 +174,12 @@ func _draw() -> void:
 	for k in 3:
 		Art.draw_star(self, Vector2(right - 46 + k * 17, 38), 7, k < stars)
 	if _info_new:
-		var k := fmod(Time.get_ticks_msec() / 1000.0, 1.4) / 1.4
 		var ir := Rect2(_btn_info.position, _btn_info.size)
-		Art.panel(self, ir.grow(2 + 7 * k), Color(0, 0, 0, 0), 14 + 7 * k, Color(Art.ACCENT, 1.0 - k), 3)
+		# one pulse outwards, then a steady highlight ring
+		var k := (Time.get_ticks_msec() - _info_t0) / 1000.0 / 1.4
+		if k < 1.0:
+			Art.panel(self, ir.grow(2 + 7 * k), Color(0, 0, 0, 0), 14 + 7 * k, Color(Art.ACCENT, 1.0 - k), 3)
+		Art.panel(self, ir.grow(2), Color(0, 0, 0, 0), 14, Color(Art.ACCENT, minf(1.0, k * 2.0) * 0.9), 3)
 	# toolbar
 	var tr := Rect2(7, TOP + 3, tool_w - 14, size.y - TOP - 10)
 	Art.panel(self, tr, Color(Art.BAD, 0.25) if stage.trash_hover else Art.PANEL, 14, Art.BAD if stage.trash_hover else Art.PANEL_LINE, 2)
