@@ -1,5 +1,5 @@
 {
-  "id": 19,
+  "id": 20,
   "title": "Price List",
   "concept": "Dictionaries: key → value",
   "brief": "A dictionary looks things up: prices = {red: 3, yellow: 1, green: 2}. The colour is the key and the price is the value. Work out the total bill for this basket.",

@@ -43,9 +43,6 @@ func _run_single(type: String, param: String, specs: Array, wiring := {0: 0}) ->
 	var id := g.add_block(type, param, Vector2.ZERO)
 	g.connect_ports(CircuitGraph.SRC, 0, id, 0)
 	g.connect_ports(id, 0, CircuitGraph.GOAL, 0)
-	if BlockDefs.n_out(type) > 1:
-		var bin := g.add_block("bin", "", Vector2.ZERO)
-		g.connect_ports(id, 1, bin, 0)
 	var r := g.evaluate(_beads(specs), [])
 	return r["output"]
 
@@ -57,6 +54,11 @@ func _test_blocks() -> void:
 	_check(_keys(_run_single("repeat", "n=2", ["r", "b"])) == "red-1 red-1 blue-1 blue-1", "repeat x2")
 	_check(_keys(_run_single("sort", "value", ["r3", "b1", "g3", "y2"])) == "blue1 yellow2 red3 green3", "stable sort")
 	_check(_keys(_run_single("split", "", ["r", "b", "g", "y"])) == "red-1 green-1", "split deals A,B")
+	# letters and Discard
+	_check(_keys(_run_single("discard", "drop:ab", Bead.letters("abcab"))) == "chr:c", "discard drops picked letters")
+	_check(_keys(_run_single("discard", "keep:ab", Bead.letters("abcab"))) == "chr:a chr:b chr:a chr:b", "NOT keeps only picked letters")
+	_check(_keys(_run_single("discard", "keep: ", Bead.letters("a b"))) == "chr: ", "space can be picked")
+	_check(BlockDefs.param_label("keep:lo ")[0] == "NOT l o _", "discard label")
 	# data blocks
 	_check(_keys(_run_single("measure", "len", ["r", "b", "g"])) == "grey3", "len()")
 	_check(_keys(_run_single("measure", "sum", ["r4", "b3", "g"])) == "grey7", "sum() skips beads without numbers")
@@ -101,13 +103,13 @@ func _test_blocks() -> void:
 
 	# loops are refused
 	_check(g.can_connect(z, 0, f, 0) == "loop", "cycle detection")
-	# unconnected outputs spill
+	# unconnected outputs discard their beads, and that's allowed
 	var g2 := CircuitGraph.new()
 	var f2 := g2.add_block("if", "color=red", Vector2.ZERO)
 	g2.connect_ports("src", 0, f2, 0)
 	g2.connect_ports(f2, 0, "goal", 0)
 	var r2 := g2.evaluate(_beads(["r", "b"]), _beads(["r"]))
-	_check(r2["dropped"] == 1 and not r2["success"], "spilled beads fail")
+	_check(r2["dropped"] == 1 and r2["success"], "beads at an unconnected port are discarded, not a failure")
 	# every bead instance gets an ending
 	for inst in r["insts"]:
 		_check(not (inst["end"] as Dictionary).is_empty(), "instance has an end")
@@ -130,7 +132,7 @@ func _test_levels() -> void:
 		for id in g.user_blocks():
 			var t: String = g.blocks[id]["type"]
 			_check(lvl.tools.has(t), name + ": solution uses allowed block " + t)
-			if BlockDefs.has_params(t):
+			if BlockDefs.has_params(t) and t not in BlockDefs.EDITED:
 				_check(g.blocks[id]["param"] in lvl.param_options(t), name + ": param offered " + g.blocks[id]["param"])
 		for t in lvl.tools:
 			_check(g.count_type(t) <= lvl.tools[t], name + ": within tool limit " + t)

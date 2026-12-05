@@ -1,5 +1,5 @@
 {
-  "id": 3,
+  "id": 4,
   "title": "Reds First",
   "concept": "Partition, then combine",
   "brief": "Nothing gets thrown away this time. Split the beads into two groups with an {if}, then use a {join} to send one whole group, followed by the other.",

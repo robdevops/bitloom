@@ -1,5 +1,5 @@
 {
-  "id": 17,
+  "id": 18,
   "title": "Level Up",
   "concept": "map(): change every item",
   "brief": "Every bead needs one more point. {map} does the same thing to every item in a list, like [x + 1 for x in beads] in Python.",

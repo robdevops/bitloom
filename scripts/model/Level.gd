@@ -4,28 +4,29 @@ extends RefCounted
 
 const LOGIC_PACK := [
 	"res://levels/logic/01_hello_wire.json",
-	"res://levels/logic/02_only_red.json",
-	"res://levels/logic/03_reds_first.json",
-	"res://levels/logic/04_traffic_light.json",
-	"res://levels/logic/05_backwards.json",
-	"res://levels/logic/06_echo.json",
-	"res://levels/logic/07_checkerboard.json",
-	"res://levels/logic/08_rotate.json",
-	"res://levels/logic/09_countdown.json",
-	"res://levels/logic/10_spreadsheet.json",
-	"res://levels/data/11_how_many.json",
-	"res://levels/data/12_slice.json",
-	"res://levels/data/13_where.json",
-	"res://levels/data/14_no_repeats.json",
-	"res://levels/data/15_high_score.json",
-	"res://levels/data/16_add_it_up.json",
-	"res://levels/data/17_level_up.json",
-	"res://levels/data/18_comprehension.json",
-	"res://levels/data/19_price_list.json",
-	"res://levels/data/20_class_act.json",
+	"res://levels/logic/02_secret_message.json",
+	"res://levels/logic/03_only_red.json",
+	"res://levels/logic/04_reds_first.json",
+	"res://levels/logic/05_traffic_light.json",
+	"res://levels/logic/06_backwards.json",
+	"res://levels/logic/07_echo.json",
+	"res://levels/logic/08_checkerboard.json",
+	"res://levels/logic/09_rotate.json",
+	"res://levels/logic/10_countdown.json",
+	"res://levels/logic/11_spreadsheet.json",
+	"res://levels/data/12_how_many.json",
+	"res://levels/data/13_slice.json",
+	"res://levels/data/14_where.json",
+	"res://levels/data/15_no_repeats.json",
+	"res://levels/data/16_high_score.json",
+	"res://levels/data/17_add_it_up.json",
+	"res://levels/data/18_level_up.json",
+	"res://levels/data/19_comprehension.json",
+	"res://levels/data/20_price_list.json",
+	"res://levels/data/21_class_act.json",
 ]
 ## From this puzzle on, every block type is in the toolbox, with no limit.
-const OPEN_TOOLBOX_FROM := 11
+const OPEN_TOOLBOX_FROM := 12
 const UNLIMITED := 99
 
 var id := 0

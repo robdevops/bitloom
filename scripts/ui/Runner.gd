@@ -106,9 +106,8 @@ func _fire(e: Dictionary) -> void:
 			var inst: Dictionary = insts[e["i"]]
 			stage.pulse_block(inst["end"]["block"])
 		"drop":
-			Sfx.play("spill")
-			var end: Dictionary = insts[e["i"]]["end"]
-			stage.ring(stage.port_pos(end["block"], false, end["port"]), Art.BAD)
+			# no wire: the bead is discarded quietly, like an unused value
+			Sfx.play("bin", 1.3, -9.0)
 
 
 func _sample(wi: int, k: float) -> Vector2:
@@ -215,10 +214,10 @@ func _state(inst: Dictionary) -> Dictionary:
 			var port: Vector2 = stage.port_pos(end["block"], false, end["port"])
 			if t < end["t"]:
 				return _hold(end["block"], prev_pos, port, prev_t, end["t"])
-			var k: float = (t - end["t"]) / 0.7
+			var k: float = (t - end["t"]) / 0.35
 			if k >= 1.0:
 				return {}
-			return {"pos": port + Vector2(18 * k, 30 * k + 170 * k * k), "scale": 1.0 - 0.3 * k, "alpha": 1.0 - k}
+			return {"pos": port + Vector2(0, 14 * k), "scale": 1.0 - 0.6 * k, "alpha": 1.0 - k}
 	return {}
 
 

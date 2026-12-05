@@ -8,6 +8,7 @@ var _back: PillButton
 var _x0 := 0.0
 
 const SECTION_Y := 128.0
+const COLS := 6
 const SECTIONS: Array[String] = ["BASICS: DECISIONS, LOOPS AND ORDER", "DATA: LISTS, DICTIONARIES AND CLASSES"]
 
 
@@ -28,20 +29,28 @@ func _ready() -> void:
 
 func _layout() -> void:
 	_back.position = Vector2(20, 14)
-	var cw := 204.0
-	var ch := 112.0
 	var gap := 12.0
-	var cols := 5
-	var total_w := cols * cw + (cols - 1) * gap
+	var cw := minf(204.0, (size.x - 60.0 - (COLS - 1) * gap) / COLS)
+	var ch := 112.0
+	var total_w := COLS * cw + (COLS - 1) * gap
 	var x0 := (size.x - total_w) * 0.5
 	_x0 = x0
 	for i in _cards.size():
 		var c: LevelCard = _cards[i]
 		c.size = Vector2(cw, ch)
-		var row := i / cols
-		# a section header sits above each group of two rows
-		var y := SECTION_Y + 26.0 + row * (ch + gap) + (row / 2) * 34.0
-		c.position = Vector2(x0 + (i % cols) * (cw + gap), y)
+		# each section starts on a new row, under its header
+		var sec := 0 if i < LevelData.OPEN_TOOLBOX_FROM - 1 else 1
+		var local := i - (0 if sec == 0 else LevelData.OPEN_TOOLBOX_FROM - 1)
+		var y := _section_y(sec) + 26.0 + (local / COLS) * (ch + gap)
+		c.position = Vector2(x0 + (local % COLS) * (cw + gap), y)
+
+
+## Rows of cards in the first section decide where the second one starts.
+func _section_y(sec: int) -> float:
+	if sec == 0:
+		return SECTION_Y
+	var rows := ceili((LevelData.OPEN_TOOLBOX_FROM - 1) / float(COLS))
+	return SECTION_Y + 26.0 + rows * (112.0 + 12.0) + 10.0
 
 
 func _on_card(i: int) -> void:
@@ -63,7 +72,7 @@ func _draw() -> void:
 	Art.text(self, Vector2(size.x - 40, 44), total, 22, Art.GOLD, 1, Art.bold())
 	Art.draw_star(self, Vector2(size.x - 40 - Art.text_width(total, 22, Art.bold()) - 22, 44), 13, true)
 	for k in SECTIONS.size():
-		var y := SECTION_Y + k * (2 * (112.0 + 12.0) + 34.0)
+		var y := _section_y(k)
 		Art.text(self, Vector2(_x0 + 4, y + 10), SECTIONS[k], 13, Art.ACCENT, -1, Art.bold())
 	# the three layers: one pack per layer, never mixed in one puzzle
 	var tabs := [["Coding", true], ["Logic Gates", false], ["Electronics", false]]

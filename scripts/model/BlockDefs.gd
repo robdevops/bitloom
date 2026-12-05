@@ -70,17 +70,19 @@ const DEFS := {
 		"name": "Get", "inputs": ["in"], "outputs": ["out"], "cat": "class", "sub": "",
 		"desc": "Reads one field from each object, like fruit.price in Python. Tap it to choose the field.",
 	},
-	"bin": {
-		"name": "Bin", "inputs": ["in"], "outputs": [], "cat": "sink", "sub": "discard",
-		"desc": "Throws beads away on purpose. A bead with no wire to follow spills, and spills fail the level!",
+	"discard": {
+		"name": "Discard", "inputs": ["in"], "outputs": ["out"], "cat": "sink", "sub": "",
+		"desc": "Throws away the letters you pick and lets the rest through. Switch on NOT to flip it: then you pick the letters to keep, and everything else is thrown away. In Python: [c for c in text if c not in picked].",
 	},
 }
 
 ## Toolbar order.
 const TOOL_ORDER: Array[String] = [
 	"if", "counter", "join", "zip", "split", "reverse", "repeat", "sort",
-	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "bin",
+	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "discard",
 ]
+## Blocks set up with an editor dialog instead of tapping through options.
+const EDITED: Array[String] = ["discard"]
 ## Blocks whose output beads are new data, built inside the block.
 const BUILDERS: Array[String] = ["measure", "enumerate", "map", "lookup", "make", "get"]
 
@@ -125,6 +127,8 @@ static func param_options(t: String, source: Array) -> Array:
 			return ["n=2", "n=3"]
 		"measure":
 			return ["len", "sum", "max", "min"]
+		"discard":
+			return ["drop:"]
 		"slice":
 			return ["0:3", "1:4", "2:", "::2", "1::2"]
 		"map":
@@ -141,7 +145,7 @@ static func param_options(t: String, source: Array) -> Array:
 
 
 static func has_params(t: String) -> bool:
-	return t in ["if", "counter", "repeat", "sort", "measure", "slice", "map", "lookup", "make", "get"]
+	return t in ["if", "counter", "repeat", "sort", "measure", "slice", "map", "lookup", "make", "get", "discard"]
 
 
 ## Does a bead pass an If question?
@@ -193,6 +197,11 @@ static func param_label(param: String) -> Array:
 	if param.begins_with("cell"):
 		var f := param.substr(4)
 		return ["by ." + f.get_slice(":", 1) if ":" in f else "by col %d" % (int(f) + 1), ""]
+	if param.begins_with("drop:") or param.begins_with("keep:"):
+		var picked := spaced(param.substr(5))
+		if param.begins_with("keep:"):
+			return ["NOT " + picked, ""]
+		return ["drop " + picked if picked != "" else "pick letters", ""]
 	if param in ["len", "sum", "max", "min"]:
 		return [param + "()", ""]
 	if is_slice(param):
@@ -210,6 +219,32 @@ static func param_label(param: String) -> Array:
 	if param.begins_with("field:"):
 		return ["." + param.get_slice(":", 2), ""]
 	return [param, ""]
+
+
+## "lo w" -> "l o _ w" for a block label (a space shows as _).
+static func spaced(letters: String) -> String:
+	var parts := PackedStringArray()
+	for ch in letters:
+		parts.append("_" if ch == " " else ch)
+	return " ".join(parts)
+
+
+## Does Discard throw this bead away?
+static func discards(param: String, b: Bead) -> bool:
+	var picked := b.is_letter() and param.substr(5).contains(b.letter)
+	return not picked if param.begins_with("keep:") else picked
+
+
+## The different letters in a list of beads, in alphabetical order (space first).
+static func letters_in(beads: Array) -> Array[String]:
+	var seen := {}
+	for b in beads:
+		if (b as Bead).is_letter():
+			seen[b.letter] = true
+	var out: Array[String] = []
+	out.assign(seen.keys())
+	out.sort()
+	return out
 
 
 static func is_slice(param: String) -> bool:

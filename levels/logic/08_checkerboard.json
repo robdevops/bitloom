@@ -1,5 +1,5 @@
 {
-  "id": 7,
+  "id": 8,
   "title": "Checkerboard",
   "concept": "Interleaving streams",
   "brief": "The goal alternates red, blue, red, blue. Separate the colours into two lines, then zip them back together. {zip} takes one bead from A, then one from B, like the teeth of a zipper.",

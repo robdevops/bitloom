@@ -19,6 +19,7 @@ var uid: int
 var color: String = "grey"
 var value: int = -1
 var cells: Array = [] # Array of {"c": String, "v": int}
+var letter := "" ## a text bead: one character (may be a space)
 
 
 func _init() -> void:
@@ -31,6 +32,10 @@ func _init() -> void:
 ## ["g", "b5", "y"] is a row bead with three cells.
 static func parse(spec) -> Bead:
 	var b := Bead.new()
+	if spec is String and spec.begins_with("'") and spec.length() == 2:
+		b.color = "white"
+		b.letter = spec.substr(1)
+		return b
 	if spec is Array:
 		b.color = "white"
 		for s in spec:
@@ -86,11 +91,26 @@ func clone() -> Bead:
 	b.color = color
 	b.value = value
 	b.cells = cells.duplicate(true)
+	b.letter = letter
 	return b
+
+
+## Level data for a text: "hi!" -> ["'h", "'i", "'!"]
+static func letters(text: String) -> Array:
+	var out: Array = []
+	for ch in text:
+		out.append("'" + ch)
+	return out
+
+
+func is_letter() -> bool:
+	return letter != ""
 
 
 ## Identity used to compare a result against the goal.
 func key() -> String:
+	if is_letter():
+		return "chr:" + letter
 	if is_row():
 		var parts := PackedStringArray()
 		for c in cells:
@@ -101,6 +121,8 @@ func key() -> String:
 
 ## Human readable description for feedback messages.
 func describe() -> String:
+	if is_letter():
+		return "a space" if letter == " " else "'%s'" % letter
 	if is_row():
 		var parts := PackedStringArray()
 		for c in cells:

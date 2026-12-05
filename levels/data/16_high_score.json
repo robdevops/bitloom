@@ -1,5 +1,5 @@
 {
-  "id": 15,
+  "id": 16,
   "title": "High Score",
   "concept": "max() and min()",
   "brief": "Which score is the highest? You could sort and pick the last one, but Python has max() for that, and min() for the lowest. {measure} can do both.",

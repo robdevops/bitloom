@@ -1,5 +1,5 @@
 extends Node
-## Block-name chips for player text. A token such as {if} or {bin} in a
+## Block-name chips for player text. A token such as {if} or {join} in a
 ## brief, hint or message is shown as a small tile that looks like that
 ## block: its category colour, its icon and its name. Each chip is drawn
 ## once at startup into an off-screen viewport and kept as a texture.

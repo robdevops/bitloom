@@ -24,6 +24,7 @@ The game controls:
 - **Drag from a block in the toolbar** to place it. **Tap** a block in the toolbar to drop it in a free spot.
 - **Drag from socket to socket** to wire. **Tap a wire** to remove it.
 - **Tap a block** that has a setting to change its question or setting.
+- An output with **no wire** throws its beads away, like a value a program never uses.
 - **Long-press** a block, or drag it back onto the toolbar, to delete it.
 - **Run** plays the circuit.
 - **?** opens the puzzle's instructions. The first puzzle you open shows a one-screen tour of the controls, which you can see again from the instructions card.
@@ -33,7 +34,7 @@ Progress (stars) and each level's circuit are saved to `user://progress.cfg`.
 
 ## What's in this build
 
-- **Logic Lab pack (coding layer):** 20 levels. Levels 1–10 cover filtering, partitioning, chained conditions, stacks, loops, interleaving, indexing, pipelines and sorting tabular data. Levels 11–20 teach Python data types: `len()`, slicing, `enumerate()` and tuples, `set()`, `max()`/`min()`, `sum()`, `map()`, list comprehensions, dictionaries and classes. From level 11 every block is in the toolbox. See [docs/DESIGN.md](docs/DESIGN.md) for the level table, block reference, and the planned **Logic Gates** and **Electronics** packs. Each layer is a separate pack, and layers never mix within a level.
+- **Logic Lab pack (coding layer):** 21 levels. Levels 1–11 cover text as a list of letters, filtering, partitioning, chained conditions, stacks, loops, interleaving, indexing, pipelines and sorting tabular data. Levels 12–21 teach Python data types: `len()`, slicing, `enumerate()` and tuples, `set()`, `max()`/`min()`, `sum()`, `map()`, list comprehensions, dictionaries and classes. From level 12 every block is in the toolbox. See [docs/DESIGN.md](docs/DESIGN.md) for the level table, block reference, and the planned **Logic Gates** and **Electronics** packs. Each layer is a separate pack, and layers never mix within a level.
 - **Look:** crisp vector graphics throughout, with no bitmaps. Spring and squash tweens, particles and confetti.
 - **Sound:** all sound effects are synthesised at runtime, so the game ships no audio assets.
 - **Mobile-ready controls:** large touch targets, and no interaction needs hover.

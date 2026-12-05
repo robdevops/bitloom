@@ -44,6 +44,7 @@ func _ready() -> void:
 	stage.edited.connect(_on_edited)
 	stage.message.connect(func(t): toast(t))
 	stage.run_reset.connect(func(): _set_state("idle"))
+	stage.edit_requested.connect(_edit_discard)
 
 	for t in level.tool_types():
 		var tb := ToolButton.new()
@@ -264,8 +265,6 @@ func _on_finished() -> void:
 func _failure_reason() -> String:
 	var out: Array = _result["output"]
 	var goal := level.goal
-	if _result["dropped"] > 0:
-		return "%d bead%s spilled out of an empty socket! Every bead needs a wire to follow. Use a {bin} to throw beads away on purpose." % [_result["dropped"], "" if _result["dropped"] == 1 else "s"]
 	if out.is_empty():
 		return "No beads reached the GOAL. Is something wired into its socket?"
 	for k in mini(out.size(), goal.size()):
@@ -324,6 +323,76 @@ func toast(t: String, secs := 4.0) -> void:
 	_toast_tween.tween_property(_toast, "offset_transform_scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_toast_tween.chain().tween_interval(secs)
 	_toast_tween.chain().tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+
+# ---------------------------------------------------------------- discard editor
+
+## Pick letters for a Discard block. NOT flips it from "throw these away"
+## to "keep only these".
+func _edit_discard(id: String) -> void:
+	var vb := _open_dialog(700)
+	vb.add_child(_label("DISCARD", 16, Art.CATS["sink"].lightened(0.25), true))
+	vb.add_child(_label("Tap letters to pick them.", 20, Art.TEXT, false, 620))
+	var mode_row := HBoxContainer.new()
+	mode_row.add_theme_constant_override("separation", 10)
+	var b_drop := PillButton.make("Throw these away", "", Vector2(250, 52))
+	var b_keep := PillButton.make("NOT: keep only these", "", Vector2(270, 52))
+	b_drop.font_size = 17
+	b_keep.font_size = 17
+	mode_row.add_child(b_drop)
+	mode_row.add_child(b_keep)
+	vb.add_child(mode_row)
+	var grid := HFlowContainer.new() # wraps like a keyboard; the wide space key doesn't stretch a column
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	vb.add_child(grid)
+	var code := _label("", 17, Art.MUTED, false, 620)
+	vb.add_child(code)
+	var tiles := {}
+	var refresh := func():
+		var p: String = graph.blocks[id]["param"]
+		var keep := p.begins_with("keep:")
+		b_drop.color = Art.CATS["sink"] if not keep else Art.PANEL_HI
+		b_keep.color = Art.ACCENT if keep else Art.PANEL_HI
+		b_keep.text_color = Art.INK if keep else Art.TEXT
+		for ch in tiles:
+			var on := p.substr(5).contains(ch)
+			var t: PillButton = tiles[ch]
+			t.color = (Art.ACCENT if keep else Art.CATS["sink"]) if on else Art.PANEL_HI
+			t.text_color = Art.INK if on and keep else Art.TEXT
+			t.queue_redraw()
+		b_drop.queue_redraw()
+		b_keep.queue_redraw()
+		var shown := '"%s"' % p.substr(5)
+		code.text = ("text = [c for c in text if c in %s]" if keep else "text = [c for c in text if c not in %s]") % shown
+	var set_param := func(keep: bool, letters: String):
+		stage.set_block_param(id, ("keep:" if keep else "drop:") + letters)
+		refresh.call()
+	b_drop.pressed.connect(func(): set_param.call(false, graph.blocks[id]["param"].substr(5)))
+	b_keep.pressed.connect(func(): set_param.call(true, graph.blocks[id]["param"].substr(5)))
+	for ch in BlockDefs.letters_in(level.source_preview()):
+		var t := PillButton.make("space" if ch == " " else ch, "", Vector2(116 if ch == " " else 56, 56))
+		t.font_size = 24 if ch != " " else 17
+		t.accessibility_name = "space" if ch == " " else ch
+		t.pressed.connect(func():
+			var p: String = graph.blocks[id]["param"]
+			var letters := p.substr(5)
+			letters = letters.replace(ch, "") if letters.contains(ch) else letters + ch
+			var sorted_letters: Array[String] = []
+			for c in letters:
+				sorted_letters.append(c)
+			sorted_letters.sort()
+			set_param.call(p.begins_with("keep:"), "".join(sorted_letters)))
+		grid.add_child(t)
+		tiles[ch] = t
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_END
+	var done := PillButton.make("Done", "next", Vector2(180, 60), Art.ACCENT)
+	done.text_color = Art.INK
+	done.pressed.connect(_close_dialog)
+	hb.add_child(done)
+	vb.add_child(hb)
+	refresh.call()
 
 
 # ---------------------------------------------------------------- tutorial

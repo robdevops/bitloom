@@ -12,7 +12,7 @@ The game covers three **layers** of computing. Each layer is its own level pack,
 
 | Layer | Pack | The "beads" are… | The blocks are… |
 |---|---|---|---|
-| Coding (built) | Logic Lab | coloured / numbered beads, table rows, tuples, objects | If, Count If, Join, Zip, Split, Reverse, For x N, Sort, Bin; then Measure, Slice, Enumerate, Unique, Map, Lookup, Make, Get |
+| Coding (built) | Logic Lab | coloured / numbered beads, table rows, tuples, objects | If, Count If, Join, Zip, Split, Reverse, For x N, Sort, Discard; then Measure, Slice, Enumerate, Unique, Map, Lookup, Make, Get |
 | Digital logic (planned) | Gate House | bits: 0 / 1 beads | NOT, AND, OR, XOR, then half-adder, latch, counter |
 | Electronics (planned) | Power Plant | pulses of current | battery, switch, bulb, resistor, series / parallel, relay |
 
@@ -27,7 +27,7 @@ The game covers three **layers** of computing. Each layer is its own level pack,
 ### Rules
 * Beads flow **one way**, from IN towards GOAL. A wire that would create a loop is refused when you try to connect it.
 * Each socket holds **one wire**. Plugging into a used socket replaces the old wire, and dragging from a used input picks its wire up again.
-* **Every bead needs a home.** A bead that reaches an output with no wire **spills**, and a spill fails the run. The player must throw beads away on purpose, with a **Bin**. This teaches that programs must handle every case: there is no silent "else".
+* **Unused data is discarded.** A bead that reaches an output with no wire is quietly thrown away, like a value a real program never uses. Filtering is just leaving an output unconnected.
 * Each level limits which blocks are available and how many of each. Some levels include a red-herring block.
 
 ## 3. Execution model
@@ -50,7 +50,9 @@ The engine is `scripts/model/Graph.gd`, with no scene dependencies, and it is un
 | **Reverse** | in → out | collects all, emits last-in first-out | stacks |
 | **For x N** | in → out | emits each bead N times | loops |
 | **Sort** *(by number / by column k)* | in → out | stable, ascending | sorting, sort keys, stability |
-| **Bin** | in | discards on purpose | explicit error / case handling |
+| **Discard** *(picked letters, or NOT: keep only these)* | in → out | throws away picked letters; NOT flips it to keep only them | `[c for c in text if c in keep]` |
+
+An output with **no wire** discards its beads quietly, like a value a program never uses. That's allowed and never fails a level.
 
 A block's parameter options come from the level's beads. For example, the If block only offers colours that actually appear in the puzzle. A level can override the list with `"options"`.
 
@@ -59,21 +61,22 @@ A block's parameter options come from the level's beads. For example, the If blo
 | # | Title | Input → Goal | Intended solution | Teaches | 3★ |
 |---|---|---|---|---|---|
 | 1 | Hello, Wire | R B Y G → same | one wire | circuits carry data | 0 |
-| 2 | Only Red | R B R Y R B → R R R | If red?, NO into Bin | filtering, explicit discard | 2 |
-| 3 | Reds First | B R B R R B → R R R B B B | If red? into Join(A = yes, B = no) | partition and concatenate | 2 |
-| 4 | Traffic Light | G R Y G Y R G → R R Y Y G G G | If red?, If yellow?, two Joins | chained conditions (else-if) | 4 |
-| 5 | Backwards | R R O Y G P → reversed | Reverse | stacks, LIFO | 1 |
-| 6 | Echo, Echo, Echo | B Y R → BBB YYY RRR | For x 3 (the default is x 2) | loops, reading parameters | 1 |
-| 7 | Checkerboard | R R B R B B B R → R B R B R B R B | If red? into Zip (Join is a red herring) | interleaving | 2 |
-| 8 | Rotate | Y O P R B G B → R B G B Y O P | Count If first 3, Join(A = no, B = yes) | position, not value | 2 |
-| 9 | Countdown | 7 4 2 9 8 1 6 → 8 6 4 2 | If even?, Bin, Sort, Reverse | composing a pipeline | 4 |
-| 10 | Spreadsheet | 6 table rows → non-archived rows sorted by column 2 | If col 1 grey? into Bin, Sort by col 2 (Reverse is a red herring) | filtering and sorting tabular data | 3 |
+| 2 | Secret Message | b!cdafrgoiwj komlnlpeqhs → hello word! | Reverse, Discard with NOT keeping h e l o w r d ! and space | text is a list of letters, reversing, keeping vs discarding | 2 |
+| 3 | Only Red | R B R Y R B → R R R | If red?, leave NO unconnected | filtering, explicit discard | 1 |
+| 4 | Reds First | B R B R R B → R R R B B B | If red? into Join(A = yes, B = no) | partition and concatenate | 2 |
+| 5 | Traffic Light | G R Y G Y R G → R R Y Y G G G | If red?, If yellow?, two Joins | chained conditions (else-if) | 4 |
+| 6 | Backwards | R R O Y G P → reversed | Reverse | stacks, LIFO | 1 |
+| 7 | Echo, Echo, Echo | B Y R → BBB YYY RRR | For x 3 (the default is x 2) | loops, reading parameters | 1 |
+| 8 | Checkerboard | R R B R B B B R → R B R B R B R B | If red? into Zip (Join is a red herring) | interleaving | 2 |
+| 9 | Rotate | Y O P R B G B → R B G B Y O P | Count If first 3, Join(A = no, B = yes) | position, not value | 2 |
+| 10 | Countdown | 7 4 2 9 8 1 6 → 8 6 4 2 | If even? (NO unconnected), Sort, Reverse | composing a pipeline | 3 |
+| 11 | Spreadsheet | 6 table rows → non-archived rows sorted by column 2 | If col 1 grey? (YES unconnected), Sort by col 2 (Reverse is a red herring) | filtering and sorting tabular data | 2 |
 
 The difficulty rises by **one new idea per level**, with composition levels (4, 9, 10) that reuse earlier ideas.
 
-### Data levels 11–20 (Python data types)
+### Data levels 12–21 (Python data types)
 
-From puzzle 11 on, **every block type is in the toolbox, with no limit** (`LevelData.OPEN_TOOLBOX_FROM`). The toolbar switches to two columns of smaller tiles when the blocks don't fit in one. Each new block shows its Python name on its setting (`len()`, `[1:4]`, `x + 1`, `prices[x]`, `Fruit()`, `.price`).
+From puzzle 12 on, **every block type is in the toolbox, with no limit** (`LevelData.OPEN_TOOLBOX_FROM`). The toolbar switches to two columns of smaller tiles when the blocks don't fit in one. Each new block shows its Python name on its setting (`len()`, `[1:4]`, `x + 1`, `prices[x]`, `Fruit()`, `.price`).
 
 | Block | Ports | Behaviour | Python |
 |---|---|---|---|
@@ -90,16 +93,16 @@ Blocks that build new data (Measure, Enumerate, Map, Lookup, Make, Get) use up t
 
 | # | Title | Input → Goal | Intended solution | Teaches | 3★ |
 |---|---|---|---|---|---|
-| 11 | How Many? | R B R Y R B R → 4 | If red?, Bin, Measure len() | `len()` | 3 |
-| 12 | Slice | R O Y G C B P → O Y G | Slice [1:4] | zero-based slicing | 1 |
-| 13 | Where Are They? | R B B R Y B → (1,B) (2,B) (5,B) | Enumerate, If col 2 blue?, Bin | `enumerate()`, tuples | 3 |
-| 14 | No Repeats | R B R G B Y R G → R B G Y | Unique | `set()` | 1 |
-| 15 | High Score | 12 7 31 18 25 → 31 | Measure max() (Sort + Reverse + Count If also works, for fewer stars) | `max()`, `min()` | 1 |
-| 16 | Add It Up | red numbers → their sum | If red?, Bin, Measure sum() | `sum()` of a filtered list | 3 |
-| 17 | Level Up | 1 2 3 4 → 2 3 4 5 | Map x + 1 | `map()` | 1 |
-| 18 | Comprehension | 3 4 7 2 5 8 → 6 14 10 | If odd?, Bin, Map x * 2 | list comprehensions | 3 |
-| 19 | Price List | a basket of fruit → the bill | Lookup prices, Measure sum() | dictionaries | 2 |
-| 20 | Class Act | fruit, price, fruit, price… → fruits cheapest first | Split, Make Fruit(), Sort by .price, Get .fruit | classes, objects, fields | 4 |
+| 12 | How Many? | R B R Y R B R → 4 | If red?, Measure len() | `len()` | 2 |
+| 13 | Slice | R O Y G C B P → O Y G | Slice [1:4] | zero-based slicing | 1 |
+| 14 | Where Are They? | R B B R Y B → (1,B) (2,B) (5,B) | Enumerate, If col 2 blue? | `enumerate()`, tuples | 2 |
+| 15 | No Repeats | R B R G B Y R G → R B G Y | Unique | `set()` | 1 |
+| 16 | High Score | 12 7 31 18 25 → 31 | Measure max() (Sort + Reverse + Count If also works, for fewer stars) | `max()`, `min()` | 1 |
+| 17 | Add It Up | red numbers → their sum | If red?, Measure sum() | `sum()` of a filtered list | 2 |
+| 18 | Level Up | 1 2 3 4 → 2 3 4 5 | Map x + 1 | `map()` | 1 |
+| 19 | Comprehension | 3 4 7 2 5 8 → 6 14 10 | If odd?, Map x * 2 | list comprehensions | 2 |
+| 20 | Price List | a basket of fruit → the bill | Lookup prices, Measure sum() | dictionaries | 2 |
+| 21 | Class Act | fruit, price, fruit, price… → fruits cheapest first | Split, Make Fruit(), Sort by .price, Get .fruit | classes, objects, fields | 4 |
 
 ### Ideas for later levels
 * **Group by**: a block with one output per key, like a dictionary of lists.
@@ -125,9 +128,9 @@ Blocks that build new data (Measure, Enumerate, Map, Lookup, Make, Get) use up t
 
 * **Engine:** Godot 4.7. Press squashes, block bounces, card and toast pop-ins use 4.7's Control offset transforms (`offset_transform_scale` with a centred pivot ratio), so they never disturb container layout or hit boxes. Typed dictionaries (4.4) are used in the model.
 
-* **Look:** a dark breadboard with a dot grid snapped to a 24 px pitch, faint red and blue power rails, and flat, rounded, softly shadowed blocks colour-coded by category (flow = violet, combine = teal, transform = orange, sink = pink). Glossy beads. Wires are thick bezier curves, tinted green for YES and red for NO, and they glow while a bead travels on them. Everything is vector-drawn (`_draw()` and StyleBoxFlat), with no bitmaps, so it stays sharp at any DPI.
+* **Look:** a dark breadboard with a dot grid snapped to a 24 px pitch, faint red and blue power rails, and flat, rounded, softly shadowed blocks colour-coded by category (flow = violet, combine = teal, transform = orange, sink = pink, list = mustard, dict = green, class = magenta). Glossy beads. Wires are thick bezier curves, tinted green for YES and red for NO, and they glow while a bead travels on them. Everything is vector-drawn (`_draw()` and StyleBoxFlat), with no bitmaps, so it stays sharp at any DPI.
 * **Motion:** blocks squash and spring when placed or snapped, pulse as beads pass through, and shrink away when deleted. Wires burst with sparks on connect. Beads pop into goal slots, wrong slots shake the board, and a win brings confetti and stars that pop in one at a time.
-* **Sound:** every effect is synthesised at startup (`scripts/autoload/Sfx.gd`): clicks, snaps, plug and unplug sweeps, a glassy tick when beads leave, landing chimes that rise in pitch along the goal row, an error buzz, a spill fizzle, and a major-arpeggio win. No audio assets are needed. Drop in recorded files later by replacing entries in `_streams`.
+* **Sound:** every effect is synthesised at startup (`scripts/autoload/Sfx.gd`): clicks, snaps, plug and unplug sweeps, a glassy tick when beads leave, landing chimes that rise in pitch along the goal row, an error buzz, a soft discard puff, and a major-arpeggio win. No audio assets are needed. Drop in recorded files later by replacing entries in `_streams`.
 
 ## 9. Mobile readiness
 
@@ -145,7 +148,7 @@ Backlog:
 
 
 * Colour-blind support: give each bead colour a distinct glyph (circle, triangle, square…) as an optional overlay.
-* A reduced-motion setting, and a text description of each run ("bead 3 went to Bin").
+* A reduced-motion setting, and a text description of each run ("bead 3 was discarded at If NO").
 * An undo/redo stack (the board is already a serialisable value, so snapshots are cheap).
 
 ## 11. Level file format
@@ -168,4 +171,4 @@ Backlog:
 ```
 Colour codes: `r` red, `o` orange, `y` yellow, `g` green, `c` cyan, `b` blue, `p` purple, `k` grey, `w` white. Block positions are in board coordinates: x is measured from the board's centre line and y from the top of the board.
 
-In `brief` and `hint` text (and block descriptions and game messages), a block type in braces, such as `{if}` or `{bin}`, is shown as a small chip that looks like that block: its colour, icon and name. Plain words like "if" stay plain text. The tests reject any token that is not a block type.
+In `brief` and `hint` text (and block descriptions and game messages), a block type in braces, such as `{if}` or `{join}`, is shown as a small chip that looks like that block: its colour, icon and name. Plain words like "if" stay plain text. The tests reject any token that is not a block type.

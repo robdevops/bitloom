@@ -129,6 +129,17 @@ static func bead_extent(b: Bead, r: float) -> Vector2:
 
 
 static func draw_bead(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha := 1.0) -> void:
+	if b.is_letter():
+		# a letter tile
+		var rect := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
+		panel(ci, Rect2(rect.position + Vector2(0, r * 0.16), rect.size), Color(0, 0, 0, 0.3 * alpha), r * 0.35)
+		panel(ci, rect, Color(Color("e9e2cf"), alpha), r * 0.35, Color(Color("b9ae92"), alpha), 2)
+		if b.letter == " ":
+			var y := c.y + r * 0.35
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.5, r * 0.1), Vector2(c.x - r * 0.5, y), Vector2(c.x + r * 0.5, y), c + Vector2(r * 0.5, r * 0.1)]), Color(INK, alpha), maxf(1.5, r * 0.12), true)
+		else:
+			text(ci, c + Vector2(0, -r * 0.04), b.letter, int(r * 1.25), Color(INK, alpha), 0, bold())
+		return
 	if b.is_row():
 		_draw_row(ci, c, b, r, alpha)
 		return
@@ -283,6 +294,11 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 			ci.draw_line(o.position, o.position + Vector2(0, o.size.y), col, w * 0.6)
 			ci.draw_line(o.end - Vector2(0, o.size.y), o.end, col, w * 0.6)
 			ci.draw_rect(Rect2(c - Vector2(h * 0.2, h * 0.1), Vector2(h * 1.0, h * 0.8)), col)
+		"discard":
+			text(ci, c + Vector2(-h * 0.25, -h * 0.05), "a", int(s * 0.56), col, 0, bold())
+			ci.draw_line(c + Vector2(-h * 0.75, h * 0.45), c + Vector2(h * 0.2, -h * 0.55), col, w, true)
+			ci.draw_line(c + Vector2(h * 0.35, -h * 0.1), c + Vector2(h * 0.85, -h * 0.1), col, w * 0.8, true)
+			arrow_head(ci, c + Vector2(h * 0.95, -h * 0.1), Vector2.RIGHT, h * 0.3, col)
 		"get":
 			text(ci, c + Vector2(0, -h * 0.1), ".x", int(s * 0.66), col, 0, bold())
 		_:

@@ -1,5 +1,5 @@
 {
-  "id": 6,
+  "id": 7,
   "title": "Echo, Echo, Echo",
   "concept": "Loops: for each, repeat N",
   "brief": "A {repeat} loop does the same job again and again. This one sends each bead out N times before moving on to the next. Count carefully: how many copies does the goal need?",

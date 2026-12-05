@@ -16,7 +16,7 @@ var _tween: Tween
 
 
 static func size_for(t: String) -> Vector2:
-	return Vector2(85, H) if t == "bin" else Vector2(W, H)
+	return Vector2(W, H)
 
 
 func setup(_id: String, _type: String, _param: String) -> void:

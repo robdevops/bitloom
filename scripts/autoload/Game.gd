@@ -2,6 +2,8 @@ extends Node
 ## Level list, progress (stars) and the player's saved circuits.
 
 const SAVE_PATH := "user://progress.cfg"
+## 2: "Secret Message" was inserted as puzzle 2, so older saves move up one.
+const SAVE_VERSION := 2
 
 var levels: Array = [] # Array[LevelData]
 var _stars := {} # level index -> best stars
@@ -96,6 +98,7 @@ func _save() -> void:
 	for i in _briefs:
 		cfg.set_value("briefs", str(i), true)
 	cfg.set_value("settings", "tutorial_done", tutorial_done)
+	cfg.set_value("settings", "save_version", SAVE_VERSION)
 	cfg.save(SAVE_PATH)
 
 
@@ -103,6 +106,7 @@ func _load() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
+	_migrate(cfg)
 	if cfg.has_section("stars"):
 		for k in cfg.get_section_keys("stars"):
 			_stars[int(k)] = int(cfg.get_value("stars", k))
@@ -124,3 +128,18 @@ func _load() -> void:
 
 func save_settings() -> void:
 	_save()
+
+
+## Brings an older save in line with the current puzzle order.
+func _migrate(cfg: ConfigFile) -> void:
+	if int(cfg.get_value("settings", "save_version", 1)) >= 2:
+		return
+	for sec in ["stars", "boards", "fails", "briefs"]:
+		if not cfg.has_section(sec):
+			continue
+		var old := {}
+		for k in cfg.get_section_keys(sec):
+			old[int(k)] = cfg.get_value(sec, k)
+		cfg.erase_section(sec)
+		for i in old:
+			cfg.set_value(sec, str(i + 1 if i >= 1 else i), old[i])

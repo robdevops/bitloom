@@ -29,14 +29,31 @@ func _ready() -> void:
 	await _shot("03_tutorial")
 	main.current._tutorial.close()
 	await _wait(0.4)
-	main.show_puzzle(3)
+	main.show_puzzle(4)
 	await _wait(0.8)
 	await _shot("03a_help_glow")
 	main.current._show_brief()
 	await _wait(1.0)
 	await _shot("03b_brief")
 
-	var p = await _open_solved(6)
+	# the new letters level: briefing, the Discard editor, then a solved run
+	main.show_puzzle(1)
+	await _wait(0.6)
+	main.current._show_brief()
+	await _wait(1.0)
+	await _shot("03c_secret_brief")
+	var sm = await _open_solved(1)
+	sm._edit_discard(sm.graph.user_blocks()[1])
+	await _wait(1.0)
+	await _shot("03d_discard_editor")
+	sm._close_dialog()
+	await _wait(0.3)
+	sm._on_run()
+	await _wait_finished(sm)
+	await _wait(1.6)
+	await _shot("03e_secret_solved")
+
+	var p = await _open_solved(7)
 	await _shot("04_board")
 	p._on_run()
 	await _wait(2.4)
@@ -45,12 +62,12 @@ func _ready() -> void:
 	await _wait(1.6)
 	await _shot("06_complete")
 
-	p = await _open_solved(9)
+	p = await _open_solved(10)
 	p._on_run()
 	await _wait(3.2)
 	await _shot("07_spreadsheet_running")
 
-	p = await _open_solved(8)
+	p = await _open_solved(9)
 	# break the solution: drop the Reverse so the order comes out wrong
 	for id in p.graph.user_blocks():
 		if p.graph.blocks[id]["type"] == "reverse":
@@ -66,22 +83,19 @@ func _ready() -> void:
 	await _wait(0.6)
 	await _shot("08_feedback")
 
-	p = await _open_solved(1)
-	for id in p.graph.user_blocks():
-		if p.graph.blocks[id]["type"] == "bin":
-			p.stage.delete_block(id)
+	p = await _open_solved(2)
 	await _wait(0.4)
 	p._on_run()
 	await _wait_finished(p)
 	await _wait(0.6)
-	await _shot("09_spill_toast")
+	await _shot("09_discard_run")
 	p._btn_hint.pressed.emit()
 	await _wait(0.5)
 	await _shot("10_hint_toast")
 
-	p = await _open_solved(10)
+	p = await _open_solved(11)
 	await _shot("11_open_toolbox")
-	p = await _open_solved(19)
+	p = await _open_solved(20)
 	p._on_run()
 	await _wait(3.4)
 	await _shot("12_class_running")
@@ -99,7 +113,7 @@ func _ready() -> void:
 
 ## Simulated pointer input on a fresh board: wire, place, cycle, move, delete.
 func _input_check() -> void:
-	main.show_puzzle(1)
+	main.show_puzzle(2)
 	await _wait(0.9)
 	var p = main.current
 	p._close_dialog()

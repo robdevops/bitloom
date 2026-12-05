@@ -1,5 +1,5 @@
 {
-  "id": 8,
+  "id": 9,
   "title": "Rotate",
   "concept": "Counting and position",
   "brief": "Colour doesn't help here. Look at where the beads are, not what they are: the first three need to move to the end. {counter} sends the first N beads out YES and everything after out NO.",

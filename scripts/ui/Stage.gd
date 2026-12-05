@@ -13,6 +13,7 @@ extends Control
 signal edited
 signal message(text: String)
 signal run_reset
+signal edit_requested(id: String) ## a block set up in a dialog was tapped
 
 const STRIP_H := 68.0
 const GRID := 24.0
@@ -456,11 +457,21 @@ func _release(p: Vector2) -> void:
 
 func _cycle_param(id: String) -> void:
 	var b: Dictionary = graph.blocks[id]
+	if b["type"] in BlockDefs.EDITED:
+		Sfx.play("tap")
+		edit_requested.emit(id)
+		return
 	var opts := level.param_options(b["type"])
 	var i := opts.find(b["param"])
 	b["param"] = opts[(i + 1) % opts.size()]
 	nodes[id].set_param(b["param"])
 	Sfx.play("tap", 1.0 + 0.05 * ((i + 1) % opts.size()))
+	edited.emit()
+
+
+func set_block_param(id: String, p: String) -> void:
+	graph.blocks[id]["param"] = p
+	nodes[id].set_param(p)
 	edited.emit()
 
 

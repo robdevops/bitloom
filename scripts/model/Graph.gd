@@ -138,7 +138,8 @@ func topo_order() -> Array:
 ## Returns {"error": "loop"} or a result with:
 ##   output: Array[Bead] that reached the goal, in order
 ##   slots: Array[bool], per goal slot, whether it is correct
-##   dropped: number of beads that spilled from unconnected ports
+##   dropped: number of beads discarded at unconnected ports (allowed: like
+##            a value a program never uses, they are simply thrown away)
 ##   success: bool
 ##   insts: per bead instance {bead, spawn, spawn_port, spawn_t, src, events, end}
 func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary:
@@ -173,9 +174,6 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 				for item in ins[0]:
 					insts[item["i"]]["end"] = {"kind": "goal", "slot": output.size(), "t": item["t"]}
 					output.append(insts[item["i"]]["bead"])
-			"bin":
-				for item in ins[0]:
-					insts[item["i"]]["end"] = {"kind": "bin", "block": id, "t": item["t"]}
 			"if":
 				for item in ins[0]:
 					var p := 0 if BlockDefs.test(param, insts[item["i"]]["bead"]) else 1
@@ -220,6 +218,12 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 						insts.append(_inst((insts[item["i"]]["bead"] as Bead).clone(), id, -1))
 						outs[0].append({"i": insts.size() - 1, "ready": item["t"] + DELAY})
 
+			"discard":
+				for item in ins[0]:
+					if BlockDefs.discards(param, insts[item["i"]]["bead"]):
+						insts[item["i"]]["end"] = {"kind": "bin", "block": id, "t": item["t"]}
+					else:
+						outs[0].append(_ready(item))
 			"slice":
 				var keep := BlockDefs.slice_indices(param, ins[0].size())
 				for k in ins[0].size():
@@ -312,7 +316,7 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 			all_ok = false
 	return {
 		"insts": insts, "output": output, "slots": slots, "dropped": dropped,
-		"success": all_ok and dropped == 0,
+		"success": all_ok,
 	}
 
 
