@@ -39,6 +39,7 @@ var _drag_wire = null
 ## wire until the next tap lands on a socket it can join, or anywhere else.
 var _tap_wire = null
 var _tap_told := false
+var _tap_pos := Vector2.ZERO # the loose end of a held wire: follows the pointer
 var _press_done := false # this press already did its job; ignore its release
 var _drag_block = null
 var _new_drag = null
@@ -445,6 +446,11 @@ func _press(p: Vector2) -> void:
 			_press_done = true
 			return
 		Sfx.play("tap", 0.7, -6.0)
+		if _port_at(p).is_empty():
+			# a tap on the board only cancels: it doesn't also pick up a block
+			# or cut a wire under the finger
+			_press_done = true
+			return
 	var port := _port_at(p)
 	if not port.is_empty():
 		if port["io"] == "out":
@@ -499,6 +505,7 @@ func _motion(p: Vector2) -> void:
 			n.doomed = trash_hover
 			n.queue_redraw()
 	elif _tap_wire != null:
+		_tap_pos = p
 		_hover_port = _port_at(p, "in" if _tap_wire.has("from") else "out")
 	else:
 		_hover_port = _port_at(p)
@@ -516,11 +523,12 @@ func _release(p: Vector2) -> void:
 		elif p.distance_to(_drag_wire["start"]) < 14.0:
 			# a tap, not a drag: hold this end until the next tap
 			_tap_wire = _drag_wire.duplicate()
+			_tap_pos = p
 			_tap_wire.erase("pos")
 			_tap_wire.erase("start")
 			if not _tap_told:
 				_tap_told = true
-				message.emit("Now tap the socket this wire should go to.")
+				message.emit("Now tap the socket this wire should go to, or tap the board to cancel.")
 		_drag_wire = null
 		_hover_port = null
 	elif _drag_block != null:
@@ -1015,10 +1023,16 @@ func _draw_overlay() -> void:
 			held = port_pos(_tap_wire["to"], true, _tap_wire["tp"])
 		var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.01)
 		ci.draw_arc(held, PORT_R + 6 + 4 * k, 0, TAU, 32, Color(Art.ACCENT, 0.5 + 0.5 * k), 3.0, true)
+		# the wire follows the pointer, snapping onto a socket it can join
+		var loose := _tap_pos
 		if not hp.is_empty():
-			var other := port_pos(hp["id"], hp["io"] == "in", hp["idx"])
-			var pts := Art.wire_points(held, other) if _tap_wire.has("from") else Art.wire_points(other, held)
-			ci.draw_polyline(pts, Color(Art.ACCENT, 0.5), 5.0, true)
+			loose = port_pos(hp["id"], hp["io"] == "in", hp["idx"])
+		if loose.distance_to(held) > PORT_R:
+			var pts := Art.wire_points(held, loose) if _tap_wire.has("from") else Art.wire_points(loose, held)
+			ci.draw_polyline(pts, Color(0, 0, 0, 0.4), 11.0, true)
+			ci.draw_polyline(pts, Color(Art.ACCENT, 0.9), 6.0, true)
+			if hp.is_empty():
+				ci.draw_circle(loose, 9, Art.ACCENT, true, -1.0, true)
 
 	# block being dragged out of the toolbar
 	if _new_drag != null:
