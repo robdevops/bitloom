@@ -271,20 +271,21 @@ static func icon_scale(type: String) -> float:
 	return 1.45 if type in ["bulb", "resistor", "switch", "relay"] else 1.0
 
 
-## An on/off switch (IEC make contact): the lead from below ends in a hinge,
-## the lever swings up to the top contact when closed, and stands off to the
-## side when open. k narrows it, for the relay's half of the symbol.
+## An on/off switch, as in school circuit diagrams: two contacts drawn as
+## small open circles, and a lever hinged on the lower one. Open, the lever
+## stands off at an angle; closed, it reaches the top contact. k narrows it
+## (and a negative k swings the lever the other way).
 static func _switch_symbol(ci: CanvasItem, c: Vector2, h: float, col: Color, w: float, closed: bool, k := 1.0) -> void:
-	var t := c + Vector2(0, -h * 0.42)
-	var b := c + Vector2(0, h * 0.45)
-	var stub := t + Vector2(-h * 0.34 * k, 0) # the fixed contact the lever closes onto
-	ci.draw_line(c + Vector2(0, -h * 0.98), t, col, w, true)
-	ci.draw_line(t, stub, col, w, true)
-	ci.draw_line(b, c + Vector2(0, h * 0.98), col, w, true)
-	var tip := stub if closed else c + Vector2(-h * 0.62 * k, -h * 0.12)
-	ci.draw_line(b, tip, col, w, true)
-	ci.draw_circle(b, w * 1.2, col, true, -1.0, true)
-	ci.draw_circle(t + Vector2(0, 0), w * 0.5, col, true, -1.0, true)
+	var rc := h * 0.17
+	var t := c + Vector2(0, -h * 0.4)
+	var b := c + Vector2(0, h * 0.4)
+	ci.draw_line(c + Vector2(0, -h * 0.98), t - Vector2(0, rc), col, w, true)
+	ci.draw_line(b + Vector2(0, rc), c + Vector2(0, h * 0.98), col, w, true)
+	var tip := t + Vector2(0, rc) if closed else c + Vector2(-h * 0.66 * k, -h * 0.3)
+	var dir := (tip - b).normalized()
+	ci.draw_line(b + dir * rc, tip, col, w, true)
+	ci.draw_arc(t, rc, 0, TAU, 20, col, w * 0.85, true)
+	ci.draw_arc(b, rc, 0, TAU, 20, col, w * 0.85, true)
 
 
 static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: Color, w := 3.5) -> void:
@@ -327,21 +328,18 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 		"switch", "switch_closed":
 			_switch_symbol(ci, c, h, col, w, type == "switch_closed")
 		"relay", "relay_closed":
-			# a relay: a coil (left) whose magnet works a switch (right)
-			var cx := c.x - h * 0.85
-			var top := c.y - h * 0.98
-			var bot := c.y + h * 0.98
-			var turns := 3
-			var tr := h * 0.19
+			# a relay, as drawn in textbooks: a coil, a bar, and the switch the
+			# coil's magnet works. The bar keeps the two circuits apart.
+			var cx := c.x - h * 0.72
+			var turns := 4
+			var tr := h * 0.15
 			var y0 := c.y - turns * tr
-			ci.draw_line(Vector2(cx, top), Vector2(cx, y0), col, w, true)
-			ci.draw_line(Vector2(cx, y0 + turns * tr * 2), Vector2(cx, bot), col, w, true)
+			ci.draw_line(Vector2(cx, c.y - h * 0.98), Vector2(cx, y0), col, w, true)
+			ci.draw_line(Vector2(cx, y0 + turns * tr * 2), Vector2(cx, c.y + h * 0.98), col, w, true)
 			for i in turns:
-				ci.draw_arc(Vector2(cx, y0 + tr + i * tr * 2), tr, -PI * 0.5, PI * 0.5, 14, col, w, true)
-			var sx := h * 0.85
-			_switch_symbol(ci, c + Vector2(sx, 0), h, col, w, type == "relay_closed", 0.9)
-			# a dashed line down the middle: two separate circuits in one part
-			ci.draw_dashed_line(c + Vector2(0, -h * 0.98), c + Vector2(0, h * 0.98), col, maxf(1.0, w * 0.55), w * 1.3, true, true)
+				ci.draw_arc(Vector2(cx, y0 + tr + i * tr * 2), tr, PI * 0.5, PI * 1.5, 14, col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.22, -h * 0.75), c + Vector2(-h * 0.22, h * 0.75), col, w * 1.1, true)
+			_switch_symbol(ci, c + Vector2(h * 0.42, 0), h, col, w, type == "relay_closed", -0.85)
 		"if":
 			ci.draw_polyline(diamond(c, h * 0.9), col, w, true)
 			text(ci, c, "?", int(s * 0.46), col, 0, bold())
