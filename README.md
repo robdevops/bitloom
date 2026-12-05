@@ -1,4 +1,4 @@
-# SnapCircuit
+# Bitloom
 
 A 2D puzzle game, made in Godot 4.3+ with GDScript, that teaches coding with visual blocks. You snap blocks onto a breadboard and wire them together to turn a row of coloured beads (top) into the goal row (bottom). It works like a set of building blocks for the digital age.
 
@@ -9,7 +9,7 @@ A 2D puzzle game, made in Godot 4.3+ with GDScript, that teaches coding with vis
 | ![Title](docs/screenshots/01_title.png) | ![Levels](docs/screenshots/02_levels.png) |
 | ![Spreadsheet level](docs/screenshots/07_spreadsheet_running.png) | ![Feedback](docs/screenshots/08_feedback.png) |
 
-> **Working title.** "Snap Circuits" is a trademark of Elenco (electronics kits for children). Rename the game before any public release: change `Art.GAME_TITLE` and `config/name`.
+> **Name not yet trademark-cleared.** Check the trademark registries before a public release. The title lives in `Art.GAME_TITLE` and `config/name`.
 
 ## Play
 

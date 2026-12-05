@@ -3,7 +3,7 @@ extends RefCounted
 ## Palette and vector drawing helpers. Everything in the game is drawn with
 ## these, so the look stays crisp at any resolution and is easy to restyle.
 
-const GAME_TITLE := "SnapCircuit" ## working title: change before release
+const GAME_TITLE := "Bitloom"
 
 const BG := Color("0d1119")
 const BOARD := Color("131926")

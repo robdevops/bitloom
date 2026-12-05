@@ -1,10 +1,12 @@
-# SnapCircuit: game design document
+# Bitloom: game design document
 
-> Working title. "Snap Circuits" is a registered trademark of Elenco for children's electronics kits, which sit very close to this game's subject. Choose a different public name before release. The title appears in one place: `Art.GAME_TITLE` in `scripts/ui/Art.gd` (and `config/name` in `project.godot`).
+> **Working title.** "Bitloom" is already used by other businesses, including a kids' coding academy and an indie game studio, so pick a cleared name before any public release. The title lives in `Art.GAME_TITLE` (`scripts/ui/Art.gd`) and `config/name` (`project.godot`).
 
 ## 1. Vision
 
-SnapCircuit is a calm, tactile 2D puzzle game that teaches how computers work. The player snaps chunky visual blocks onto a breadboard and wires them together. Each level is a small machine that turns one row of data into another. Like a box of building bricks, a handful of simple, well-defined pieces combine into surprisingly powerful contraptions. Each piece is easy to understand on its own; the fun is in how they combine.
+Bitloom is a calm, tactile 2D puzzle game that teaches how computers work. The player snaps chunky visual blocks onto a breadboard and wires them together. Each level is a small machine that turns one row of data into another. Like a box of building bricks, a handful of simple, well-defined pieces combine into surprisingly powerful contraptions. Each piece is easy to understand on its own; the fun is in how they combine.
+
+The factory framing: beads are raw material, blocks are machines, circuits are conveyor belts, and each layer below is a floor of the factory (the Coding floor, the Gates floor, the Power floor).
 
 The game covers three **layers** of computing. Each layer is its own level pack, and **the layers never mix within a level**:
 
