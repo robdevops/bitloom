@@ -317,17 +317,17 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 			ci.draw_line(c + Vector2(-d, -d), c + Vector2(d, d), col, w * 0.9, true)
 			ci.draw_line(c + Vector2(d, -d), c + Vector2(-d, d), col, w * 0.9, true)
 		"resistor":
-			# a resistor: a plain rectangle
-			var bw := h * 0.3
-			var bh := h * 0.58
-			ci.draw_line(c + Vector2(0, -h * 0.98), c + Vector2(0, -bh), col, w, true)
-			ci.draw_line(c + Vector2(0, bh), c + Vector2(0, h * 0.98), col, w, true)
-			ci.draw_rect(Rect2(c - Vector2(bw, bh), Vector2(bw * 2, bh * 2)), col, false, w, true)
+			# a resistor: the zigzag
+			var zz := PackedVector2Array([c + Vector2(0, -h * 0.98), c + Vector2(0, -h * 0.6)])
+			for i in 6:
+				zz.append(c + Vector2(h * 0.4 * (1 if i % 2 == 0 else -1), -h * 0.6 + (i + 0.5) * h * 0.2))
+			zz.append(c + Vector2(0, h * 0.6))
+			zz.append(c + Vector2(0, h * 0.98))
+			ci.draw_polyline(zz, col, w, true)
 		"switch", "switch_closed":
 			_switch_symbol(ci, c, h, col, w, type == "switch_closed")
 		"relay", "relay_closed":
-			# a relay: a coil (left) whose magnet works a switch (right),
-			# joined by the dashed line engineers use for "moves it"
+			# a relay: a coil (left) whose magnet works a switch (right)
 			var cx := c.x - h * 0.85
 			var top := c.y - h * 0.98
 			var bot := c.y + h * 0.98
@@ -340,9 +340,8 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 				ci.draw_arc(Vector2(cx, y0 + tr + i * tr * 2), tr, -PI * 0.5, PI * 0.5, 14, col, w, true)
 			var sx := h * 0.85
 			_switch_symbol(ci, c + Vector2(sx, 0), h, col, w, type == "relay_closed", 0.9)
-			# the link reaches the middle of the lever
-			var lever_mid := c + Vector2(sx - h * (0.17 if type == "relay_closed" else 0.31) * 0.9, h * (0.02 if type == "relay_closed" else 0.17))
-			ci.draw_dashed_line(Vector2(cx + tr + w * 1.5, lever_mid.y), lever_mid, col, maxf(1.2, w * 0.7), w * 1.4, true, true)
+			# a dashed line down the middle: two separate circuits in one part
+			ci.draw_dashed_line(c + Vector2(0, -h * 0.98), c + Vector2(0, h * 0.98), col, maxf(1.0, w * 0.55), w * 1.3, true, true)
 		"if":
 			ci.draw_polyline(diamond(c, h * 0.9), col, w, true)
 			text(ci, c, "?", int(s * 0.46), col, 0, bold())
