@@ -81,7 +81,7 @@ func _ready() -> void:
 	print("CHECK puzzles open empty: ", main.current.graph.user_blocks().is_empty() and main.current.graph.wires.is_empty())
 
 	# Slice: two steppers instead of preset cycling
-	p = await _open_solved(12)
+	p = await _open_solved(14)
 	var slice_id := ""
 	for id in p.graph.user_blocks():
 		if p.graph.blocks[id]["type"] == "slice":
@@ -108,7 +108,7 @@ func _ready() -> void:
 	print("CHECK tap dismisses a tip: ", p._toast.modulate.a < 0.05)
 
 	# Level 14 with If before Enumerate: explain why everything went to NO
-	main.show_puzzle(13)
+	main.show_puzzle(15)
 	await _wait(0.9)
 	p = main.current
 	p._close_dialog()
@@ -117,7 +117,7 @@ func _ready() -> void:
 		{"id": "b2", "type": "enumerate", "param": "", "x": -58, "y": 160}],
 		"wires": [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0]]})
 	p.graph = wrong
-	p.stage.setup(Game.level(13), wrong)
+	p.stage.setup(Game.level(15), wrong)
 	p._refresh_tools()
 	await _wait(0.3)
 	p._on_run()
@@ -133,6 +133,12 @@ func _ready() -> void:
 	cfg.set_value("settings", "sound", false)
 	Game._migrate(cfg)
 	print("CHECK old save keeps stars, drops circuits: ", cfg.get_value("stars", "0") == 3 and not cfg.has_section("boards") and cfg.get_value("settings", "sound") == false)
+	var cfg3 := ConfigFile.new()
+	cfg3.set_value("stars", "15", 2)
+	cfg3.set_value("stars", "12", 1)
+	cfg3.set_value("settings", "save_version", 3)
+	Game._migrate(cfg3)
+	print("CHECK reorder keeps stars with their puzzle: ", cfg3.get_value("stars", "12") == 2 and cfg3.get_value("stars", "14") == 1)
 
 	p = await _open_solved(10)
 	p._on_run()

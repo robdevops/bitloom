@@ -94,11 +94,11 @@ Blocks that build new data (Measure, Enumerate, Map, Lookup, Make, Get) use up t
 | # | Title | Input → Goal | Intended solution | Teaches | 3★ |
 |---|---|---|---|---|---|
 | 12 | How Many? | R B R Y R B R → 4 | If red?, Measure len() | `len()` | 2 |
-| 13 | Slice | R O Y G C B P → O Y G | Slice [1:4] | zero-based slicing | 1 |
-| 14 | Where Are They? | R B B R Y B → (1,B) (2,B) (5,B) | Enumerate, then If (_, blue)? | `enumerate()`, tuples | 2 |
-| 15 | No Repeats | R B R G B Y R G → R B G Y | Unique | `set()` | 1 |
-| 16 | High Score | 12 7 31 18 25 → 31 | Measure max() (Sort + Reverse + Count If also works, for fewer stars) | `max()`, `min()` | 1 |
-| 17 | Add It Up | red numbers → their sum | If red?, Measure sum() | `sum()` of a filtered list | 2 |
+| 13 | High Score | 12 7 31 18 25 → 31 | Measure max() (Sort + Reverse + Count If also works, for fewer stars) | `max()`, `min()` | 1 |
+| 14 | Add It Up | red numbers → their sum | If red?, Measure sum() | `sum()` of a filtered list | 2 |
+| 15 | Slice | R O Y G C B P → O Y G | Slice [1:4] | zero-based slicing | 1 |
+| 16 | Where Are They? | R B B R Y B → (1,B) (2,B) (5,B) | Enumerate, then If (_, blue)? | `enumerate()`, tuples | 2 |
+| 17 | No Repeats | R B R G B Y R G → R B G Y | Unique | `set()` | 1 |
 | 18 | Level Up | 1 2 3 4 → 2 3 4 5 | Map x + 1 | `map()` | 1 |
 | 19 | Comprehension | 3 4 7 2 5 8 → 6 14 10 | If odd?, Map x * 2 | list comprehensions | 2 |
 | 20 | Price List | a basket of fruit → the bill | Lookup prices, Measure sum() | dictionaries | 2 |

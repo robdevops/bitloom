@@ -4,7 +4,10 @@ extends Node
 
 const SAVE_PATH := "user://progress.cfg"
 ## 2: "Secret Message" inserted as puzzle 2. 3: circuits are no longer saved.
-const SAVE_VERSION := 3
+## 4: High Score and Add It Up moved up to follow How Many?.
+const SAVE_VERSION := 4
+## Version 4 reorder, old index -> new index (0-based).
+const MOVED_V4 := {15: 12, 16: 13, 12: 14, 13: 15, 14: 16}
 
 var levels: Array = [] # Array[LevelData]
 var _stars := {} # level index -> best stars
@@ -138,3 +141,18 @@ func _migrate(cfg: ConfigFile) -> void:
 				cfg.set_value(sec, str(i + 1 if i >= 1 else i), old[i])
 	if v < 3 and cfg.has_section("boards"):
 		cfg.erase_section("boards")
+	if v < 4:
+		_remap(cfg, MOVED_V4)
+
+
+## Moves saved entries to new puzzle positions so stars stay with their puzzle.
+func _remap(cfg: ConfigFile, moved: Dictionary) -> void:
+	for sec in ["stars", "fails", "briefs"]:
+		if not cfg.has_section(sec):
+			continue
+		var old := {}
+		for k in cfg.get_section_keys(sec):
+			old[int(k)] = cfg.get_value(sec, k)
+		cfg.erase_section(sec)
+		for i in old:
+			cfg.set_value(sec, str(moved.get(i, i)), old[i])

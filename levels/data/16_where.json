@@ -1,5 +1,5 @@
 {
-  "id": 14,
+  "id": 16,
   "title": "Where Are They?",
   "concept": "enumerate() and tuples",
   "brief": "Find the position of every blue bead. {enumerate} pairs each bead with its position, starting from 0, so each one becomes a tuple: (position, bead). Then keep only the tuples that hold a blue bead: an {if} shaped like (_, blue)? expects a tuple, so it has to come after {enumerate}.",
