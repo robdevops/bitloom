@@ -27,14 +27,37 @@ func _ready() -> void:
 	main.current.show_tutorial()
 	await _wait(1.0)
 	await _shot("03_tutorial")
-	main.current._tutorial.close()
-	await _wait(0.4)
+	# tap the dimmed area, away from the Got it button: it closes
+	var tut = main.current._tutorial
+	var tut_tap := InputEventMouseButton.new()
+	tut_tap.button_index = MOUSE_BUTTON_LEFT
+	tut_tap.pressed = true
+	tut_tap.position = Vector2(30, 30)
+	tut._gui_input(tut_tap)
+	await _wait(0.5)
+	print("CHECK tap anywhere closes the tutorial: ", not is_instance_valid(tut))
 	main.show_puzzle(4)
 	await _wait(0.8)
 	await _shot("03a_help_glow")
 	main.current._show_brief()
 	await _wait(1.0)
 	await _shot("03b_brief")
+	print("CHECK ? card has no Show tips: ", _find_text(main.current._dialog, "Show tips") == null and _find_text(main.current._dialog, "Let's build") != null)
+	# "So close!" only when one result out of several is wrong
+	var fp0 = main.current
+	var goal: Array = fp0.level.goal.duplicate()
+	var near: Array = goal.duplicate()
+	near[0] = Bead.bit(1)
+	fp0._result = {"output": near, "slots": []}
+	var near_msg: String = fp0._failure_reason()
+	var far: Array = []
+	for b in goal:
+		far.append(Bead.bit(1))
+	fp0._result = {"output": far, "slots": []}
+	var far_msg: String = fp0._failure_reason()
+	print("FEEDBACK near: ", near_msg)
+	print("FEEDBACK far: ", far_msg)
+	print("CHECK so close only when close: ", goal.size() >= 3 and near_msg.begins_with("So close") and not far_msg.contains("close"))
 
 	# the new letters level: briefing, the Discard editor, then a solved run
 	main.show_puzzle(1)

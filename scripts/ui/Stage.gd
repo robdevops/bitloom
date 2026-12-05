@@ -659,7 +659,9 @@ func _draw_strip(top: bool) -> void:
 		for i in src.size():
 			var p := source_slot_pos(i)
 			if runner != null and runner.source_left(i):
+				# the bead has left, but keep a ghost so the start is still readable
 				_draw_empty_slot(p, src[i], r)
+				Art.draw_bead(self, p, src[i], r, 0.25)
 			else:
 				Art.draw_bead(self, p, src[i], r)
 	else:

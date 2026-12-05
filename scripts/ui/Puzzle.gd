@@ -323,9 +323,13 @@ func _failure_reason() -> String:
 		if why != "":
 			return why
 		return "No beads reached the GOAL. Is something wired into its socket?"
+	var right := _count_right(out, goal)
 	for k in mini(out.size(), goal.size()):
 		if (out[k] as Bead).key() != (goal[k] as Bead).key():
-			return "So close! Slot %d got %s but the goal wants %s." % [k + 1, (out[k] as Bead).describe(), (goal[k] as Bead).describe()]
+			var what := "%s got %s, but the goal wants %s" % ["slot %d" % (k + 1), (out[k] as Bead).describe(), (goal[k] as Bead).describe()]
+			if _is_close(out, goal, right):
+				return "So close! Only " + what.replace(" got ", " is off: it got ") + "."
+			return "%s (%d of %d slots right)." % [what[0].to_upper() + what.substr(1), right, goal.size()]
 	if out.size() < goal.size():
 		return "Only %d of %d goal slots were filled." % [out.size(), goal.size()]
 	return "%d extra bead%s reached the goal." % [out.size() - goal.size(), "" if out.size() - goal.size() == 1 else "s"]
@@ -343,11 +347,31 @@ func _power_reason() -> String:
 		lit = lit or key.contains("lit") or key.contains("dim")
 	if not lit:
 		return "No bulb lit up. Current needs a complete loop: from +, through the bulb, and back to \u2212."
+	var right := _count_right(out, level.goal)
 	for k in mini(out.size(), level.goal.size()):
 		if (out[k] as Bead).key() != (level.goal[k] as Bead).key():
-			var when := "" if level.inputs.is_empty() else " in step %d" % (k + 1)
-			return "So close! The bulbs should be %s%s, but they were %s. Check the volts on the wires." % [(level.goal[k] as Bead).describe(), when, (out[k] as Bead).describe()]
+			var should := (level.goal[k] as Bead).describe()
+			var were := (out[k] as Bead).describe()
+			if level.inputs.is_empty():
+				return "The bulbs should be %s, but they were %s. Check the volts on the wires." % [should, were]
+			if _is_close(out, level.goal, right):
+				return "So close! Only step %d is off: the bulbs should be %s, but they were %s." % [k + 1, should, were]
+			return "In step %d the bulbs should be %s, but they were %s (%d of %d steps right). Check the volts on the wires." % [k + 1, should, were, right, level.goal.size()]
 	return "Not quite. Compare the BULBS strip with what lit up."
+
+
+func _count_right(out: Array, goal: Array) -> int:
+	var n := 0
+	for k in mini(out.size(), goal.size()):
+		if (out[k] as Bead).key() == (goal[k] as Bead).key():
+			n += 1
+	return n
+
+
+## "So close!" is kept for answers that really are close: the right number of
+## results, at least three of them, and only one wrong.
+func _is_close(out: Array, goal: Array, right: int) -> bool:
+	return out.size() == goal.size() and goal.size() >= 3 and right == goal.size() - 1
 
 
 ## Explains an If that sent everything to NO because it asked the wrong kind
@@ -598,7 +622,7 @@ func _edit_discard(id: String) -> void:
 # ---------------------------------------------------------------- tutorial
 
 ## Dims the screen and points at the main controls. Shown once, on the first
-## puzzle opened, and again from the help card's "Show tips".
+## puzzle opened.
 func show_tutorial() -> void:
 	if _tutorial != null:
 		return
@@ -715,12 +739,9 @@ func _show_brief() -> void:
 	var go := PillButton.make("Let's build", "next", Vector2(240, 68), Art.ACCENT)
 	go.text_color = Art.INK
 	go.pressed.connect(_close_dialog)
-	var tips := PillButton.make("Show tips", "info", Vector2(200, 68))
-	tips.pressed.connect(func(): _close_dialog(); show_tutorial())
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_END
 	hb.add_theme_constant_override("separation", 14)
-	hb.add_child(tips)
 	hb.add_child(go)
 	vb.add_child(hb)
 

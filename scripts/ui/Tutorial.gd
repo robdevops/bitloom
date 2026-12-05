@@ -107,6 +107,9 @@ func close() -> void:
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
 		accept_event()
+		# tap anywhere to dismiss (not the tap that opened it)
+		if _t > 0.3 and modulate.a > 0.5:
+			close()
 
 
 func _process(delta: float) -> void:
