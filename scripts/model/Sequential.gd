@@ -93,7 +93,13 @@ static func _tick(g: CircuitGraph, level, row: Array, bits: Dictionary, stored: 
 					var v: int = read.call(id, 0)
 					outs = [v, v]
 				_:
-					outs = [BlockDefs.gate(t, read.call(id, 0), read.call(id, 1))]
+					if BlockDefs.is_chip(t):
+						var cin: Array = []
+						for p in BlockDefs.n_in(t):
+							cin.append(read.call(id, p))
+						outs = BlockDefs.chip_out(t, cin)
+					else:
+						outs = [BlockDefs.gate(t, read.call(id, 0), read.call(id, 1))]
 			for p in outs.size():
 				var k := _key(id, p)
 				if int(bits.get(k, 0)) != outs[p]:

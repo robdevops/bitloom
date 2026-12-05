@@ -1,0 +1,316 @@
+{
+  "id": 6,
+  "pack": "mill",
+  "title": "Take Away",
+  "concept": "Subtracting with an adder",
+  "brief": "A computer has no separate machine for subtracting. It uses its adder and some {not} gates. One way: flip the bits of A, add B, then flip the answer. Flipping a 2-bit number turns A into 3 − A, so the adder makes 3 − A + B, and flipping that gives back A − B. When B is bigger than A the answer wraps round below zero: 1 − 2 gives 11, which is two's complement for −1.",
+  "table": {
+    "heads": [
+      "A1",
+      "A0",
+      "B1",
+      "B0",
+      "D1",
+      "D0",
+      "A − B"
+    ],
+    "outs": [
+      4,
+      5
+    ],
+    "rows": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        "0 − 0 = 0"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        "1 − 0 = 1"
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        "3 − 1 = 2"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        "2 − 1 = 1"
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        "3 − 3 = 0"
+      ],
+      [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        "1 − 2 = −1"
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        "0 − 1 = −1"
+      ],
+      [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        "2 − 3 = −1"
+      ]
+    ],
+    "caption": "D is the answer. Read 11 as −1, 10 as −2 and 01 as 1 (or as −3: two bits can't tell them apart)."
+  },
+  "hint": "A {not} on A1 and on A0. Add them to B with a {ha} for the right-hand column and an {add} for the left, as in Two Columns. Then a {not} on each S on its way to D1 and D0. Leave the last Co unwired.",
+  "inputs": [
+    "A1",
+    "A0",
+    "B1",
+    "B0"
+  ],
+  "outputs": [
+    "D1",
+    "D0"
+  ],
+  "source": [
+    [
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0",
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "1",
+      "1",
+      "1"
+    ],
+    [
+      "0",
+      "1",
+      "1",
+      "0"
+    ],
+    [
+      "0",
+      "0",
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0",
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "1"
+    ],
+    [
+      "1",
+      "1"
+    ],
+    [
+      "1",
+      "1"
+    ]
+  ],
+  "tools": {
+    "not": 4,
+    "ha": 1,
+    "add": 1
+  },
+  "stars": [
+    6,
+    7
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "not",
+        "param": "",
+        "x": -300,
+        "y": 50
+      },
+      {
+        "id": "b2",
+        "type": "not",
+        "param": "",
+        "x": -120,
+        "y": 50
+      },
+      {
+        "id": "b3",
+        "type": "ha",
+        "param": "",
+        "x": 120,
+        "y": 140
+      },
+      {
+        "id": "b4",
+        "type": "add",
+        "param": "",
+        "x": -200,
+        "y": 230
+      },
+      {
+        "id": "b5",
+        "type": "not",
+        "param": "",
+        "x": -120,
+        "y": 360
+      },
+      {
+        "id": "b6",
+        "type": "not",
+        "param": "",
+        "x": 140,
+        "y": 360
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        1,
+        "b2",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "b3",
+        0
+      ],
+      [
+        "src",
+        3,
+        "b3",
+        1
+      ],
+      [
+        "b1",
+        0,
+        "b4",
+        0
+      ],
+      [
+        "src",
+        2,
+        "b4",
+        1
+      ],
+      [
+        "b3",
+        0,
+        "b4",
+        2
+      ],
+      [
+        "b4",
+        1,
+        "b5",
+        0
+      ],
+      [
+        "b3",
+        1,
+        "b6",
+        0
+      ],
+      [
+        "b5",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "b6",
+        0,
+        "goal",
+        1
+      ]
+    ]
+  }
+}

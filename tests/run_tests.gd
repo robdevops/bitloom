@@ -10,6 +10,7 @@ var _passes := 0
 
 func _init() -> void:
 	_test_parts()
+	_test_chips()
 	_test_blocks()
 	_test_levels()
 	_test_progress_and_sound()
@@ -24,7 +25,7 @@ func _init() -> void:
 
 func _test_subjects() -> void:
 	var subs := LevelData.subjects()
-	_check(subs.size() == 6, "subjects: six intro cards")
+	_check(subs.size() == 7, "subjects: seven intro cards")
 	for s in subs:
 		var i := LevelData.ALL.find(s.get("first", ""))
 		_check(i >= 0, "subjects: %s starts at a real puzzle" % s["id"])
@@ -285,6 +286,39 @@ func _test_gates() -> void:
 			outs.append(BlockDefs.gate(t, ab[0], ab[1]))
 		var want: Array = {"and": [0, 0, 0, 1], "or": [0, 1, 1, 1], "xor": [0, 1, 1, 0], "nand": [1, 1, 1, 0], "nor": [1, 0, 0, 0]}[t]
 		_check(outs == want, "truth table of " + t)
+
+
+## Chips: a solved puzzle used as one block.
+func _test_chips() -> void:
+	for t in BlockDefs.CHIPS:
+		var src := LevelData.load_file(BlockDefs.CHIPS[t])
+		_check(src != null and src.chip == t, "chip %s: its puzzle names it" % t)
+		_check(src.inputs == BlockDefs.DEFS[t]["inputs"] and src.outputs == BlockDefs.DEFS[t]["outputs"], "chip %s: ports match its puzzle's sockets" % t)
+		_check(LevelData.ALL.has(BlockDefs.CHIPS[t]), "chip %s: its puzzle is in the game" % t)
+		# one chip between the strips does what the puzzle's reference answer does
+		var g := src.new_graph()
+		var id := g.add_block(t, "", Vector2.ZERO)
+		for k in BlockDefs.n_in(t):
+			g.connect_ports("src", k, id, k)
+		for k in BlockDefs.n_out(t):
+			g.connect_ports(id, k, "goal", k)
+		_check(src.run(g)["success"], "chip %s behaves like its puzzle's answer" % t)
+		_check(SeqSolver.evaluate(g, src)["success"], "chip %s: the peek solver agrees" % t)
+	_check(BlockDefs.chip_out("add", [1, 1, 1]) == [1, 1] and BlockDefs.chip_out("ha", [1, 1]) == [1, 0], "chips: 1+1+1 = 11, 1+1 = 10")
+	for p in LevelData.MILL_PACK:
+		var lv := LevelData.load_file(p)
+		var g := CircuitGraph.from_dict(lv.solution)
+		g.set_io(lv)
+		var seq := SeqSolver.evaluate(g, lv)
+		_check(seq["success"], "mill %d: peek values match the run" % lv.id)
+		_check(lv.is_bits() and not lv.is_power() and not lv.is_memory(), "mill %d: runs on the bit engine" % lv.id)
+	# a chip with one input left unwired gives nothing
+	var ha := LevelData.load_file(LevelData.GATE_PACK[8])
+	var half := ha.new_graph()
+	var hid := half.add_block("ha", "", Vector2.ZERO)
+	half.connect_ports("src", 0, hid, 0)
+	half.connect_ports(hid, 0, "goal", 0)
+	_check(not ha.run(half)["success"], "chips: a half-wired chip fails")
 
 
 func _test_progress_and_sound() -> void:

@@ -115,7 +115,7 @@ The game teaches from the lowest layer upwards. Later puzzles combine layers int
 | 1 | Electricity | Power Plant ✓ | current, voltage, resistance, series and parallel | built |
 | 2 | Switching | Relay Room | gates made from relays, then transistors and diodes | built: 8 levels |
 | 3 | Logic | Gate House ✓ | NOT, AND, OR, XOR, NAND, truth tables | built |
-| 4 | Arithmetic | Number Mill | binary numbers, a 4-bit adder made by chaining full adders, subtraction, comparison, a tiny ALU | partly built: half and full adder |
+| 4 | Arithmetic | Number Mill | binary numbers, a 4-bit adder made by chaining full adders, subtraction, comparison, a tiny ALU | built: 8 levels |
 | 5 | Memory and time | Memory ✓ | feedback, SR latch, flip-flop, register, counter, edge detection | built (§7c) |
 | 6 | Encoding | Code Book | bits ↔ numbers, letters (ASCII), colours (RGB), parity | missing (explains Logic Lab's beads) |
 | 7 | Machine | Machine Room | registers, instructions, program counter, jumps; loops and ifs as jumps | missing (the bridge from hardware to code) |
@@ -123,7 +123,7 @@ The game teaches from the lowest layer upwards. Later puzzles combine layers int
 | (9) | Networking (optional) | Post Office | packets, addresses, routing, checksums | later |
 
 ### How the layers combine
-* **Chips:** a solved puzzle can be packed into one block and used in the layer above. For example, the full adder you built becomes an ADD block in the Number Mill, and your relay NOT becomes the NOT in the Gate House.
+* **Chips (built: HA and ADD):** a solved puzzle can be packed into one block and used in the layer above. For example, the full adder you built becomes an ADD block in the Number Mill, and your relay NOT becomes the NOT in the Gate House.
 * **Translator blocks** at the boundaries, such as Encode (letter → bits) and Decode (bits → letter), let one puzzle span several layers.
 * **Hard capstone puzzles** mix layers. Examples:
   - a 2-bit adder made only from relays;

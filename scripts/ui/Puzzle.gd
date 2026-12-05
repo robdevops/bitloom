@@ -234,11 +234,20 @@ func _on_edited() -> void:
 func _refresh_tools() -> void:
 	for tb in _tools:
 		tb.remaining = int(level.tools.get(tb.type, 0)) - graph.count_type(tb.type)
+		if _chip_locked(tb.type):
+			tb.remaining = 0
+
+
+## A chip stays out of reach until the puzzle it was built in is solved.
+func _chip_locked(t: String) -> bool:
+	return BlockDefs.is_chip(t) and not Game.chip_unlocked(t)
 
 
 func _on_tool_empty(t: String) -> void:
 	if stage.is_busy():
 		toast("Stop the run before adding blocks.")
+	elif _chip_locked(t):
+		toast("The {%s} chip is locked. You build it yourself in %s: solve that puzzle and it becomes a block you can use here." % [t, Game.chip_origin(t)], 7.0)
 	else:
 		toast("That's every {%s} this level allows. Delete one to move it." % t)
 
@@ -353,7 +362,7 @@ func _failure_reason() -> String:
 		for k in (_result["moments"] as Array).size():
 			if _result["moments"][k]["unstable"]:
 				return "In tick %d the circuit never settles: a loop keeps flipping itself, like a {not} feeding its own input. That's an oscillator, the heartbeat of a clock, but memory needs a loop that holds still." % (k + 1)
-	if (level.pack == "gates" or level.is_memory()) and out.size() == goal.size():
+	if (level.is_bits() or level.is_memory()) and out.size() == goal.size():
 		var why := _bits_reason(out, goal)
 		if why != "":
 			return why
@@ -1104,6 +1113,8 @@ func _show_win_banner(stars: int, used: int) -> void:
 		msg += " Can you do it with %d or fewer for three stars?" % level.stars[0]
 	else:
 		msg += " Perfectly efficient!"
+	if level.chip != "":
+		msg += " Your circuit is now a chip: one %s block that does all of this. You'll use it in the Number Mill." % BlockDefs.get_def(level.chip)["name"]
 	if Game.is_pack_end(index):
 		msg += " That's every puzzle in %s! Try another pack from the puzzle list." % LevelData.PACK_NAMES[level.pack]
 	var ml := _label(msg, 17, Art.MUTED, false, 460)

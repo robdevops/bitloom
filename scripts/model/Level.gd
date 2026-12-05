@@ -65,6 +65,16 @@ const RELAY_PACK := [
 	"res://levels/relay/07_transistor_nand.json",
 	"res://levels/relay/08_relay_xor.json",
 ]
+const MILL_PACK := [
+	"res://levels/mill/01_place_value.json",
+	"res://levels/mill/02_two_columns.json",
+	"res://levels/mill/03_ripple_carry.json",
+	"res://levels/mill/04_add_one.json",
+	"res://levels/mill/05_below_zero.json",
+	"res://levels/mill/06_take_away.json",
+	"res://levels/mill/07_same_number.json",
+	"res://levels/mill/08_add_or_subtract.json",
+]
 const MEMORY_PACK := [
 	"res://levels/memory/01_stay_on.json",
 	"res://levels/memory/02_off_switch.json",
@@ -82,12 +92,12 @@ const MEMORY_PACK := [
 const V4_ORDER := LOGIC_PACK + GATE_PACK + POWER_PACK_V4 + MEMORY_PACK
 ## Every puzzle; a pack's puzzles sit together, in play order. Saves name
 ## puzzles by file, so this order can change freely.
-const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK + MEMORY_PACK + RELAY_PACK
+const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK + MEMORY_PACK + RELAY_PACK + MILL_PACK
 ## Tab order, bottom layer first: each subject builds on the one before.
-## Electricity makes switches, switches make gates, gates make memory, and
-## code runs on all of it.
-const PACKS := ["power", "relay", "gates", "memory", "logic"]
-const PACK_NAMES := {"logic": "Coding", "gates": "Logic Gates", "memory": "Memory", "power": "Electronics", "relay": "Relay Room"}
+## Electricity makes switches, switches make gates, gates make arithmetic and
+## memory, and code runs on all of it.
+const PACKS := ["power", "relay", "gates", "mill", "memory", "logic"]
+const PACK_NAMES := {"logic": "Coding", "gates": "Logic Gates", "memory": "Memory", "power": "Electronics", "relay": "Relay Room", "mill": "Number Mill"}
 
 ## From this puzzle on, every block type is in the toolbox, with no limit.
 const OPEN_TOOLBOX_FROM := 12
@@ -116,6 +126,8 @@ var require: Dictionary = {}
 var inputs: Array = []
 var outputs: Array = []
 var battery := 6.0 ## Power Plant: volts
+## The chip (a BlockDefs.CHIPS type) that solving this puzzle unlocks, or "".
+var chip := ""
 var solution: Dictionary = {}
 var path := ""
 
@@ -188,6 +200,7 @@ static func load_file(p: String) -> LevelData:
 	l.new_blocks = d.get("new_blocks", [])
 	l.options = d.get("options", {})
 	l.require = d.get("require", {})
+	l.chip = d.get("chip", "")
 	l.solution = d.get("solution", {})
 	l.goal = []
 	for spec in l.goal_specs:
@@ -223,6 +236,12 @@ func is_power() -> bool:
 ## coloured beads of Coding can't.
 func can_peek() -> bool:
 	return pack != "logic"
+
+
+## Puzzles whose beads are bits worked on by gates, with a truth table on the
+## strips: Logic Gates and the Number Mill.
+func is_bits() -> bool:
+	return pack == "gates" or pack == "mill"
 
 
 ## Memory: gates with feedback, run one tick per INPUT row.

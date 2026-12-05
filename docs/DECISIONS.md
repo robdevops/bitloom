@@ -26,3 +26,20 @@ Design choices made without asking, so each can be reviewed and reversed. Newest
 - **Pull-Up offers 2 Ω and 6 Ω resistors.** With 2 Ω the transistor pulls Q fully dark and the battery gives 3 A; with 6 Ω and the transistor off, Q shares the 6 V with the resistor and is dim, which fails with the usual "sharing the 6 V" message. So the reference answer puts the resistor *above* the branch, and Q across the transistor. This is not how a real pull-up is sized (a real one is large and the load is light); it is the simplest version that works with 6 Ω bulbs.
 - **Stars:** block count of my reference answer for 3 stars, one more for 2.
 - The plan listed "any gate from NAND" as an alternative capstone. I chose XOR because it needs both relay kinds and is the gate the adders rest on.
+
+## Stage 5: Chips
+
+- **Two chips: HA (Half Adder) and ADD (Full Adder).** Each is one block. A chip is unlocked by solving the puzzle it comes from (Logic Gates 9 and 10); nothing new is saved, the stars are the record. Locked, its toolbar tile is greyed out and tapping it says which puzzle to solve.
+- **A chip behaves like its puzzle's truth table** (the INPUT strip against the GOAL strip of the level file), not like the circuit you happened to draw. Its sockets are the puzzle's sockets, in the same order. To add a chip: give its puzzle `chip="name"` in the generator, add the block to `BlockDefs.DEFS` and `BlockDefs.CHIPS`, and add its name to the `"ha", "add"` case in `Graph.gd`.
+- **I did not make chips for the relay NOT/AND/OR or the SR latch.** The gates already exist as blocks, so a second "NOT chip" would only add clutter; the latch has memory, which a truth table can't describe. Both are in `todo.md` with "chips that hold your own circuit".
+- The win card on the two adder puzzles says the circuit is now a chip.
+
+## Stage 6: Number Mill
+
+- **A new pack, `mill` ("Number Mill"), fourth in the tab row** after Logic Gates. It runs on the Logic Gates engine (beads travel the wires) and offers gates plus the two chips.
+- **Eight levels:** Place Value, Two Columns (2-bit adder), Ripple Carry (4-bit adder), Add One, Below Zero (two's complement negate), Take Away, Same Number?, Add or Subtract.
+- **Bits are named with the biggest first** (A1 A0), so a row on the strip reads like the number written down.
+- **Wide puzzles test a sample of sums, not all of them.** Ripple Carry has 256 possible rows and shows 5; the 2-bit puzzles show 7 or 8 of 16. A wrong circuit that happens to pass the sample is possible but unlikely; the rows were picked to include carries, wrap-round and zero.
+- **Take Away subtracts by "flip A, add B, flip the answer"**, because there is no constant 1 block to feed a carry in. The usual method (flip B, carry in 1) is the last puzzle, Add or Subtract, where the Sub input supplies that 1. An alternative would be a "1" block; I left it out to keep the toolbox small.
+- **Unwired chip outputs are allowed** (the last carry in Below Zero, Take Away and Add or Subtract is left unwired). The hint says so.
+- Number Mill's first puzzle is open from the start, like every pack's. That is why the chip lock matters: a player can reach Two Columns without having built the adders.

@@ -1,0 +1,270 @@
+{
+  "id": 2,
+  "pack": "mill",
+  "title": "Two Columns",
+  "concept": "Adding 2-bit numbers",
+  "brief": "You add binary numbers the way you add on paper: one column at a time, starting from the right, carrying into the next column. The right-hand column adds two bits (A0 and B0), which is a job for the {ha} chip you built. The next column adds three: A1, B1 and the carry. That's the {add} chip. Its carry out becomes the answer's third bit, S2.",
+  "table": {
+    "heads": [
+      "A1",
+      "A0",
+      "B1",
+      "B0",
+      "S2",
+      "S1",
+      "S0",
+      "A + B"
+    ],
+    "outs": [
+      4,
+      5,
+      6
+    ],
+    "rows": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        "0 + 0 = 0"
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        "1 + 1 = 2"
+      ],
+      [
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        "1 + 2 = 3"
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        "2 + 2 = 4"
+      ],
+      [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        "3 + 1 = 4"
+      ],
+      [
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        "2 + 3 = 5"
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        "3 + 3 = 6"
+      ]
+    ],
+    "caption": "A is the number A1 A0, B is B1 B0, and the answer is S2 S1 S0."
+  },
+  "hint": "{ha} takes A0 and B0: its S is S0. Its C goes to the Ci of {add}, which also takes A1 and B1. The {add} gives S1 from S, and S2 from Co.",
+  "inputs": [
+    "A1",
+    "A0",
+    "B1",
+    "B0"
+  ],
+  "outputs": [
+    "S2",
+    "S1",
+    "S0"
+  ],
+  "source": [
+    [
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "0",
+      "1",
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "0",
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0",
+      "1",
+      "1"
+    ],
+    [
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    [
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "1"
+    ],
+    [
+      "1",
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "1",
+      "0"
+    ]
+  ],
+  "tools": {
+    "ha": 1,
+    "add": 1
+  },
+  "stars": [
+    2,
+    3
+  ],
+  "new_blocks": [
+    "ha",
+    "add"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "ha",
+        "param": "",
+        "x": 60,
+        "y": 90
+      },
+      {
+        "id": "b2",
+        "type": "add",
+        "param": "",
+        "x": -160,
+        "y": 250
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        1,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        3,
+        "b1",
+        1
+      ],
+      [
+        "src",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "src",
+        2,
+        "b2",
+        1
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        2
+      ],
+      [
+        "b1",
+        1,
+        "goal",
+        2
+      ],
+      [
+        "b2",
+        1,
+        "goal",
+        1
+      ],
+      [
+        "b2",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

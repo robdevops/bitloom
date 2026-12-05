@@ -35,7 +35,9 @@ var _tween: Tween
 
 
 static func size_for(t: String) -> Vector2:
-	return Vector2(W + 34.0, H) if t == "relay" else Vector2(W, H)
+	if t == "relay" or t == "add":
+		return Vector2(W + 34.0, H)
+	return Vector2(W, H)
 
 
 func setup(_id: String, _type: String, _param: String) -> void:
@@ -219,7 +221,7 @@ func _draw() -> void:
 				col = Art.GOOD
 			elif n == "no":
 				col = Art.BAD
-			Art.text(self, port_local(false, k) + Vector2(11, 9), n.to_upper(), 11, col, -1, Art.bold())
+			Art.text(self, port_local(false, k) + Vector2(11, 9), n if BlockDefs.is_chip(type) else n.to_upper(), 11, col, -1, Art.bold())
 
 
 ## Largest font size, down to 9, at which t fits in w.

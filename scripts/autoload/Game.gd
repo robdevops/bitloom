@@ -56,6 +56,21 @@ func is_unlocked(i: int) -> bool:
 	return i == pack_start(level(i).pack) or get_stars(i - 1) > 0
 
 
+## A chip can be used once the puzzle it was built in has been solved.
+func chip_unlocked(t: String) -> bool:
+	var i := LevelData.ALL.find(BlockDefs.CHIPS.get(t, ""))
+	return i < 0 or get_stars(i) > 0
+
+
+## The puzzle a chip comes from, as "Half Adder (Logic Gates 9)".
+func chip_origin(t: String) -> String:
+	var i := LevelData.ALL.find(BlockDefs.CHIPS.get(t, ""))
+	if i < 0:
+		return ""
+	var l := level(i)
+	return "%s (%s %d)" % [l.title, LevelData.PACK_NAMES[l.pack], l.id]
+
+
 var current_pack: String = LevelData.PACKS[0] ## the pack the puzzle list shows
 
 

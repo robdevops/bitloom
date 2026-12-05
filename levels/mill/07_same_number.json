@@ -1,0 +1,237 @@
+{
+  "id": 7,
+  "pack": "mill",
+  "title": "Same Number?",
+  "concept": "Comparing",
+  "brief": "Programs ask questions all the time: is the score equal to 10? Has the timer reached zero? To compare two numbers, compare them bit by bit. {xor} gives 1 when two bits differ. The numbers are equal when no pair of bits differs. Make E give 1 when A and B are the same number.",
+  "table": {
+    "heads": [
+      "A1",
+      "A0",
+      "B1",
+      "B0",
+      "E",
+      "A = B?"
+    ],
+    "outs": [
+      4
+    ],
+    "rows": [
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        "0 = 0? yes"
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        1,
+        "1 = 1? yes"
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        "2 = 0? no"
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        1,
+        "2 = 2? yes"
+      ],
+      [
+        0,
+        1,
+        1,
+        1,
+        0,
+        "1 = 3? no"
+      ],
+      [
+        1,
+        1,
+        1,
+        1,
+        1,
+        "3 = 3? yes"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        "2 = 1? no"
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        "0 = 1? no"
+      ]
+    ],
+    "caption": "E = equal."
+  },
+  "hint": "One {xor} for A1 and B1, another for A0 and B0. E is 1 when neither XOR gives 1: a {nor}.",
+  "inputs": [
+    "A1",
+    "A0",
+    "B1",
+    "B0"
+  ],
+  "outputs": [
+    "E"
+  ],
+  "source": [
+    [
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "0",
+      "1",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "1",
+      "1"
+    ],
+    [
+      "1",
+      "1",
+      "1",
+      "1"
+    ],
+    [
+      "1",
+      "0",
+      "0",
+      "1"
+    ],
+    [
+      "0",
+      "0",
+      "0",
+      "1"
+    ]
+  ],
+  "goal": [
+    "1",
+    "1",
+    "0",
+    "1",
+    "0",
+    "1",
+    "0",
+    "0"
+  ],
+  "tools": {
+    "xor": 2,
+    "nor": 1,
+    "or": 1,
+    "not": 1
+  },
+  "stars": [
+    3,
+    4
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "xor",
+        "param": "",
+        "x": -220,
+        "y": 110
+      },
+      {
+        "id": "b2",
+        "type": "xor",
+        "param": "",
+        "x": 80,
+        "y": 110
+      },
+      {
+        "id": "b3",
+        "type": "nor",
+        "param": "",
+        "x": -58,
+        "y": 290
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        2,
+        "b1",
+        1
+      ],
+      [
+        "src",
+        1,
+        "b2",
+        0
+      ],
+      [
+        "src",
+        3,
+        "b2",
+        1
+      ],
+      [
+        "b1",
+        0,
+        "b3",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "b3",
+        1
+      ],
+      [
+        "b3",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

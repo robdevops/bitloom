@@ -17,6 +17,7 @@ const SECTIONS := {
 	"gates": ["GATES: NOT, AND, OR, AND ADDING IN BINARY"],
 	"memory": ["MEMORY: LATCHES, FLIP-FLOPS AND COUNTERS"],
 	"power": ["CIRCUITS: BULBS, SWITCHES, OHMS, RELAYS AND TRANSISTORS"],
+	"mill": ["ARITHMETIC: BINARY NUMBERS, ADDING AND SUBTRACTING WITH CHIPS"],
 	"relay": ["SWITCHING: GATES BUILT FROM RELAYS AND TRANSISTORS"],
 }
 var _tab_rects := {} # pack -> Rect2
@@ -229,7 +230,9 @@ class LevelCard extends Control:
 		for k in mini(src.size(), 5):
 			var b: Bead = src[k]
 			if b.is_row():
-				Art.draw_bead(self, Vector2(size.x - 40, 24), b, 8)
+				# a wide row shrinks to stay inside the card's top-right corner
+				var br := minf(8.0, 8.0 * (size.x - 70.0) / maxf(1.0, Art.row_size(b.cells.size(), 8.0).x))
+				Art.draw_bead(self, Vector2(size.x - 14 - Art.row_size(b.cells.size(), br).x * 0.5, 24), b, br)
 				break
 			Art.draw_bead(self, Vector2(size.x - 22 - k * 15, 24), b, 7)
 		Art.text(self, Vector2(16, 56), lvl.title, 17, Art.TEXT, -1, Art.bold())

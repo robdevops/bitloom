@@ -111,6 +111,16 @@ const DEFS := {
 		"desc": "A one-bit memory cell. All through a tick, Q shows the bit it stored at the end of the tick before. When the tick ends it stores whatever is on D. It starts at 0.",
 	},
 
+	# ------------------------------------------------ Chips (a solved puzzle as one block)
+	"ha": {
+		"name": "HA", "inputs": ["A", "B"], "outputs": ["C", "S"], "cat": "chip", "sub": "half adder",
+		"desc": "A chip: the Half Adder you built, packed into one block. It adds two bits. S is the sum bit and C is the carry.",
+	},
+	"add": {
+		"name": "ADD", "inputs": ["A", "B", "Ci"], "outputs": ["Co", "S"], "cat": "chip", "sub": "full adder",
+		"desc": "A chip: the Full Adder you built, packed into one block. It adds three bits: A, B and a carry in (Ci). S is the sum bit and Co is the carry out, which goes to the next column's Ci.",
+	},
+
 	# ------------------------------------------------ Power Plant (electronics)
 	"bulb": {
 		"name": "Bulb", "inputs": ["in"], "outputs": ["out"], "cat": "light", "sub": "",
@@ -152,6 +162,15 @@ const POWER_TOOLS: Array[String] = ["bulb", "led", "resistor", "switch", "relay"
 ## Parts that give light and are named after a GOAL-strip lamp (L1, L2, Q).
 const LAMPS: Array[String] = ["bulb", "led"]
 const MEMORY_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "branch", "dff"]
+const MILL_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "branch", "ha", "add"]
+## Chips: a block that behaves like the answer to the puzzle it came from.
+## It is unlocked by solving that puzzle, and its ports are that puzzle's
+## INPUT and GOAL sockets, in order.
+const CHIPS := {
+	"ha": "res://levels/gates/09_half_adder.json",
+	"add": "res://levels/gates/10_full_adder.json",
+}
+static var _chip_rows := {} # chip type -> {"010": [0, 1]}
 
 ## Ohms of the parts that don't have a setting.
 const BULB_OHMS := 6.0
@@ -162,7 +181,7 @@ const LED_OHMS := 6.0
 const TOOL_ORDER: Array[String] = [
 	"if", "counter", "join", "zip", "split", "reverse", "repeat", "sort",
 	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "discard",
-	"not", "and", "or", "xor", "nand", "nor", "branch", "dff",
+	"not", "and", "or", "xor", "nand", "nor", "branch", "dff", "ha", "add",
 	"bulb", "led", "resistor", "switch", "relay", "diode", "transistor",
 ]
 ## Blocks set up with an editor dialog instead of tapping through options.
@@ -178,6 +197,8 @@ static func tools_for(pack: String) -> Array[String]:
 			return GATE_TOOLS
 		"memory":
 			return MEMORY_TOOLS
+		"mill":
+			return MILL_TOOLS
 		"power", "relay":
 			return POWER_TOOLS
 	return CODING_TOOLS
@@ -251,6 +272,35 @@ static func param_options(t: String, source: Array) -> Array:
 static func has_params(t: String) -> bool:
 	return t in ["if", "counter", "repeat", "sort", "measure", "slice", "map", "lookup", "make", "get", "discard",
 		"bulb", "led", "resistor", "switch", "relay"]
+
+
+static func is_chip(t: String) -> bool:
+	return CHIPS.has(t)
+
+
+## A chip's output bits for these input bits: the row of its puzzle's truth
+## table (INPUT strip against GOAL strip) that matches.
+static func chip_out(t: String, ins: Array) -> Array:
+	if not _chip_rows.has(t):
+		var rows := {}
+		var d = JSON.parse_string(FileAccess.get_file_as_string(CHIPS[t]))
+		if d is Dictionary:
+			var src: Array = d.get("source", [])
+			var goal: Array = d.get("goal", [])
+			for k in mini(src.size(), goal.size()):
+				var outs: Array = []
+				for c in (goal[k] if goal[k] is Array else [goal[k]]):
+					outs.append(1 if str(c) == "1" else 0)
+				rows["".join(PackedStringArray(src[k] if src[k] is Array else [src[k]]))] = outs
+		_chip_rows[t] = rows
+	var key := ""
+	for v in ins:
+		key += "1" if int(v) == 1 else "0"
+	var out: Array = _chip_rows[t].get(key, [])
+	if out.is_empty():
+		for k in n_out(t):
+			out.append(0)
+	return out
 
 
 ## Gate logic on two bits.

@@ -1,0 +1,291 @@
+{
+  "id": 3,
+  "pack": "mill",
+  "title": "Ripple Carry",
+  "concept": "Adding 4-bit numbers",
+  "brief": "Longer numbers need nothing new: just one more {add} for each column. Each chip's carry out feeds the next chip's carry in, so a carry can ripple all the way from the right-hand column to the left. Four bits count up to 15. Your phone adds 64-bit numbers with the same chain, only longer.",
+  "table": {
+    "heads": [
+      "A",
+      "B",
+      "A + B"
+    ],
+    "outs": [
+      2
+    ],
+    "rows": [
+      [
+        "0001",
+        "0001",
+        "1 + 1 = 2"
+      ],
+      [
+        "0011",
+        "0101",
+        "3 + 5 = 8"
+      ],
+      [
+        "0111",
+        "0001",
+        "7 + 1 = 8"
+      ],
+      [
+        "1001",
+        "0110",
+        "9 + 6 = 15"
+      ],
+      [
+        "1111",
+        "1111",
+        "15 + 15 = 30"
+      ]
+    ],
+    "caption": "A is A3 A2 A1 A0 and B is B3 B2 B1 B0. The answer has five bits, S4 to S0."
+  },
+  "hint": "Work from the right. {ha} adds A0 and B0. Then three {add} chips add columns 1, 2 and 3, each taking the carry from the column before on Ci. Every S goes to the GOAL in order, and the last Co is S4.",
+  "inputs": [
+    "A3",
+    "A2",
+    "A1",
+    "A0",
+    "B3",
+    "B2",
+    "B1",
+    "B0"
+  ],
+  "outputs": [
+    "S4",
+    "S3",
+    "S2",
+    "S1",
+    "S0"
+  ],
+  "source": [
+    [
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "1"
+    ],
+    [
+      "0",
+      "0",
+      "1",
+      "1",
+      "0",
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "0",
+      "1",
+      "1",
+      "1",
+      "0",
+      "0",
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0",
+      "0",
+      "1",
+      "0",
+      "1",
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    [
+      "0",
+      "0",
+      "0",
+      "1",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "1",
+      "1",
+      "1"
+    ],
+    [
+      "1",
+      "1",
+      "1",
+      "1",
+      "0"
+    ]
+  ],
+  "tools": {
+    "ha": 1,
+    "add": 3
+  },
+  "stars": [
+    4,
+    5
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "ha",
+        "param": "",
+        "x": 330,
+        "y": 60
+      },
+      {
+        "id": "b2",
+        "type": "add",
+        "param": "",
+        "x": 110,
+        "y": 150
+      },
+      {
+        "id": "b3",
+        "type": "add",
+        "param": "",
+        "x": -120,
+        "y": 240
+      },
+      {
+        "id": "b4",
+        "type": "add",
+        "param": "",
+        "x": -350,
+        "y": 330
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        3,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        7,
+        "b1",
+        1
+      ],
+      [
+        "b1",
+        1,
+        "goal",
+        4
+      ],
+      [
+        "src",
+        2,
+        "b2",
+        0
+      ],
+      [
+        "src",
+        6,
+        "b2",
+        1
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        2
+      ],
+      [
+        "b2",
+        1,
+        "goal",
+        3
+      ],
+      [
+        "src",
+        1,
+        "b3",
+        0
+      ],
+      [
+        "src",
+        5,
+        "b3",
+        1
+      ],
+      [
+        "b2",
+        0,
+        "b3",
+        2
+      ],
+      [
+        "b3",
+        1,
+        "goal",
+        2
+      ],
+      [
+        "src",
+        0,
+        "b4",
+        0
+      ],
+      [
+        "src",
+        4,
+        "b4",
+        1
+      ],
+      [
+        "b3",
+        0,
+        "b4",
+        2
+      ],
+      [
+        "b4",
+        1,
+        "goal",
+        1
+      ],
+      [
+        "b4",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

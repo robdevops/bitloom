@@ -389,6 +389,28 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 						outs[0].append({"i": insts.size() - 1, "ready": maxf(a[k]["t"], c[k]["t"]) + DELAY})
 					else:
 						_absorb(insts, a[k] if k < a.size() else c[k], id)
+			"ha", "add":
+				# a chip: bit k of every input meets, and one bit leaves each output
+				var longest := 0
+				var shortest := 1 << 30
+				for port in ins:
+					longest = maxi(longest, (port as Array).size())
+					shortest = mini(shortest, (port as Array).size())
+				for k in longest:
+					var t_in := 0.0
+					var bits_in: Array = []
+					for port in ins:
+						if k < (port as Array).size():
+							_absorb(insts, port[k], id)
+							t_in = maxf(t_in, port[k]["t"])
+							bits_in.append((insts[port[k]["i"]]["bead"] as Bead).bit_value())
+					if k >= shortest:
+						continue
+					var made_bits := BlockDefs.chip_out(type, bits_in)
+					for p in outs.size():
+						insts.append(_inst(Bead.bit(made_bits[p]), id, -1))
+						insts[insts.size() - 1]["spawn_port"] = p
+						outs[p].append({"i": insts.size() - 1, "ready": t_in + DELAY})
 			"branch":
 				for item in ins[0]:
 					outs[0].append(_ready(item))

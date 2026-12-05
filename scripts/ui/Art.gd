@@ -37,7 +37,7 @@ const CATS := {
 	"list": Color("c99a1e"), "dict": Color("2fae6a"), "class": Color("c654a8"),
 	"gate": Color("5c7cfa"), "wiring": Color("5f7391"),
 	"light": Color("d9a21b"), "resist": Color("d2693c"), "control": Color("2fae8a"),
-	"memory": Color("9b5de5"),
+	"memory": Color("9b5de5"), "chip": Color("1f9e8f"),
 }
 
 static var _bold: FontVariation = null
@@ -317,6 +317,19 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 	match type:
 		"not", "and", "or", "xor", "nand", "nor":
 			_gate_icon(ci, type, c, h, col, w)
+		"ha", "add":
+			# a chip: a black-box package with legs top and bottom
+			var body := Rect2(c - Vector2(h * 0.78, h * 0.5), Vector2(h * 1.56, h * 1.0))
+			ci.draw_rect(body, col, false, w, true)
+			var legs_in := 2 if type == "ha" else 3
+			for k in legs_in:
+				var x := body.position.x + body.size.x * (k + 1) / float(legs_in + 1)
+				ci.draw_line(Vector2(x, body.position.y), Vector2(x, c.y - h * 0.95), col, w * 0.8, true)
+			for k in 2:
+				var x := body.position.x + body.size.x * (k + 1) / 3.0
+				ci.draw_line(Vector2(x, body.end.y), Vector2(x, c.y + h * 0.95), col, w * 0.8, true)
+			ci.draw_line(c + Vector2(-h * 0.3, 0), c + Vector2(h * 0.3, 0), col, w * 0.9, true)
+			ci.draw_line(c + Vector2(0, -h * 0.28), c + Vector2(0, h * 0.28), col, w * 0.9, true)
 		"branch":
 			ci.draw_line(c + Vector2(0, -h * 0.85), c + Vector2(0, -h * 0.05), col, w, true)
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-h * 0.6, h * 0.8), c + Vector2(-h * 0.6, h * 0.35), c + Vector2(h * 0.6, h * 0.35), c + Vector2(h * 0.6, h * 0.8)]), col, w, true)

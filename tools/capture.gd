@@ -726,6 +726,79 @@ func _ready() -> void:
 	await _wait_finished(pp)
 	print("CHECK relay XOR solves: ", pp._state == "won")
 
+	# Chips and the Number Mill
+	var gc0: int = Game.pack_start("gates")
+	var nm0: int = Game.pack_start("mill")
+	Game._stars.erase(gc0 + 8)
+	Game._stars.erase(gc0 + 9)
+	main.show_puzzle(nm0 + 1) # Two Columns, before the adders are solved
+	await _wait(0.8)
+	pp = main.current
+	pp._close_dialog()
+	var locked_tb = null
+	for ctb in pp._tools:
+		if ctb.type == "ha":
+			locked_tb = ctb
+	print("CHECK a chip is locked until its puzzle is solved: ", locked_tb != null and locked_tb.remaining == 0 and not Game.chip_unlocked("ha"))
+	pp._on_tool_empty("ha")
+	await _wait(0.5)
+	print("CHECK the locked chip says where to build it: ", pp._toast_label.get_parsed_text().contains("Half Adder (Logic Gates 9)"))
+	await _shot("29m_chip_locked")
+	pp = await _open_solved(gc0 + 8) # Half Adder
+	pp._on_run()
+	await _wait_finished(pp)
+	await _wait(0.6)
+	print("CHECK solving the Half Adder makes the HA chip: ", pp._state == "won" and Game.chip_unlocked("ha") and pp.level.chip == "ha" and pp._win_banner != null)
+	await _shot("29n_chip_made")
+	Game.set_stars(gc0 + 9, 3)
+	for k in 8:
+		Game.set_stars(nm0 + k, 3 if k != 4 else 2)
+	main.show_levels()
+	await _wait(0.4)
+	main.current.show_pack("mill")
+	await _wait(0.5)
+	await _shot("29o_mill_levels")
+	main.show_puzzle(nm0 + 1)
+	await _wait(0.8)
+	pp = main.current
+	pp._close_dialog()
+	pp._show_brief()
+	await _wait(0.6)
+	await _shot("29p_two_columns_card")
+	pp._close_dialog()
+	var chip_tb = null
+	for ctb2 in pp._tools:
+		if ctb2.type == "ha":
+			chip_tb = ctb2
+	print("CHECK the chip unlocks in the Number Mill: ", chip_tb != null and chip_tb.remaining == 1)
+	pp = await _open_solved(nm0 + 1)
+	pp._on_run()
+	await _wait(2.2)
+	await _shot("29q_two_columns_run")
+	await _wait_finished(pp)
+	print("CHECK Two Columns solves with chips: ", pp._state == "won")
+	pp = await _open_solved(nm0 + 2) # 4-bit ripple adder: the widest strips
+	var nmm := InputEventMouseMotion.new()
+	nmm.position = pp.stage.source_slot_pos(3)
+	pp.stage._gui_input(nmm)
+	await _wait(0.3)
+	print("CHECK peek shows a chip's outputs: ", pp.stage.peek == 3 and not pp.stage.bit_view.is_empty())
+	await _shot("29r_ripple_peek")
+	pp.stage.set_peek(-1)
+	pp._on_run()
+	await _wait_finished(pp)
+	print("CHECK Ripple Carry solves: ", pp._state == "won")
+	await _shot("29s_ripple_won")
+	pp = await _open_solved(nm0 + 7) # Add or Subtract
+	pp._show_brief()
+	await _wait(0.6)
+	await _shot("29t_add_sub_card")
+	pp._close_dialog()
+	pp._on_run()
+	await _wait_finished(pp)
+	print("CHECK Add or Subtract solves: ", pp._state == "won")
+	await _shot("29u_add_sub")
+
 	# Memory: the list, an SR latch running, the counter, and an unstable loop
 	main.show_levels()
 	await _wait(0.4)

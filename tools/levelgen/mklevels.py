@@ -15,7 +15,7 @@ def write(pack, fname, d):
         json.dump(d, f, indent=2, ensure_ascii=False)
         f.write("\n")
 
-def gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=None):
+def gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=None, chip=None, pack="gates"):
     src = [r if len(inputs) > 1 else r[0] for r in rows]
     goal = []
     for r in rows:
@@ -25,10 +25,10 @@ def gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn,
             out = (out,)
         cells = [str(v) for v in out]
         goal.append(cells if len(outputs) > 1 else cells[0])
-    write("gates", fname, {
-        "id": n, "pack": "gates", "title": title, "concept": concept, "brief": brief, **({"table": table} if table else {}), "hint": hint,
+    write(pack, fname, {
+        "id": n, "pack": pack, "title": title, "concept": concept, "brief": brief, **({"table": table} if table else {}), "hint": hint,
         "inputs": inputs, "outputs": outputs, "source": src, "goal": goal, "tools": tools,
-        "stars": stars, "new_blocks": new, "solution": {"blocks": blocks, "wires": wires}})
+        "stars": stars, "new_blocks": new, **({"chip": chip} if chip else {}), "solution": {"blocks": blocks, "wires": wires}})
 
 T2 = table(2)
 T3 = table(3)
@@ -115,7 +115,7 @@ gate_level(9, "09_half_adder.json", "Half Adder", "Adding two bits",
   [["src", 0, "b1", 0], ["src", 1, "b2", 0],
    ["b1", 0, "b3", 0], ["b2", 0, "b3", 1], ["b1", 1, "b4", 0], ["b2", 1, "b4", 1],
    ["b3", 0, "goal", 1], ["b4", 0, "goal", 0]],
-  table={"heads": ["A", "B", "C", "S", "A+B"], "outs": [2, 3], "rows": [[0, 0, 0, 0, "0"], [0, 1, 0, 1, "1"], [1, 0, 0, 1, "1"], [1, 1, 1, 0, "2"]], "caption": "Read C then S as one binary number: the answer to A + B. 1 + 1 gives C=1, S=0, which is 10, binary for 2."})
+  table={"heads": ["A", "B", "C", "S", "A+B"], "outs": [2, 3], "rows": [[0, 0, 0, 0, "0"], [0, 1, 0, 1, "1"], [1, 0, 0, 1, "1"], [1, 1, 1, 0, "2"]], "caption": "Read C then S as one binary number: the answer to A + B. 1 + 1 gives C=1, S=0, which is 10, binary for 2."}, chip="ha")
 
 gate_level(10, "10_full_adder.json", "Full Adder", "Adding with a carry",
   "To add longer numbers, each column adds three bits: A, B and the carry from the column before (Ci, \"carry in\"). The sum S is A XOR B XOR Ci. The carry out (Co, passed on to the next column) is 1 when at least two of them are 1: (A AND B) OR (Ci AND (A XOR B)). Chain these and you can add numbers of any size: this is the heart of a computer's arithmetic.",
@@ -132,7 +132,7 @@ gate_level(10, "10_full_adder.json", "Full Adder", "Adding with a carry",
    ["b1", 1, "b7", 0], ["b2", 1, "b7", 1],
    ["b5", 1, "b8", 0], ["b3", 1, "b8", 1],
    ["b7", 0, "b9", 0], ["b8", 0, "b9", 1], ["b9", 0, "goal", 0]],
-  table={"heads": ["A", "B", "Ci", "Co", "S", "total"], "outs": [3, 4], "rows": [[0, 0, 0, 0, 0, "0"], [0, 0, 1, 0, 1, "1"], [0, 1, 0, 0, 1, "1"], [0, 1, 1, 1, 0, "2"], [1, 0, 0, 0, 1, "1"], [1, 0, 1, 1, 0, "2"], [1, 1, 0, 1, 0, "2"], [1, 1, 1, 1, 1, "3"]], "caption": "This is one column of a longer sum. Ci is the carry coming in from the column to its right; Co carries out to the column on its left. Co S is that column's total in binary (3 = 11)."})
+  table={"heads": ["A", "B", "Ci", "Co", "S", "total"], "outs": [3, 4], "rows": [[0, 0, 0, 0, 0, "0"], [0, 0, 1, 0, 1, "1"], [0, 1, 0, 0, 1, "1"], [0, 1, 1, 1, 0, "2"], [1, 0, 0, 0, 1, "1"], [1, 0, 1, 1, 0, "2"], [1, 1, 0, 1, 0, "2"], [1, 1, 1, 1, 1, "3"]], "caption": "This is one column of a longer sum. Ci is the carry coming in from the column to its right; Co carries out to the column on its left. Co S is that column's total in binary (3 = 11)."}, chip="add")
 
 # ------------------------------------------------------------ power
 def power_level(n, fname, title, concept, brief, hint, inputs, outputs, moments, goal, tools, stars, new, blocks, wires, options=None,
@@ -361,4 +361,163 @@ relay_level(8, "08_relay_xor.json", "XOR from Relays", "One or the other, not bo
    ["src", 0, "r1", 1], ["r1", 1, "r2", 1], ["r2", 1, "q", 0],
    ["src", 0, "r3", 1], ["r3", 1, "r4", 1], ["r4", 1, "q", 0], ["q", 0, "goal", 0]],
   options=SW2)
+
+# ---------------------------------------------------------------- Number Mill
+def bits(v, n):
+    return [str((v >> k) & 1) for k in range(n - 1, -1, -1)]
+
+def sgn(v):
+    return ("−%d" % -v) if v < 0 else str(v)
+
+def num(*b):
+    v = 0
+    for x in b:
+        v = v * 2 + x
+    return v
+
+def mill_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=None):
+    gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=table, pack="mill")
+
+def mill_table(heads, outs_n, rows, fn, extra_head, extra):
+    """Truth table rows plus one plain-number column, e.g. '2 + 3 = 5'."""
+    out = []
+    for r in rows:
+        b = [int(c) for c in r]
+        o = fn(*b)
+        o = o if isinstance(o, tuple) else (o,)
+        out.append(b + list(o) + [extra(*b)])
+    n_in = len(rows[0])
+    return {"heads": heads + [extra_head], "outs": list(range(n_in, n_in + outs_n)), "rows": out}
+
+mill_level(1, "01_place_value.json", "Place Value", "Reading a binary number",
+  "Welcome to the Number Mill, where bits become numbers. Two bits side by side make one number. The right-hand bit (A0) is worth 1 and the left-hand bit (A1) is worth 2, so 1 0 is two and 1 1 is three. Two bits can count from 0 to 3. Make Z give 1 when the number is zero, and T give 1 when it is three.",
+  "The number is zero when neither bit is 1: that's a {nor}. It is three when both are 1: that's an {and}. Each bit is needed twice, so {branch} A1 and A0 first.",
+  ["A1", "A0"], ["Z", "T"], T2, lambda a1, a0: (1 - (a1 | a0), a1 & a0),
+  {"nor": 1, "and": 1, "branch": 2}, [4, 5], [],
+  [blk("b1", "branch", "", -200, 60), blk("b2", "branch", "", 80, 60),
+   blk("b3", "nor", "", -200, 260), blk("b4", "and", "", 80, 260)],
+  [["src", 0, "b1", 0], ["src", 1, "b2", 0],
+   ["b1", 0, "b3", 0], ["b2", 0, "b3", 1], ["b1", 1, "b4", 0], ["b2", 1, "b4", 1],
+   ["b3", 0, "goal", 0], ["b4", 0, "goal", 1]],
+  table={**mill_table(["A1", "A0", "Z", "T"], 2, T2, lambda a1, a0: (1 - (a1 | a0), a1 & a0), "number", lambda a1, a0: str(num(a1, a0))),
+         "caption": "A1 is worth 2 and A0 is worth 1. Z = is it zero? T = is it three?"})
+
+R2 = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 1), (1, 2), (2, 2), (3, 1), (2, 3), (3, 3)]]
+def add2(a1, a0, b1, b0):
+    return tuple(int(c) for c in bits(num(a1, a0) + num(b1, b0), 3))
+
+mill_level(2, "02_two_columns.json", "Two Columns", "Adding 2-bit numbers",
+  "You add binary numbers the way you add on paper: one column at a time, starting from the right, carrying into the next column. The right-hand column adds two bits (A0 and B0), which is a job for the {ha} chip you built. The next column adds three: A1, B1 and the carry. That's the {add} chip. Its carry out becomes the answer's third bit, S2.",
+  "{ha} takes A0 and B0: its S is S0. Its C goes to the Ci of {add}, which also takes A1 and B1. The {add} gives S1 from S, and S2 from Co.",
+  ["A1", "A0", "B1", "B0"], ["S2", "S1", "S0"], R2, add2,
+  {"ha": 1, "add": 1}, [2, 3], ["ha", "add"],
+  [blk("b1", "ha", "", 60, 90), blk("b2", "add", "", -160, 250)],
+  [["src", 1, "b1", 0], ["src", 3, "b1", 1], ["src", 0, "b2", 0], ["src", 2, "b2", 1], ["b1", 0, "b2", 2],
+   ["b1", 1, "goal", 2], ["b2", 1, "goal", 1], ["b2", 0, "goal", 0]],
+  table={**mill_table(["A1", "A0", "B1", "B0", "S2", "S1", "S0"], 3, R2, add2, "A + B", lambda a1, a0, b1, b0: "%d + %d = %d" % (num(a1, a0), num(b1, b0), num(a1, a0) + num(b1, b0))),
+         "caption": "A is the number A1 A0, B is B1 B0, and the answer is S2 S1 S0."})
+
+R4 = [bits(a, 4) + bits(b, 4) for a, b in [(1, 1), (3, 5), (7, 1), (9, 6), (15, 15)]]
+def add4(*b):
+    return tuple(int(c) for c in bits(num(*b[:4]) + num(*b[4:]), 5))
+
+mill_level(3, "03_ripple_carry.json", "Ripple Carry", "Adding 4-bit numbers",
+  "Longer numbers need nothing new: just one more {add} for each column. Each chip's carry out feeds the next chip's carry in, so a carry can ripple all the way from the right-hand column to the left. Four bits count up to 15. Your phone adds 64-bit numbers with the same chain, only longer.",
+  "Work from the right. {ha} adds A0 and B0. Then three {add} chips add columns 1, 2 and 3, each taking the carry from the column before on Ci. Every S goes to the GOAL in order, and the last Co is S4.",
+  ["A3", "A2", "A1", "A0", "B3", "B2", "B1", "B0"], ["S4", "S3", "S2", "S1", "S0"], R4, add4,
+  {"ha": 1, "add": 3}, [4, 5], [],
+  [blk("b1", "ha", "", 330, 60), blk("b2", "add", "", 110, 150), blk("b3", "add", "", -120, 240), blk("b4", "add", "", -350, 330)],
+  [["src", 3, "b1", 0], ["src", 7, "b1", 1], ["b1", 1, "goal", 4],
+   ["src", 2, "b2", 0], ["src", 6, "b2", 1], ["b1", 0, "b2", 2], ["b2", 1, "goal", 3],
+   ["src", 1, "b3", 0], ["src", 5, "b3", 1], ["b2", 0, "b3", 2], ["b3", 1, "goal", 2],
+   ["src", 0, "b4", 0], ["src", 4, "b4", 1], ["b3", 0, "b4", 2], ["b4", 1, "goal", 1], ["b4", 0, "goal", 0]],
+  table={"heads": ["A", "B", "A + B"], "outs": [2],
+         "rows": [["".join(r[:4]), "".join(r[4:]), "%d + %d = %d" % (num(*map(int, r[:4])), num(*map(int, r[4:])), num(*map(int, r[:4])) + num(*map(int, r[4:])))] for r in R4],
+         "caption": "A is A3 A2 A1 A0 and B is B3 B2 B1 B0. The answer has five bits, S4 to S0."})
+
+def inc3(a2, a1, a0):
+    return tuple(int(c) for c in bits(num(a2, a1, a0) + 1, 4))
+
+mill_level(4, "04_add_one.json", "Add One", "Counting up",
+  "Adding 1 is the sum a computer does most: it is how it counts, and how it steps on to its next instruction. Adding 1 to the right-hand bit always flips it, and it carries when that bit was already 1. After that, each column only adds its bit and a carry, so a {ha} is enough.",
+  "Q0 is A0 flipped: a {not}. The carry into the next column is A0 itself, so {branch} A0. Then one {ha} adds A1 and that carry, and a second {ha} adds A2 and the first one's C. The last C is Q3.",
+  ["A2", "A1", "A0"], ["Q3", "Q2", "Q1", "Q0"], T3, inc3,
+  {"not": 1, "branch": 1, "ha": 2}, [4, 5], [],
+  [blk("b1", "branch", "", 140, 50), blk("b2", "not", "", 260, 200), blk("b3", "ha", "", -20, 170), blk("b4", "ha", "", -240, 290)],
+  [["src", 2, "b1", 0], ["b1", 1, "b2", 0], ["b2", 0, "goal", 3],
+   ["src", 1, "b3", 0], ["b1", 0, "b3", 1], ["b3", 1, "goal", 2],
+   ["src", 0, "b4", 0], ["b3", 0, "b4", 1], ["b4", 1, "goal", 1], ["b4", 0, "goal", 0]],
+  table={**mill_table(["A2", "A1", "A0", "Q3", "Q2", "Q1", "Q0"], 4, T3, inc3, "A + 1", lambda a2, a1, a0: "%d + 1 = %d" % (num(a2, a1, a0), num(a2, a1, a0) + 1)),
+         "caption": "A is the number A2 A1 A0. Q is one more."})
+
+def signed3(v):
+    return v - 8 if v >= 4 else v
+def neg3(a2, a1, a0):
+    return tuple(int(c) for c in bits((8 - num(a2, a1, a0)) % 8, 3))
+
+mill_level(5, "05_below_zero.json", "Below Zero", "Negative numbers",
+  "Bits have no minus sign, so computers use a trick called two's complement. With three bits, count down from 000: one step below zero wraps round to 111, so 111 means −1, 110 means −2, and so on down to 100, which is −4. The left-hand bit ends up as the sign: 1 means negative. To turn any number into its negative, flip every bit and add 1. Build that: Q is −A.",
+  "Flip all three bits with a {not} each. Then add 1 the same way as in Add One: the flipped A0 is the carry, and flipping it again gives Q0, which is just A0. So {branch} A0: one copy straight to Q0, the other through its {not} into a {ha} with flipped A1. A second {ha} adds flipped A2 and the first one's C. Leave the last C unwired.",
+  ["A2", "A1", "A0"], ["Q2", "Q1", "Q0"], T3, neg3,
+  {"not": 3, "branch": 1, "ha": 2}, [6, 7], [],
+  [blk("b1", "branch", "", 200, 40), blk("b2", "not", "", 100, 130), blk("b3", "not", "", -60, 60), blk("b4", "not", "", -260, 60),
+   blk("b5", "ha", "", -20, 230), blk("b6", "ha", "", -240, 340)],
+  [["src", 2, "b1", 0], ["b1", 1, "goal", 2], ["b1", 0, "b2", 0],
+   ["src", 1, "b3", 0], ["src", 0, "b4", 0],
+   ["b3", 0, "b5", 0], ["b2", 0, "b5", 1], ["b5", 1, "goal", 1],
+   ["b4", 0, "b6", 0], ["b5", 0, "b6", 1], ["b6", 1, "goal", 0]],
+  table={**mill_table(["A2", "A1", "A0", "Q2", "Q1", "Q0"], 3, T3, neg3, "means", lambda a2, a1, a0: "−(%s) = %s" % (sgn(signed3(num(a2, a1, a0))), sgn(signed3((8 - num(a2, a1, a0)) % 8)))),
+         "caption": "Three bits hold −4 to 3. There is no +4, so −(−4) wraps round to −4."})
+
+RS = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 0), (3, 1), (2, 1), (3, 3), (1, 2), (0, 1), (2, 3)]]
+def sub2(a1, a0, b1, b0):
+    return tuple(int(c) for c in bits((num(a1, a0) - num(b1, b0)) % 4, 2))
+
+mill_level(6, "06_take_away.json", "Take Away", "Subtracting with an adder",
+  "A computer has no separate machine for subtracting. It uses its adder and some {not} gates. One way: flip the bits of A, add B, then flip the answer. Flipping a 2-bit number turns A into 3 − A, so the adder makes 3 − A + B, and flipping that gives back A − B. When B is bigger than A the answer wraps round below zero: 1 − 2 gives 11, which is two's complement for −1.",
+  "A {not} on A1 and on A0. Add them to B with a {ha} for the right-hand column and an {add} for the left, as in Two Columns. Then a {not} on each S on its way to D1 and D0. Leave the last Co unwired.",
+  ["A1", "A0", "B1", "B0"], ["D1", "D0"], RS, sub2,
+  {"not": 4, "ha": 1, "add": 1}, [6, 7], [],
+  [blk("b1", "not", "", -300, 50), blk("b2", "not", "", -120, 50), blk("b3", "ha", "", 120, 140), blk("b4", "add", "", -200, 230),
+   blk("b5", "not", "", -120, 360), blk("b6", "not", "", 140, 360)],
+  [["src", 0, "b1", 0], ["src", 1, "b2", 0],
+   ["b2", 0, "b3", 0], ["src", 3, "b3", 1], ["b1", 0, "b4", 0], ["src", 2, "b4", 1], ["b3", 0, "b4", 2],
+   ["b4", 1, "b5", 0], ["b3", 1, "b6", 0], ["b5", 0, "goal", 0], ["b6", 0, "goal", 1]],
+  table={**mill_table(["A1", "A0", "B1", "B0", "D1", "D0"], 2, RS, sub2, "A − B", lambda a1, a0, b1, b0: "%d − %d = %s" % (num(a1, a0), num(b1, b0), sgn(num(a1, a0) - num(b1, b0)))),
+         "caption": "D is the answer. Read 11 as −1, 10 as −2 and 01 as 1 (or as −3: two bits can't tell them apart)."})
+
+RE = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 1), (2, 0), (2, 2), (1, 3), (3, 3), (2, 1), (0, 1)]]
+def eq2(a1, a0, b1, b0):
+    return 1 if (a1, a0) == (b1, b0) else 0
+
+mill_level(7, "07_same_number.json", "Same Number?", "Comparing",
+  "Programs ask questions all the time: is the score equal to 10? Has the timer reached zero? To compare two numbers, compare them bit by bit. {xor} gives 1 when two bits differ. The numbers are equal when no pair of bits differs. Make E give 1 when A and B are the same number.",
+  "One {xor} for A1 and B1, another for A0 and B0. E is 1 when neither XOR gives 1: a {nor}.",
+  ["A1", "A0", "B1", "B0"], ["E"], RE, eq2,
+  {"xor": 2, "nor": 1, "or": 1, "not": 1}, [3, 4], [],
+  [blk("b1", "xor", "", -220, 110), blk("b2", "xor", "", 80, 110), blk("b3", "nor", "", -58, 290)],
+  [["src", 0, "b1", 0], ["src", 2, "b1", 1], ["src", 1, "b2", 0], ["src", 3, "b2", 1],
+   ["b1", 0, "b3", 0], ["b2", 0, "b3", 1], ["b3", 0, "goal", 0]],
+  table={**mill_table(["A1", "A0", "B1", "B0", "E"], 1, RE, eq2, "A = B?", lambda a1, a0, b1, b0: "%d = %d? %s" % (num(a1, a0), num(b1, b0), "yes" if (a1, a0) == (b1, b0) else "no")),
+         "caption": "E = equal."})
+
+RU = [[str(s)] + bits(a, 2) + bits(b, 2) for s, a, b in [(0, 1, 1), (0, 2, 1), (0, 3, 2), (1, 3, 1), (1, 2, 2), (1, 1, 2), (1, 0, 1), (0, 0, 3)]]
+def unit(s, a1, a0, b1, b0):
+    a, b = num(a1, a0), num(b1, b0)
+    return tuple(int(c) for c in bits((a - b if s else a + b) % 4, 2))
+
+mill_level(8, "08_add_or_subtract.json", "Add or Subtract", "One circuit, two jobs",
+  "Here is the usual way to subtract: A − B is A plus the negative of B, and the negative is 'flip every bit and add 1'. An {xor} is a flipper you can switch on: with Sub at 1 it flips B's bit, and with Sub at 0 it leaves it alone. Sending Sub into the first carry in adds the extra 1. So one control bit, Sub, turns an adder into a subtractor. This is the start of an ALU, the part of a processor that does its arithmetic. Answers keep two bits, so they wrap round past 3 and below 0.",
+  "Sub is needed three times, so use two {branch} blocks. {xor} B0 with Sub, and B1 with Sub. The first {add} takes A0, the first XOR and Sub (on Ci). The second {add} takes A1, the second XOR and the first one's Co. Their S outputs are Q0 and Q1. Leave the last Co unwired.",
+  ["Sub", "A1", "A0", "B1", "B0"], ["Q1", "Q0"], RU, unit,
+  {"branch": 2, "xor": 2, "add": 2}, [6, 7], [],
+  [blk("b1", "branch", "", -420, 30), blk("b2", "branch", "", -300, 120),
+   blk("b3", "xor", "", 300, 110), blk("b4", "xor", "", 20, 190),
+   blk("b5", "add", "", 200, 270), blk("b6", "add", "", -200, 350)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0],
+   ["src", 4, "b3", 0], ["b1", 1, "b3", 1], ["src", 3, "b4", 0], ["b2", 1, "b4", 1],
+   ["src", 2, "b5", 0], ["b3", 0, "b5", 1], ["b2", 0, "b5", 2], ["b5", 1, "goal", 1],
+   ["src", 1, "b6", 0], ["b4", 0, "b6", 1], ["b5", 0, "b6", 2], ["b6", 1, "goal", 0]],
+  table={**mill_table(["Sub", "A1", "A0", "B1", "B0", "Q1", "Q0"], 2, RU, unit, "sum", lambda s, a1, a0, b1, b0: "%d %s %d = %s" % (num(a1, a0), "−" if s else "+", num(b1, b0), sgn(num(a1, a0) - num(b1, b0) if s else num(a1, a0) + num(b1, b0)))),
+         "caption": "Sub = 1 means subtract. Q keeps only the last two bits of the answer."})
 print("ok")
