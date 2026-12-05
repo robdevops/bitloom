@@ -224,6 +224,29 @@ func _ready() -> void:
 	p._btn_hint.pressed.emit()
 	await _wait(0.5)
 	await _shot("10_hint_toast")
+	# Hint is a toggle: a tap while it's open hides it, the next opens it again
+	while not Game.hint_unlocked(p.index):
+		Game.add_fail(p.index)
+	var hint_tap := func():
+		var hev := InputEventMouseButton.new()
+		hev.button_index = MOUSE_BUTTON_LEFT
+		hev.pressed = true
+		hev.position = p._btn_hint.get_global_rect().get_center()
+		p._input(hev)
+		p._btn_hint.pressed.emit()
+	p.dismiss_toast()
+	await _wait(0.4)
+	hint_tap.call()
+	await _wait(0.5)
+	var h1: bool = p._toast.modulate.a > 0.9 and p._hint_open
+	hint_tap.call()
+	await _wait(0.5)
+	var h2: bool = p._toast.modulate.a < 0.05 and not p._hint_open
+	hint_tap.call()
+	await _wait(0.5)
+	print("CHECK Hint button toggles the hint: ", h1 and h2 and p._toast.modulate.a > 0.9)
+	p.dismiss_toast()
+	await _wait(0.3)
 
 	p = await _open_solved(11)
 	await _shot("11_open_toolbox")

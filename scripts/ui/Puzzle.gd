@@ -25,6 +25,8 @@ var _win_banner: Control = null
 var _toast: PanelContainer
 var _toast_label: RichTextLabel
 var _toast_tween: Tween
+var _hint_open := false ## the toast on screen is the hint
+var _hint_closed_by_press := false ## the press on Hint just hid it: don't reopen
 var _dialog: Control = null
 var _result: Dictionary = {}
 var _info_new := false # the ? button stays highlighted until a level's new blocks have been read about
@@ -617,8 +619,13 @@ func _upstream_has(id: String, types: Array) -> bool:
 
 
 func _on_hint() -> void:
+	if _hint_closed_by_press:
+		# Hint works as a toggle: the press already put the hint away
+		_hint_closed_by_press = false
+		return
 	if Game.hint_unlocked(index):
 		toast(level.hint, 0.0) # stays until the player taps
+		_hint_open = true
 	else:
 		var left := Game.HINT_AFTER - Game.fails(index)
 		Sfx.play("error", 1.2, -6.0)
@@ -645,6 +652,7 @@ func _go_back() -> void:
 
 
 func toast(t: String, secs := 4.0) -> void:
+	_hint_open = false
 	Chips.fill(_toast_label, t, 20, true)
 	_toast.reset_size()
 	_layout()
@@ -674,7 +682,10 @@ func _input(ev: InputEvent) -> void:
 			return
 	if not ((ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.pressed):
 		return
+	_hint_closed_by_press = false
 	if _toast.modulate.a > 0.05:
+		_hint_closed_by_press = _hint_open and _btn_hint.get_global_rect().has_point(ev.position)
+		_hint_open = false
 		dismiss_toast()
 	# after a failed run the explanation stays up until a tap, which also puts
 	# the results away so the GOAL strip reads clearly again
