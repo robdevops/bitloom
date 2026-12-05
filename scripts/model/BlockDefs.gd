@@ -38,6 +38,38 @@ const DEFS := {
 		"name": "Sort", "inputs": ["in"], "outputs": ["out"], "cat": "transform", "sub": "",
 		"desc": "Collects every bead, then sends them out smallest first. Tap its label to choose what to sort by.",
 	},
+	"measure": {
+		"name": "Measure", "inputs": ["in"], "outputs": ["out"], "cat": "list", "sub": "",
+		"desc": "Turns a whole list into one bead. len() counts the beads, sum() adds up their numbers, max() and min() pick out the biggest and smallest. Tap it to choose which.",
+	},
+	"slice": {
+		"name": "Slice", "inputs": ["in"], "outputs": ["out"], "cat": "list", "sub": "",
+		"desc": "Keeps only some positions, like beads[1:4] in Python. Positions count from 0, and the position after the colon is not included. Tap it to change the range.",
+	},
+	"enumerate": {
+		"name": "Enumerate", "inputs": ["in"], "outputs": ["out"], "cat": "list", "sub": "(index, bead)",
+		"desc": "Pairs every bead with its position, counting from 0, like Python's enumerate(). Each bead comes out as a tuple: (position, bead).",
+	},
+	"unique": {
+		"name": "Unique", "inputs": ["in"], "outputs": ["out"], "cat": "list", "sub": "set()",
+		"desc": "Lets each kind of bead through once and drops the repeats, like Python's set(). This one keeps the beads in the order they first appeared.",
+	},
+	"map": {
+		"name": "Map", "inputs": ["in"], "outputs": ["out"], "cat": "transform", "sub": "",
+		"desc": "Changes every bead in the same way, like map() or [x + 1 for x in beads] in Python. Tap it to choose the change.",
+	},
+	"lookup": {
+		"name": "Lookup", "inputs": ["in"], "outputs": ["out"], "cat": "dict", "sub": "",
+		"desc": "A dictionary maps keys to values. Each bead's colour is a key, and the bead comes out carrying its value, like prices[colour] in Python.",
+	},
+	"make": {
+		"name": "Make", "inputs": ["A", "B"], "outputs": ["out"], "cat": "class", "sub": "",
+		"desc": "A class is a template for building objects. This one takes a bead from A and a bead from B and builds one object with two fields, like Fruit(fruit, price) in Python.",
+	},
+	"get": {
+		"name": "Get", "inputs": ["in"], "outputs": ["out"], "cat": "class", "sub": "",
+		"desc": "Reads one field from each object, like fruit.price in Python. Tap it to choose the field.",
+	},
 	"bin": {
 		"name": "Bin", "inputs": ["in"], "outputs": [], "cat": "sink", "sub": "discard",
 		"desc": "Throws beads away on purpose. A bead with no wire to follow spills, and spills fail the level!",
@@ -45,7 +77,12 @@ const DEFS := {
 }
 
 ## Toolbar order.
-const TOOL_ORDER := ["if", "counter", "join", "zip", "split", "reverse", "repeat", "sort", "bin"]
+const TOOL_ORDER: Array[String] = [
+	"if", "counter", "join", "zip", "split", "reverse", "repeat", "sort",
+	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "bin",
+]
+## Blocks whose output beads are new data, built inside the block.
+const BUILDERS: Array[String] = ["measure", "enumerate", "map", "lookup", "make", "get"]
 
 
 static func get_def(t: String) -> Dictionary:
@@ -86,6 +123,12 @@ static func param_options(t: String, source: Array) -> Array:
 			return ["first=1", "first=2", "first=3", "first=4", "first=5"]
 		"repeat":
 			return ["n=2", "n=3"]
+		"measure":
+			return ["len", "sum", "max", "min"]
+		"slice":
+			return ["0:3", "1:4", "2:", "::2", "1::2"]
+		"map":
+			return ["+1", "x2", "-1", "x10"]
 		"sort":
 			var opts: Array = []
 			if _has_values(source):
@@ -98,7 +141,7 @@ static func param_options(t: String, source: Array) -> Array:
 
 
 static func has_params(t: String) -> bool:
-	return t in ["if", "counter", "repeat", "sort"]
+	return t in ["if", "counter", "repeat", "sort", "measure", "slice", "map", "lookup", "make", "get"]
 
 
 ## Does a bead pass an If question?
@@ -124,7 +167,7 @@ static func sort_key(param: String, b: Bead) -> float:
 	if param == "value":
 		return float(b.value) if b.value >= 0 else 1000.0 + Bead.ORDER.find(b.color)
 	if param.begins_with("cell") and b.is_row():
-		var k := int(param.substr(4))
+		var k := field_index(param.substr(4))
 		if k < b.cells.size():
 			var cell: Dictionary = b.cells[k]
 			return float(cell["v"]) if cell["v"] >= 0 else 1000.0 + Bead.ORDER.find(cell["c"])
@@ -148,8 +191,73 @@ static func param_label(param: String) -> Array:
 	if param == "value":
 		return ["by number", ""]
 	if param.begins_with("cell"):
-		return ["by col %d" % (int(param.substr(4)) + 1), ""]
+		var f := param.substr(4)
+		return ["by ." + f.get_slice(":", 1) if ":" in f else "by col %d" % (int(f) + 1), ""]
+	if param in ["len", "sum", "max", "min"]:
+		return [param + "()", ""]
+	if is_slice(param):
+		return ["[%s]" % param, ""]
+	if param.begins_with("+") or param.begins_with("-"):
+		return ["x %s %s" % [param.substr(0, 1), param.substr(1)], ""]
+	if param.begins_with("x") and param.substr(1).is_valid_int():
+		return ["x * " + param.substr(1), ""]
+	if param.begins_with("paint="):
+		return ["paint " + param.substr(6), param.substr(6)]
+	if param.begins_with("dict:"):
+		return [param.get_slice(":", 1) + "[x]", ""]
+	if param.begins_with("class:"):
+		return [param.get_slice(":", 1) + "()", ""]
+	if param.begins_with("field:"):
+		return ["." + param.get_slice(":", 2), ""]
 	return [param, ""]
+
+
+static func is_slice(param: String) -> bool:
+	var digits := param.replace(":", "")
+	return param.contains(":") and (digits == "" or digits.is_valid_int())
+
+
+## "1" or "1:price" -> 1
+static func field_index(f: String) -> int:
+	return int(f.get_slice(":", 0))
+
+
+## "dict:prices:r3,y1,g2" -> {"red": 3, "yellow": 1, "green": 2}
+static func dict_of(param: String) -> Dictionary[String, int]:
+	var d: Dictionary[String, int] = {}
+	for pair in param.get_slice(":", 2).split(",", false):
+		var cell := Bead.parse_cell(pair)
+		d[cell["c"]] = cell["v"]
+	return d
+
+
+## Python-style slice "a:b:c" (any part may be empty) applied to n items.
+static func slice_indices(param: String, n: int) -> Array[int]:
+	var parts := param.split(":")
+	var start := int(parts[0]) if parts.size() > 0 and parts[0] != "" else 0
+	var stop := int(parts[1]) if parts.size() > 1 and parts[1] != "" else n
+	var step := int(parts[2]) if parts.size() > 2 and parts[2] != "" else 1
+	var out: Array[int] = []
+	var k := start
+	while k < mini(stop, n) and step > 0:
+		out.append(k)
+		k += step
+	return out
+
+
+## Applies a Map change to one bead, returning a new bead.
+static func mapped(param: String, b: Bead) -> Bead:
+	var out := b.clone()
+	var v := maxi(b.value, 0)
+	if param.begins_with("paint="):
+		out.color = param.substr(6)
+	elif param.begins_with("+"):
+		out.value = v + int(param.substr(1))
+	elif param.begins_with("-"):
+		out.value = maxi(0, v - int(param.substr(1)))
+	elif param.begins_with("x"):
+		out.value = v * int(param.substr(1))
+	return out
 
 
 static func _colors(source: Array) -> Array:

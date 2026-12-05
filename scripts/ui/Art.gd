@@ -32,6 +32,7 @@ const BEADS := {
 const CATS := {
 	"flow": Color("8b6cff"), "combine": Color("22b5d8"), "transform": Color("ff8a3d"),
 	"sink": Color("ef476f"), "io": Color("3a455c"),
+	"list": Color("c99a1e"), "dict": Color("2fae6a"), "class": Color("c654a8"),
 }
 
 static var _bold: FontVariation = null
@@ -248,6 +249,42 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 			ci.draw_line(c + Vector2(-h * 0.2, -h * 0.78), c + Vector2(h * 0.2, -h * 0.78), col, w, true)
 			ci.draw_line(c + Vector2(-h * 0.15, -h * 0.15), c + Vector2(-h * 0.12, h * 0.6), col, w * 0.7, true)
 			ci.draw_line(c + Vector2(h * 0.15, -h * 0.15), c + Vector2(h * 0.12, h * 0.6), col, w * 0.7, true)
+		"measure":
+			# a ruler
+			var r := Rect2(c.x - h * 0.9, c.y - h * 0.32, h * 1.8, h * 0.64)
+			ci.draw_rect(r, col, false, w * 0.8)
+			for i in 5:
+				var x := r.position.x + h * 0.3 + i * h * 0.3
+				ci.draw_line(Vector2(x, r.position.y), Vector2(x, r.position.y + (h * 0.32 if i % 2 == 0 else h * 0.2)), col, w * 0.6, true)
+		"slice":
+			text(ci, c, "[:]", int(s * 0.62), col, 0, bold())
+		"enumerate":
+			text(ci, c + Vector2(0, -h * 0.32), "0 1 2", int(s * 0.34), col, 0, bold())
+			for i in 3:
+				ci.draw_circle(c + Vector2((i - 1) * h * 0.52, h * 0.38), h * 0.2, col, true, -1.0, true)
+		"unique":
+			text(ci, c, "{ }", int(s * 0.62), col, 0, bold())
+			ci.draw_circle(c, h * 0.13, col, true, -1.0, true)
+		"map":
+			text(ci, c, "f(x)", int(s * 0.46), col, 0, bold())
+		"lookup":
+			# a key
+			ci.draw_arc(c + Vector2(-h * 0.42, 0), h * 0.32, 0, TAU, 20, col, w * 0.8, true)
+			ci.draw_line(c + Vector2(-h * 0.1, 0), c + Vector2(h * 0.85, 0), col, w * 0.8, true)
+			ci.draw_line(c + Vector2(h * 0.5, 0), c + Vector2(h * 0.5, h * 0.32), col, w * 0.8, true)
+			ci.draw_line(c + Vector2(h * 0.78, 0), c + Vector2(h * 0.78, h * 0.26), col, w * 0.8, true)
+		"make":
+			# a template: dashed outline stamping a solid object
+			var o := Rect2(c - Vector2(h * 0.8, h * 0.7), Vector2(h * 1.2, h * 1.0))
+			for i in 8:
+				var a := o.position + Vector2(o.size.x * i / 8.0, 0)
+				ci.draw_line(a, a + Vector2(o.size.x / 16.0, 0), col, w * 0.6)
+				ci.draw_line(a + Vector2(0, o.size.y), a + Vector2(o.size.x / 16.0, o.size.y), col, w * 0.6)
+			ci.draw_line(o.position, o.position + Vector2(0, o.size.y), col, w * 0.6)
+			ci.draw_line(o.end - Vector2(0, o.size.y), o.end, col, w * 0.6)
+			ci.draw_rect(Rect2(c - Vector2(h * 0.2, h * 0.1), Vector2(h * 1.0, h * 0.8)), col)
+		"get":
+			text(ci, c + Vector2(0, -h * 0.1), ".x", int(s * 0.66), col, 0, bold())
 		_:
 			ci.draw_line(c + Vector2(0, -h * 0.8), c + Vector2(0, h * 0.4), col, w, true)
 			arrow_head(ci, c + Vector2(0, h * 0.85), Vector2.DOWN, h * 0.45, col)

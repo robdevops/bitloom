@@ -203,6 +203,14 @@ func _state(inst: Dictionary) -> Dictionary:
 			if k >= 1.0:
 				return {}
 			return {"pos": prev_pos + Vector2(0, 26 * k), "scale": 1.0 - 0.8 * k, "alpha": 1.0 - k}
+		"absorb":
+			# used up inside the block: slide to its middle and fade
+			var k := clampf((t - end["t"]) / 0.28, 0.0, 1.0)
+			if k >= 1.0 or not stage.nodes.has(end["block"]):
+				return {}
+			var n = stage.nodes[end["block"]]
+			var c: Vector2 = n.position + n.size * 0.5
+			return {"pos": prev_pos.lerp(c, ease(k, -1.6)), "scale": 1.0 - 0.7 * k, "alpha": 1.0 - k * k}
 		"drop":
 			var port: Vector2 = stage.port_pos(end["block"], false, end["port"])
 			if t < end["t"]:

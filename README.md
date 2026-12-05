@@ -1,6 +1,6 @@
 # Bitloom
 
-A 2D puzzle game, made in Godot 4.3+ with GDScript, that teaches coding with visual blocks. You snap blocks onto a breadboard and wire them together to turn a row of coloured beads (top) into the goal row (bottom). It works like a set of building blocks for the digital age.
+A 2D puzzle game, made in Godot 4.7 with GDScript, that teaches coding with visual blocks. You snap blocks onto a breadboard and wire them together to turn a row of coloured beads (top) into the goal row (bottom). It works like a set of building blocks for the digital age.
 
 ![Puzzle 7 running](docs/screenshots/05_running.png)
 
@@ -13,7 +13,7 @@ A 2D puzzle game, made in Godot 4.3+ with GDScript, that teaches coding with vis
 
 ## Play
 
-1. Install [Godot 4.3 or newer](https://godotengine.org/download) (the standard build; .NET is not needed).
+1. Install [Godot 4.7 or newer](https://godotengine.org/download) (the standard build; .NET is not needed).
 2. Open `project.godot` in the editor and press **F5**. You can also run it from the command line:
 
 ```bash
@@ -33,7 +33,7 @@ Progress (stars) and each level's circuit are saved to `user://progress.cfg`.
 
 ## What's in this build
 
-- **Logic Lab pack (coding layer):** 10 levels that cover filtering, partitioning, chained conditions, stacks, loops, interleaving, indexing, pipelines and sorting tabular data. See [docs/DESIGN.md](docs/DESIGN.md) for the level table, block reference, and the planned **Logic Gates** and **Electronics** packs. Each layer is a separate pack, and layers never mix within a level.
+- **Logic Lab pack (coding layer):** 20 levels. Levels 1–10 cover filtering, partitioning, chained conditions, stacks, loops, interleaving, indexing, pipelines and sorting tabular data. Levels 11–20 teach Python data types: `len()`, slicing, `enumerate()` and tuples, `set()`, `max()`/`min()`, `sum()`, `map()`, list comprehensions, dictionaries and classes. From level 11 every block is in the toolbox. See [docs/DESIGN.md](docs/DESIGN.md) for the level table, block reference, and the planned **Logic Gates** and **Electronics** packs. Each layer is a separate pack, and layers never mix within a level.
 - **Look:** crisp vector graphics throughout, with no bitmaps. Spring and squash tweens, particles and confetti.
 - **Sound:** all sound effects are synthesised at runtime, so the game ships no audio assets.
 - **Mobile-ready controls:** large touch targets, and no interaction needs hover.

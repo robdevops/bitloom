@@ -50,6 +50,33 @@ static func parse_cell(s: String) -> Dictionary:
 	return {"c": col, "v": v}
 
 
+## A plain grey bead showing a number (what len() and sum() give back).
+static func number(v: int) -> Bead:
+	var b := Bead.new()
+	b.color = "grey"
+	b.value = v
+	return b
+
+
+static func from_cell(cell: Dictionary) -> Bead:
+	var b := Bead.new()
+	b.color = cell["c"]
+	b.value = cell["v"]
+	return b
+
+
+static func row(cells_in: Array) -> Bead:
+	var b := Bead.new()
+	b.color = "white"
+	b.cells = cells_in.duplicate(true)
+	return b
+
+
+## The bead as table cells: one cell for a plain bead, its cells for a row.
+func as_cells() -> Array:
+	return cells.duplicate(true) if is_row() else [{"c": color, "v": value}]
+
+
 func is_row() -> bool:
 	return not cells.is_empty()
 

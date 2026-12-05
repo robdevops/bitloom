@@ -3,7 +3,7 @@ extends Control
 ## One puzzle screen: top bar, toolbar of blocks, the Stage, and dialogs.
 
 const TOP := 54.0
-const TOOL_W := 90.0
+const TOOL_W_MIN := 90.0
 
 var main # Main
 var index := 0
@@ -11,7 +11,8 @@ var level: LevelData
 var graph: CircuitGraph
 var stage: Stage
 
-var _tools: Array = [] # ToolButton
+var _tools: Array[ToolButton] = []
+var tool_w := TOOL_W_MIN ## toolbar width: grows to two columns when there are many blocks
 var _btn_back: PillButton
 var _btn_run: PillButton
 var _btn_clear: PillButton
@@ -72,6 +73,9 @@ func _ready() -> void:
 	_toast = PanelContainer.new()
 	_toast.add_theme_stylebox_override("panel", _pad(Art.stylebox(Color("232d42"), 16, Art.ACCENT, 2, 10), 22, 14))
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.offset_transform_enabled = true
+	_toast.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	_toast.accessibility_live = AccessibilityServer.LIVE_POLITE # screen readers announce hints and feedback
 	_toast_label = Chips.rich("", 20, Art.TEXT, 560, true)
 	_toast.add_child(_toast_label)
 	_toast.modulate.a = 0.0
@@ -96,20 +100,39 @@ func _pad(sb: StyleBoxFlat, h: float, v: float) -> StyleBoxFlat:
 func _layout() -> void:
 	var w := size.x
 	var h := size.y
-	stage.position = Vector2(TOOL_W, TOP)
-	stage.size = Vector2(w - TOOL_W, h - TOP)
-	stage.set_meta("base_x", TOOL_W)
-	var y := TOP + 10.0
-	for tb in _tools:
-		tb.position = Vector2((TOOL_W - tb.size.x) * 0.5, y)
-		y += tb.size.y + 9.0
+	_layout_tools(h)
+	stage.position = Vector2(tool_w, TOP)
+	stage.size = Vector2(w - tool_w, h - TOP)
+	stage.set_meta("base_x", tool_w)
 	_btn_back.position = Vector2(10, 7)
 	var x := w - 10.0
 	for b in [_btn_run, _btn_clear, _btn_hint, _btn_info]:
 		x -= b.size.x
 		b.position = Vector2(x, 7)
 		x -= 8.0
-	_toast.position = Vector2(TOOL_W + (w - TOOL_W) * 0.5 - _toast.size.x * 0.5, TOP + Stage.STRIP_H + 10)
+	_toast.position = Vector2(tool_w + (w - tool_w) * 0.5 - _toast.size.x * 0.5, TOP + Stage.STRIP_H + 10)
+
+
+## Fits the toolbar: one column of big tiles when it can, otherwise smaller
+## tiles in two columns, keeping room at the bottom for the delete zone.
+func _layout_tools(h: float) -> void:
+	var n := _tools.size()
+	var avail := h - TOP - 10.0 - 72.0
+	var side := 70.0
+	var cols := 1
+	for c in [[70.0, 1], [60.0, 1], [64.0, 2], [56.0, 2], [48.0, 2], [44.0, 3]]:
+		side = c[0]
+		cols = c[1]
+		var gap := 9.0 if cols == 1 else 6.0
+		if ceili(n / float(cols)) * (side + gap) <= avail:
+			break
+	var gap := 9.0 if cols == 1 else 6.0
+	tool_w = maxf(TOOL_W_MIN, cols * side + (cols - 1) * gap + 22.0)
+	var x0 := (tool_w - (cols * side + (cols - 1) * gap)) * 0.5
+	for k in n:
+		var tb := _tools[k]
+		tb.set_side(side)
+		tb.position = Vector2(x0 + (k % cols) * (side + gap), TOP + 10.0 + (k / cols) * (side + gap))
 
 
 func _process(delta: float) -> void:
@@ -125,7 +148,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var w := size.x
 	draw_rect(Rect2(0, 0, w, TOP), Art.BG)
-	draw_rect(Rect2(0, TOP, TOOL_W, size.y - TOP), Art.BG)
+	draw_rect(Rect2(0, TOP, tool_w, size.y - TOP), Art.BG)
 	# title
 	Art.text(self, Vector2(66, 19), "%d  %s" % [level.id, level.title], 18, Art.TEXT, -1, Art.bold())
 	Art.text(self, Vector2(66, 39), level.concept, 12, Art.ACCENT, -1)
@@ -142,12 +165,12 @@ func _draw() -> void:
 		var ir := Rect2(_btn_info.position, _btn_info.size)
 		Art.panel(self, ir.grow(2 + 7 * k), Color(0, 0, 0, 0), 14 + 7 * k, Color(Art.ACCENT, 1.0 - k), 3)
 	# toolbar
-	var tr := Rect2(7, TOP + 3, TOOL_W - 14, size.y - TOP - 10)
+	var tr := Rect2(7, TOP + 3, tool_w - 14, size.y - TOP - 10)
 	Art.panel(self, tr, Color(Art.BAD, 0.25) if stage.trash_hover else Art.PANEL, 14, Art.BAD if stage.trash_hover else Art.PANEL_LINE, 2)
 	if _tools.is_empty():
-		Art.text(self, Vector2(TOOL_W * 0.5, TOP + 40), "no blocks", 11, Art.MUTED)
-		Art.text(self, Vector2(TOOL_W * 0.5, TOP + 55), "needed!", 11, Art.MUTED)
-	var trash_c := Vector2(TOOL_W * 0.5, size.y - 40)
+		Art.text(self, Vector2(tool_w * 0.5, TOP + 40), "no blocks", 11, Art.MUTED)
+		Art.text(self, Vector2(tool_w * 0.5, TOP + 55), "needed!", 11, Art.MUTED)
+	var trash_c := Vector2(tool_w * 0.5, size.y - 40)
 	Art.draw_icon(self, "bin", trash_c, 20, Art.BAD if stage.trash_hover else Art.PANEL_LINE, 3.0)
 	Art.text(self, trash_c + Vector2(0, 21), "drop to delete", 9, Art.BAD if stage.trash_hover else Art.MUTED)
 
@@ -294,12 +317,11 @@ func toast(t: String, secs := 4.0) -> void:
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast.modulate.a = 0.0
-	_toast.scale = Vector2(0.96, 0.96)
-	_toast.pivot_offset = _toast.size * 0.5
+	_toast.offset_transform_scale = Vector2(0.96, 0.96)
 	_toast_tween = create_tween()
 	_toast_tween.set_parallel()
 	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.18)
-	_toast_tween.tween_property(_toast, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_toast_tween.tween_property(_toast, "offset_transform_scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_toast_tween.chain().tween_interval(secs)
 	_toast_tween.chain().tween_property(_toast, "modulate:a", 0.0, 0.4)
 
@@ -314,17 +336,17 @@ func show_tutorial() -> void:
 	_layout()
 	var w := size.x
 	var h := size.y
-	var cx := TOOL_W + (w - TOOL_W) * 0.5
+	var cx := tool_w + (w - tool_w) * 0.5
 	var src := stage.position + stage.src_port()
 	var goal := stage.position + stage.goal_port()
 	var goal_strip := Rect2(stage.position + Vector2(10, stage.size.y - Stage.STRIP_H), Vector2(stage.size.x - 20, Stage.STRIP_H - 6))
-	var tool_r := Rect2(7, TOP + 3, TOOL_W - 14, minf(h - TOP - 10, 300))
+	var tool_r := Rect2(7, TOP + 3, tool_w - 14, minf(h - TOP - 10, 300))
 	var run_r := Rect2(_btn_run.position, _btn_run.size)
 	var info_r := Rect2(_btn_info.position, _btn_info.size)
 	var mid_y := TOP + (h - TOP) * 0.5
 	var tips := [
 		{"holes": [[tool_r, 20]], "text": "Drag blocks from here onto the board",
-			"box": Vector2(TOOL_W + 180, TOP + 150), "to": [Vector2(tool_r.end.x + 4, TOP + 80)]},
+			"box": Vector2(tool_w + 180, TOP + 150), "to": [Vector2(tool_r.end.x + 4, TOP + 80)]},
 		{"holes": [[Rect2(src - Vector2(18, 18), Vector2(36, 36)), 18], [Rect2(goal - Vector2(18, 18), Vector2(36, 36)), 18]],
 			"text": "Drag from one connector circle to another to lay a wire", "rings": [src, goal],
 			"box": Vector2(cx + 200, mid_y + 40), "to": [src + Vector2(14, 14), goal + Vector2(14, -14)]},
@@ -363,11 +385,12 @@ func _open_dialog(width: float) -> VBoxContainer:
 	add_child(dim)
 	_dialog = dim
 	dim.modulate.a = 0.0
-	card.pivot_offset = Vector2(width * 0.5, 200)
-	card.scale = Vector2(0.9, 0.9)
+	card.offset_transform_enabled = true # Godot 4.7: pop in without fighting the CenterContainer
+	card.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	card.offset_transform_scale = Vector2(0.9, 0.9)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(dim, "modulate:a", 1.0, 0.18)
-	tw.tween_property(card, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "offset_transform_scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.play("whoosh", 1.4, -8.0)
 	return vb
 

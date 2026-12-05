@@ -78,6 +78,21 @@ func _ready() -> void:
 	p._btn_hint.pressed.emit()
 	await _wait(0.5)
 	await _shot("10_hint_toast")
+
+	p = await _open_solved(10)
+	await _shot("11_open_toolbox")
+	p = await _open_solved(19)
+	p._on_run()
+	await _wait(3.4)
+	await _shot("12_class_running")
+	await _wait_finished(p)
+	await _wait(1.6)
+	await _shot("13_class_done")
+	for i in Game.levels.size():
+		Game.set_stars(i, 3 if i < 13 else 0)
+	main.show_levels()
+	await _wait(0.8)
+	await _shot("14_levels_all")
 	await _input_check()
 	get_tree().quit()
 

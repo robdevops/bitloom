@@ -1,0 +1,49 @@
+{
+  "id": 15,
+  "title": "High Score",
+  "concept": "max() and min()",
+  "brief": "Which score is the highest? You could sort and pick the last one, but Python has max() for that, and min() for the lowest. {measure} can do both.",
+  "hint": "{measure} set to max(), from IN to GOAL.",
+  "source": [
+    "b12",
+    "r7",
+    "g31",
+    "y18",
+    "p25"
+  ],
+  "goal": [
+    "g31"
+  ],
+  "tools": {},
+  "options": {},
+  "stars": [
+    1,
+    2
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "measure",
+        "param": "max",
+        "x": -58,
+        "y": 160
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

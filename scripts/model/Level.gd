@@ -13,7 +13,20 @@ const LOGIC_PACK := [
 	"res://levels/logic/08_rotate.json",
 	"res://levels/logic/09_countdown.json",
 	"res://levels/logic/10_spreadsheet.json",
+	"res://levels/data/11_how_many.json",
+	"res://levels/data/12_slice.json",
+	"res://levels/data/13_where.json",
+	"res://levels/data/14_no_repeats.json",
+	"res://levels/data/15_high_score.json",
+	"res://levels/data/16_add_it_up.json",
+	"res://levels/data/17_level_up.json",
+	"res://levels/data/18_comprehension.json",
+	"res://levels/data/19_price_list.json",
+	"res://levels/data/20_class_act.json",
 ]
+## From this puzzle on, every block type is in the toolbox, with no limit.
+const OPEN_TOOLBOX_FROM := 11
+const UNLIMITED := 99
 
 var id := 0
 var pack := "logic"
@@ -24,7 +37,7 @@ var hint := ""
 var source_specs: Array = []
 var goal_specs: Array = []
 var goal: Array = [] # Array[Bead]
-var tools: Dictionary = {} # block type -> how many may be placed
+var tools: Dictionary[String, int] = {} # block type -> how many may be placed
 var stars: Array = [99, 99] # max blocks for 3 stars, for 2 stars
 var new_blocks: Array = []
 var options: Dictionary = {} # optional per-type override of param options
@@ -53,9 +66,13 @@ static func load_file(p: String) -> LevelData:
 	l.hint = d.get("hint", "")
 	l.source_specs = d.get("source", [])
 	l.goal_specs = d.get("goal", [])
-	l.tools = d.get("tools", {})
-	for t in l.tools:
-		l.tools[t] = int(l.tools[t])
+	var raw: Dictionary = d.get("tools", {})
+	for t in raw:
+		l.tools[str(t)] = int(raw[t])
+	if l.id >= OPEN_TOOLBOX_FROM:
+		for t in BlockDefs.TOOL_ORDER:
+			if not l.tools.has(t):
+				l.tools[t] = UNLIMITED
 	var s: Array = d.get("stars", [99, 99])
 	l.stars = [int(s[0]), int(s[1])]
 	l.new_blocks = d.get("new_blocks", [])

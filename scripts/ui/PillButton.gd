@@ -44,14 +44,19 @@ static func make(t: String, ic: String, min_size: Vector2, col := Art.PANEL_HI) 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
-	resized.connect(func(): pivot_offset = size * 0.5)
-	pivot_offset = size * 0.5
+	# Godot 4.7 offset transform: the press squash is drawn around the centre
+	# and never disturbs the container the button sits in.
+	offset_transform_enabled = true
+	offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	if accessibility_name == "":
+		accessibility_name = text if text != "" else icon.capitalize()
 	mouse_entered.connect(func(): _hover = true; queue_redraw())
 	mouse_exited.connect(func(): _hover = false; queue_redraw())
 
 
 func set_label(t: String, ic := "") -> void:
 	text = t
+	accessibility_name = t
 	if ic != "":
 		icon = ic
 	queue_redraw()
@@ -78,7 +83,7 @@ func _squash(target: float) -> void:
 	if _tween:
 		_tween.kill()
 	_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(self, "scale", Vector2(target, target), 0.12 if target < 1.0 else 0.22)
+	_tween.tween_property(self, "offset_transform_scale", Vector2(target, target), 0.12 if target < 1.0 else 0.22)
 	queue_redraw()
 
 

@@ -1,0 +1,79 @@
+{
+  "id": 11,
+  "title": "How Many?",
+  "concept": "len(): the length of a list",
+  "brief": "From here on, every block is in the toolbox. A line of beads is a list, and {measure} set to len() counts it, just like len(beads) in Python. How many red beads are there? Send just that answer to the GOAL.",
+  "hint": "{if} red? NO into the {bin}. YES into {measure} set to len(), then into GOAL.",
+  "source": [
+    "r",
+    "b",
+    "r",
+    "y",
+    "r",
+    "b",
+    "r"
+  ],
+  "goal": [
+    "k4"
+  ],
+  "tools": {},
+  "options": {},
+  "stars": [
+    3,
+    4
+  ],
+  "new_blocks": [
+    "measure"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "if",
+        "param": "color=red",
+        "x": -58,
+        "y": 40
+      },
+      {
+        "id": "b2",
+        "type": "bin",
+        "param": "",
+        "x": 40,
+        "y": 200
+      },
+      {
+        "id": "b3",
+        "type": "measure",
+        "param": "len",
+        "x": -170,
+        "y": 220
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        1,
+        "b2",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b3",
+        0
+      ],
+      [
+        "b3",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "id": 18,
+  "title": "Comprehension",
+  "concept": "[x * 2 for x in beads if x is odd]",
+  "brief": "A list comprehension filters and changes a list in one line: [x * 2 for x in beads if x % 2 == 1]. Build it from blocks: keep the odd numbers, then double them.",
+  "hint": "{if} odd? NO into the {bin}. YES into {map} set to x * 2, then GOAL.",
+  "source": [
+    "r3",
+    "b4",
+    "g7",
+    "y2",
+    "p5",
+    "o8"
+  ],
+  "goal": [
+    "r6",
+    "g14",
+    "p10"
+  ],
+  "tools": {},
+  "options": {
+    "if": [
+      "odd",
+      "even"
+    ]
+  },
+  "stars": [
+    3,
+    4
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "if",
+        "param": "odd",
+        "x": -58,
+        "y": 40
+      },
+      {
+        "id": "b2",
+        "type": "bin",
+        "param": "",
+        "x": 40,
+        "y": 200
+      },
+      {
+        "id": "b3",
+        "type": "map",
+        "param": "x2",
+        "x": -170,
+        "y": 220
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        1,
+        "b2",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b3",
+        0
+      ],
+      [
+        "b3",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

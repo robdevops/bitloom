@@ -1,0 +1,112 @@
+{
+  "id": 20,
+  "title": "Class Act",
+  "concept": "Classes, objects and fields",
+  "brief": "Each fruit is followed by its price. A class is a template: Fruit(fruit, price) builds one object that holds both. Build the objects, sort them by .price, then read out each .fruit, cheapest first.",
+  "hint": "{split} sends fruits to A and prices to B. {make} builds Fruit objects, {sort} by .price, then {get} .fruit.",
+  "source": [
+    "r",
+    "k3",
+    "y",
+    "k1",
+    "g",
+    "k2"
+  ],
+  "goal": [
+    "y",
+    "g",
+    "r"
+  ],
+  "tools": {},
+  "options": {
+    "make": [
+      "class:Fruit:fruit,price"
+    ],
+    "sort": [
+      "cell1:price",
+      "cell0:fruit"
+    ],
+    "get": [
+      "field:0:fruit",
+      "field:1:price"
+    ]
+  },
+  "stars": [
+    4,
+    5
+  ],
+  "new_blocks": [
+    "make",
+    "get"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "split",
+        "param": "",
+        "x": -58,
+        "y": 20
+      },
+      {
+        "id": "b2",
+        "type": "make",
+        "param": "class:Fruit:fruit,price",
+        "x": -58,
+        "y": 150
+      },
+      {
+        "id": "b3",
+        "type": "sort",
+        "param": "cell1:price",
+        "x": -58,
+        "y": 270
+      },
+      {
+        "id": "b4",
+        "type": "get",
+        "param": "field:0:fruit",
+        "x": -58,
+        "y": 390
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "b1",
+        1,
+        "b2",
+        1
+      ],
+      [
+        "b2",
+        0,
+        "b3",
+        0
+      ],
+      [
+        "b3",
+        0,
+        "b4",
+        0
+      ],
+      [
+        "b4",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

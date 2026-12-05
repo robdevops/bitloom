@@ -25,7 +25,9 @@ func setup(_id: String, _type: String, _param: String) -> void:
 	param = _param
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = size_for(type)
-	pivot_offset = size * 0.5
+	offset_transform_enabled = true # Godot 4.7: bounce without touching layout or hit boxes
+	offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	accessibility_name = BlockDefs.get_def(type)["name"] + " block"
 
 
 func port_local(is_input: bool, idx: int) -> Vector2:
@@ -53,26 +55,26 @@ func pulse() -> void:
 func bump(amount := 1.1) -> void:
 	if _tween:
 		_tween.kill()
-	scale = Vector2(amount, amount)
+	offset_transform_scale = Vector2(amount, amount)
 	_tween = create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(self, "scale", Vector2.ONE, 0.45)
+	_tween.tween_property(self, "offset_transform_scale", Vector2.ONE, 0.45)
 
 
 func land() -> void:
 	if _tween:
 		_tween.kill()
-	scale = Vector2(1.08, 0.9)
+	offset_transform_scale = Vector2(1.08, 0.9)
 	_tween = create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(self, "scale", Vector2.ONE, 0.5)
+	_tween.tween_property(self, "offset_transform_scale", Vector2.ONE, 0.5)
 
 
 func pop_in() -> void:
-	scale = Vector2(0.3, 0.3)
+	offset_transform_scale = Vector2(0.3, 0.3)
 	modulate.a = 0.0
 	if _tween:
 		_tween.kill()
 	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(self, "scale", Vector2.ONE, 0.35)
+	_tween.tween_property(self, "offset_transform_scale", Vector2.ONE, 0.35)
 	_tween.tween_property(self, "modulate:a", 1.0, 0.15)
 
 
@@ -80,7 +82,7 @@ func vanish() -> void:
 	if _tween:
 		_tween.kill()
 	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	_tween.tween_property(self, "scale", Vector2(0.2, 0.2), 0.22)
+	_tween.tween_property(self, "offset_transform_scale", Vector2(0.2, 0.2), 0.22)
 	_tween.tween_property(self, "modulate:a", 0.0, 0.22)
 	_tween.chain().tween_callback(queue_free)
 

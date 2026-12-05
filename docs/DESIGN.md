@@ -12,7 +12,7 @@ The game covers three **layers** of computing. Each layer is its own level pack,
 
 | Layer | Pack | The "beads" are… | The blocks are… |
 |---|---|---|---|
-| Coding (built) | Logic Lab | coloured / numbered beads, table rows | If, Count If, Join, Zip, Split, Reverse, For x N, Sort, Bin |
+| Coding (built) | Logic Lab | coloured / numbered beads, table rows, tuples, objects | If, Count If, Join, Zip, Split, Reverse, For x N, Sort, Bin; then Measure, Slice, Enumerate, Unique, Map, Lookup, Make, Get |
 | Digital logic (planned) | Gate House | bits: 0 / 1 beads | NOT, AND, OR, XOR, then half-adder, latch, counter |
 | Electronics (planned) | Power Plant | pulses of current | battery, switch, bulb, resistor, series / parallel, relay |
 
@@ -71,15 +71,39 @@ A block's parameter options come from the level's beads. For example, the If blo
 
 The difficulty rises by **one new idea per level**, with composition levels (4, 9, 10) that reuse earlier ideas.
 
-### Ideas for Logic Lab levels 11–20
-* **Dealer**: Split plus Join to separate odd and even positions (Split's first appearance).
-* **Pairs**: Zip two sorted lines into ascending order (a "merge" step).
-* **Top three**: Sort, then Count If first 3, then Bin the rest (a "LIMIT" query).
-* **Deduplicate**: needs a new **Unique** block.
-* **Group by**: sort rows by column 1, then sort by column 3. Stable sort means the order is preserved, which teaches multi-key sorting.
-* **Histogram**: needs a new **Count** block that emits a number bead.
-* **Map**: a **Paint** block that recolours or changes values (a transform, not a filter).
-* **Functions**: a **Subcircuit** block that packs a selection into a reusable chip, the step from blocks to functions.
+### Data levels 11–20 (Python data types)
+
+From puzzle 11 on, **every block type is in the toolbox, with no limit** (`LevelData.OPEN_TOOLBOX_FROM`). The toolbar switches to two columns of smaller tiles when the blocks don't fit in one. Each new block shows its Python name on its setting (`len()`, `[1:4]`, `x + 1`, `prices[x]`, `Fruit()`, `.price`).
+
+| Block | Ports | Behaviour | Python |
+|---|---|---|---|
+| **Measure** *(len / sum / max / min)* | in → out | reduces the whole list to one bead | `len()`, `sum()`, `max()`, `min()` |
+| **Slice** *([a:b:c])* | in → out | keeps a range of positions, counting from 0 | `beads[1:4]`, `beads[::2]` |
+| **Enumerate** | in → out | each bead becomes a tuple (position, bead) | `enumerate()`, tuples |
+| **Unique** | in → out | first of each kind, repeats dropped | `set()` (order kept) |
+| **Map** *(+1, x2, -1, x10, paint)* | in → out | changes every bead the same way | `map()`, comprehensions |
+| **Lookup** *(a dictionary)* | in → out | each bead's colour is a key; it comes out carrying the value | `prices[colour]` |
+| **Make** *(a class)* | A, B → out | pairs A and B into one object with two fields; unpaired leftovers are dropped, like `zip()` | `Fruit(fruit, price)` |
+| **Get** *(a field)* | in → out | reads one field from each object | `fruit.price` |
+
+Blocks that build new data (Measure, Enumerate, Map, Lookup, Make, Get) use up the beads that go in: they slide into the block and fade, and new beads come out.
+
+| # | Title | Input → Goal | Intended solution | Teaches | 3★ |
+|---|---|---|---|---|---|
+| 11 | How Many? | R B R Y R B R → 4 | If red?, Bin, Measure len() | `len()` | 3 |
+| 12 | Slice | R O Y G C B P → O Y G | Slice [1:4] | zero-based slicing | 1 |
+| 13 | Where Are They? | R B B R Y B → (1,B) (2,B) (5,B) | Enumerate, If col 2 blue?, Bin | `enumerate()`, tuples | 3 |
+| 14 | No Repeats | R B R G B Y R G → R B G Y | Unique | `set()` | 1 |
+| 15 | High Score | 12 7 31 18 25 → 31 | Measure max() (Sort + Reverse + Count If also works, for fewer stars) | `max()`, `min()` | 1 |
+| 16 | Add It Up | red numbers → their sum | If red?, Bin, Measure sum() | `sum()` of a filtered list | 3 |
+| 17 | Level Up | 1 2 3 4 → 2 3 4 5 | Map x + 1 | `map()` | 1 |
+| 18 | Comprehension | 3 4 7 2 5 8 → 6 14 10 | If odd?, Bin, Map x * 2 | list comprehensions | 3 |
+| 19 | Price List | a basket of fruit → the bill | Lookup prices, Measure sum() | dictionaries | 2 |
+| 20 | Class Act | fruit, price, fruit, price… → fruits cheapest first | Split, Make Fruit(), Sort by .price, Get .fruit | classes, objects, fields | 4 |
+
+### Ideas for later levels
+* **Group by**: a block with one output per key, like a dictionary of lists.
+* **Functions**: a **Subcircuit** block that packs a selection into a reusable chip, the step from blocks to `def`.
 * **Variables**: a **Memory** block that remembers the last bead seen.
 
 ## 6. Pack 2: Gate House (digital logic), planned
@@ -99,6 +123,8 @@ The difficulty rises by **one new idea per level**, with composition levels (4, 
 
 ## 8. Presentation
 
+* **Engine:** Godot 4.7. Press squashes, block bounces, card and toast pop-ins use 4.7's Control offset transforms (`offset_transform_scale` with a centred pivot ratio), so they never disturb container layout or hit boxes. Typed dictionaries (4.4) are used in the model.
+
 * **Look:** a dark breadboard with a dot grid snapped to a 24 px pitch, faint red and blue power rails, and flat, rounded, softly shadowed blocks colour-coded by category (flow = violet, combine = teal, transform = orange, sink = pink). Glossy beads. Wires are thick bezier curves, tinted green for YES and red for NO, and they glow while a bead travels on them. Everything is vector-drawn (`_draw()` and StyleBoxFlat), with no bitmaps, so it stays sharp at any DPI.
 * **Motion:** blocks squash and spring when placed or snapped, pulse as beads pass through, and shrink away when deleted. Wires burst with sparks on connect. Beads pop into goal slots, wrong slots shake the board, and a win brings confetti and stars that pop in one at a time.
 * **Sound:** every effect is synthesised at startup (`scripts/autoload/Sfx.gd`): clicks, snaps, plug and unplug sweeps, a glassy tick when beads leave, landing chimes that rise in pitch along the goal row, an error buzz, a spill fizzle, and a major-arpeggio win. No audio assets are needed. Drop in recorded files later by replacing entries in `_streams`.
@@ -106,12 +132,17 @@ The difficulty rises by **one new idea per level**, with composition levels (4, 
 ## 9. Mobile readiness
 
 * The base viewport is 1280×720, with `canvas_items` stretch and `expand` aspect, so phones and tablets get more board rather than letterboxing.
-* Every touch target is at least 60 px in the base viewport. Toolbar tiles are 104 px. Sockets have a 38 px hit radius around a 12 px visual.
+* Top-bar buttons are 40 px tall and toolbar tiles 70 px (56 px in the two-column toolbox). Sockets have a 30 px hit radius around a 9 px visual. Tapping anywhere on a block with a setting changes it.
 * There are no hover-only interactions. Everything works by tap, drag and long-press (long-press deletes; dragging onto the toolbar also deletes). Right-click is a desktop shortcut only.
 * The project uses the GL Compatibility renderer for the widest device support. The Android back button and Esc both go back.
 * To do: pinch-zoom and pan on the board for small phones, and portrait layout (toolbar along the bottom).
 
-## 10. Accessibility backlog
+## 10. Accessibility
+
+* Godot 4.5+ screen-reader support (AccessKit): buttons, toolbar tiles, blocks and level cards carry `accessibility_name`s, and the toast is a polite live region, so hints and feedback are read out.
+
+Backlog:
+
 
 * Colour-blind support: give each bead colour a distinct glyph (circle, triangle, square…) as an optional overlay.
 * A reduced-motion setting, and a text description of each run ("bead 3 went to Bin").

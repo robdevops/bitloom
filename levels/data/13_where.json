@@ -1,0 +1,95 @@
+{
+  "id": 13,
+  "title": "Where Are They?",
+  "concept": "enumerate() and tuples",
+  "brief": "Find the position of every blue bead. {enumerate} pairs each bead with its position, starting from 0, so each one becomes a tuple: (position, bead). Then keep only the tuples that hold a blue bead.",
+  "hint": "{enumerate} into an {if} set to col 2 blue?. NO goes to the {bin}, YES to GOAL.",
+  "source": [
+    "r",
+    "b",
+    "b",
+    "r",
+    "y",
+    "b"
+  ],
+  "goal": [
+    [
+      "k1",
+      "b"
+    ],
+    [
+      "k2",
+      "b"
+    ],
+    [
+      "k5",
+      "b"
+    ]
+  ],
+  "tools": {},
+  "options": {
+    "if": [
+      "cell1=red",
+      "cell1=blue",
+      "cell1=yellow"
+    ]
+  },
+  "stars": [
+    3,
+    4
+  ],
+  "new_blocks": [
+    "enumerate"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "enumerate",
+        "param": "",
+        "x": -58,
+        "y": 30
+      },
+      {
+        "id": "b2",
+        "type": "if",
+        "param": "cell1=blue",
+        "x": -58,
+        "y": 160
+      },
+      {
+        "id": "b3",
+        "type": "bin",
+        "param": "",
+        "x": -170,
+        "y": 320
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "b2",
+        1,
+        "b3",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

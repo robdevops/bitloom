@@ -1,0 +1,76 @@
+{
+  "id": 16,
+  "title": "Add It Up",
+  "concept": "sum() of a filtered list",
+  "brief": "Add up only the red beads. sum() adds every number in a list, so first pick out the beads that count.",
+  "hint": "{if} red? NO into the {bin}. YES into {measure} set to sum(), then GOAL.",
+  "source": [
+    "r4",
+    "b3",
+    "r6",
+    "g5",
+    "r2",
+    "b8"
+  ],
+  "goal": [
+    "k12"
+  ],
+  "tools": {},
+  "options": {},
+  "stars": [
+    3,
+    4
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "if",
+        "param": "color=red",
+        "x": -58,
+        "y": 40
+      },
+      {
+        "id": "b2",
+        "type": "bin",
+        "param": "",
+        "x": 40,
+        "y": 200
+      },
+      {
+        "id": "b3",
+        "type": "measure",
+        "param": "sum",
+        "x": -170,
+        "y": 220
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        1,
+        "b2",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b3",
+        0
+      ],
+      [
+        "b3",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

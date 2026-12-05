@@ -220,6 +220,68 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 						insts.append(_inst((insts[item["i"]]["bead"] as Bead).clone(), id, -1))
 						outs[0].append({"i": insts.size() - 1, "ready": item["t"] + DELAY})
 
+			"slice":
+				var keep := BlockDefs.slice_indices(param, ins[0].size())
+				for k in ins[0].size():
+					if k in keep:
+						outs[0].append(_ready(ins[0][k]))
+					else:
+						_absorb(insts, ins[0][k], id)
+			"unique":
+				var seen := {}
+				for item in ins[0]:
+					var key := (insts[item["i"]]["bead"] as Bead).key()
+					if seen.has(key):
+						_absorb(insts, item, id)
+					else:
+						seen[key] = true
+						outs[0].append(_ready(item))
+			"measure":
+				var beads: Array[Bead] = []
+				for item in ins[0]:
+					beads.append(insts[item["i"]]["bead"])
+					_absorb(insts, item, id)
+				var made := _measure(param, beads)
+				if made != null:
+					insts.append(_inst(made, id, -1))
+					outs[0].append({"i": insts.size() - 1, "ready": _latest(ins[0]) + DELAY})
+			"map", "lookup", "get", "enumerate":
+				for k in ins[0].size():
+					var item: Dictionary = ins[0][k]
+					var b: Bead = insts[item["i"]]["bead"]
+					var made: Bead
+					match type:
+						"map":
+							made = BlockDefs.mapped(param, b)
+						"lookup":
+							made = b.clone()
+							var d := BlockDefs.dict_of(param)
+							if not b.is_row() and d.has(b.color):
+								made.value = d[b.color]
+						"get":
+							made = b.clone()
+							var f := BlockDefs.field_index(param.get_slice(":", 1))
+							if b.is_row() and f < b.cells.size():
+								made = Bead.from_cell(b.cells[f])
+						"enumerate":
+							made = Bead.row([{"c": "grey", "v": k}] + b.as_cells())
+					_absorb(insts, item, id)
+					insts.append(_inst(made, id, -1))
+					outs[0].append({"i": insts.size() - 1, "ready": item["t"] + DELAY})
+			"make":
+				var a: Array = ins[0]
+				var c: Array = ins[1]
+				for k in maxi(a.size(), c.size()):
+					if k < a.size() and k < c.size():
+						var obj := Bead.row((insts[a[k]["i"]]["bead"] as Bead).as_cells() + (insts[c[k]["i"]]["bead"] as Bead).as_cells())
+						_absorb(insts, a[k], id)
+						_absorb(insts, c[k], id)
+						insts.append(_inst(obj, id, -1))
+						outs[0].append({"i": insts.size() - 1, "ready": maxf(a[k]["t"], c[k]["t"]) + DELAY})
+					else:
+						# like Python's zip(), leftovers without a partner are dropped
+						_absorb(insts, a[k] if k < a.size() else c[k], id)
+
 		# Send each output stream down its wire, one bead at a time.
 		for p in outs.size():
 			var wi := wire_from(id, p)
@@ -256,6 +318,33 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 
 static func _inst(bead: Bead, spawn: String, src_index: int) -> Dictionary:
 	return {"bead": bead, "spawn": spawn, "spawn_port": 0, "spawn_t": 0.0, "src": src_index, "events": [], "end": {}}
+
+
+## The bead is used up inside a block (it becomes part of something new).
+static func _absorb(insts: Array, item: Dictionary, block: String) -> void:
+	insts[item["i"]]["end"] = {"kind": "absorb", "block": block, "t": item["t"]}
+
+
+static func _measure(param: String, beads: Array[Bead]) -> Bead:
+	match param:
+		"len":
+			return Bead.number(beads.size())
+		"sum":
+			var total := 0
+			for b in beads:
+				total += maxi(b.value, 0)
+			return Bead.number(total)
+		"max", "min":
+			if beads.is_empty():
+				return null
+			var best: Bead = beads[0]
+			for b in beads:
+				var kb := BlockDefs.sort_key("value", b)
+				var kbest := BlockDefs.sort_key("value", best)
+				if (param == "max" and kb > kbest) or (param == "min" and kb < kbest):
+					best = b
+			return best.clone()
+	return null
 
 
 static func _ready(item: Dictionary) -> Dictionary:

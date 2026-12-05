@@ -1,0 +1,68 @@
+{
+  "id": 19,
+  "title": "Price List",
+  "concept": "Dictionaries: key → value",
+  "brief": "A dictionary looks things up: prices = {red: 3, yellow: 1, green: 2}. The colour is the key and the price is the value. Work out the total bill for this basket.",
+  "hint": "{lookup} gives each fruit its price. Then {measure} set to sum() adds them up.",
+  "source": [
+    "r",
+    "g",
+    "y",
+    "r",
+    "g"
+  ],
+  "goal": [
+    "k11"
+  ],
+  "tools": {},
+  "options": {
+    "lookup": [
+      "dict:prices:r3,y1,g2"
+    ]
+  },
+  "stars": [
+    2,
+    3
+  ],
+  "new_blocks": [
+    "lookup"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "lookup",
+        "param": "dict:prices:r3,y1,g2",
+        "x": -58,
+        "y": 60
+      },
+      {
+        "id": "b2",
+        "type": "measure",
+        "param": "sum",
+        "x": -58,
+        "y": 240
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

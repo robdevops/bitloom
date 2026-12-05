@@ -1,0 +1,57 @@
+{
+  "id": 14,
+  "title": "No Repeats",
+  "concept": "set(): one of each",
+  "brief": "A set holds each thing only once. {unique} works like set(): the first bead of each colour gets through, and any repeat is dropped.",
+  "hint": "One {unique} from IN to GOAL.",
+  "source": [
+    "r",
+    "b",
+    "r",
+    "g",
+    "b",
+    "y",
+    "r",
+    "g"
+  ],
+  "goal": [
+    "r",
+    "b",
+    "g",
+    "y"
+  ],
+  "tools": {},
+  "options": {},
+  "stars": [
+    1,
+    2
+  ],
+  "new_blocks": [
+    "unique"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "unique",
+        "param": "",
+        "x": -58,
+        "y": 160
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}
