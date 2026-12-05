@@ -34,7 +34,7 @@ T2 = table(2)
 T3 = table(3)
 
 gate_level(1, "01_flip_it.json", "Flip It", "NOT: the inverter",
-  "Welcome to the Gate House. Here every bead is a bit: 1 means on and 0 means off. Everything a computer does is built from bits and tiny switches called gates. {not} flips a bit, so 0 becomes 1 and 1 becomes 0. Flip every bit on its way to the GOAL.",
+  "Welcome to Logic Gates. Here every bead is a bit: 1 means on and 0 means off. Everything a computer does is built from bits and tiny switches called gates. {not} flips a bit, so 0 becomes 1 and 1 becomes 0. Flip every bit on its way to the GOAL.",
   "One {not}, from A to the GOAL.",
   ["A"], ["Q"], [["0"], ["1"], ["1"], ["0"], ["1"]], lambda a: 1 - a,
   {"not": 1}, [1, 1], ["not"],
@@ -153,7 +153,7 @@ def power_level(n, fname, title, concept, brief, hint, inputs, outputs, moments,
         "solution": {"blocks": blocks, "wires": wires}})
 
 power_level(1, "01_first_light.json", "First Light", "A complete loop",
-  "Welcome to the Power Plant. The INPUT socket is the battery's + side and the GOAL socket is its − side. Current only flows around a complete loop: out of +, through the parts, and back into −. Make a loop through the {bulb} to light it. The tags on the wires show volts: how hard the battery pushes. The tag on each part shows its resistance in ohms (Ω).",
+  "Welcome to Electronics. The INPUT socket is the battery's + side and the GOAL socket is its − side. Current only flows around a complete loop: out of +, through the parts, and back into −. Make a loop through the {bulb} to light it. The tags on the wires show volts: how hard the battery pushes. The tag on each part shows its resistance in ohms (Ω).",
   "+ into the {bulb}, and the bulb out to −.",
   [], ["L1"], ["1"], ["L"], {"bulb": 1}, [1, 1], ["bulb"],
   [blk("b1", "bulb", "L1", -58, 180)],
@@ -350,7 +350,7 @@ relay_level(7, "07_transistor_nand.json", "Transistor NAND", "The gate inside ev
   require={"transistor": 2}, options={"switch": ["sw=A", "sw=B"], "resistor": ["r=2", "r=6"]})
 
 relay_level(8, "08_relay_xor.json", "XOR from Relays", "One or the other, not both",
-  "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path for each. Every path needs two relay switch sides in a row, so each switch must work two relays: one that closes with power and one that opens. Early computers were rooms full of relays wired exactly like this.",
+  "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path for each. Give every path two relay switch sides in a row, so each switch works two relays: one that closes with power and one that opens. Early computers were rooms full of relays wired exactly like this.",
   "{switch} A works two {relay} coils, and so does B. Path 1: + through a 'power closes' relay of A, then a 'power opens' relay of B, to {bulb} Q. Path 2: + through a 'power opens' relay of A, then a 'power closes' relay of B, to Q. Q to −.",
   ["A", "B"], lambda a, b: a ^ b, {"bulb": 1, "switch": 2, "relay": 4}, [7, 7],
   [blk("s1", "switch", "sw=A", -520, 50), blk("s2", "switch", "sw=B", 380, 50),
@@ -360,7 +360,7 @@ relay_level(8, "08_relay_xor.json", "XOR from Relays", "One or the other, not bo
    ["src", 0, "s2", 0], ["s2", 0, "r2", 0], ["s2", 0, "r4", 0], ["r2", 0, "goal", 0], ["r4", 0, "goal", 0],
    ["src", 0, "r1", 1], ["r1", 1, "r2", 1], ["r2", 1, "q", 0],
    ["src", 0, "r3", 1], ["r3", 1, "r4", 1], ["r4", 1, "q", 0], ["q", 0, "goal", 0]],
-  options=SW2)
+  require={"relay": 4}, options=SW2)
 
 # ---------------------------------------------------------------- Number Mill
 def bits(v, n):
@@ -417,7 +417,7 @@ mill_level(2, "02_two_columns.json", "Two Columns", "Adding 2-bit numbers",
   table={**mill_table(["A1", "A0", "B1", "B0", "S2", "S1", "S0"], 3, R2, add2, "A + B", lambda a1, a0, b1, b0: "%d + %d = %d" % (num(a1, a0), num(b1, b0), num(a1, a0) + num(b1, b0))),
          "caption": "A is the number A1 A0, B is B1 B0, and the answer is S2 S1 S0."})
 
-R4 = [bits(a, 4) + bits(b, 4) for a, b in [(1, 1), (3, 5), (7, 1), (9, 6), (15, 15)]]
+R4 = [bits(a, 4) + bits(b, 4) for a, b in [(1, 1), (3, 5), (7, 1), (9, 6), (15, 15), (1, 3)]]
 def add4(*b):
     return tuple(int(c) for c in bits(num(*b[:4]) + num(*b[4:]), 5))
 
@@ -484,9 +484,9 @@ mill_level(6, "06_take_away.json", "Take Away", "Subtracting with an adder",
    ["b2", 0, "b3", 0], ["src", 3, "b3", 1], ["b1", 0, "b4", 0], ["src", 2, "b4", 1], ["b3", 0, "b4", 2],
    ["b4", 1, "b5", 0], ["b3", 1, "b6", 0], ["b5", 0, "goal", 0], ["b6", 0, "goal", 1]],
   table={**mill_table(["A1", "A0", "B1", "B0", "D1", "D0"], 2, RS, sub2, "A − B", lambda a1, a0, b1, b0: "%d − %d = %s" % (num(a1, a0), num(b1, b0), sgn(num(a1, a0) - num(b1, b0)))),
-         "caption": "D is the answer. Read 11 as −1, 10 as −2 and 01 as 1 (or as −3: two bits can't tell them apart)."})
+         "caption": "D is the answer. When B is bigger than A, read 11 as −1 and 10 as −2. Two bits can't tell 2 from −2, or 1 from −3: they keep only the last two bits."})
 
-RE = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 1), (2, 0), (2, 2), (1, 3), (3, 3), (2, 1), (0, 1)]]
+RE = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 1), (2, 0), (2, 2), (1, 3), (3, 3), (2, 1), (0, 1), (0, 3)]]
 def eq2(a1, a0, b1, b0):
     return 1 if (a1, a0) == (b1, b0) else 0
 
@@ -501,7 +501,7 @@ mill_level(7, "07_same_number.json", "Same Number?", "Comparing",
   table={**mill_table(["A1", "A0", "B1", "B0", "E"], 1, RE, eq2, "A = B?", lambda a1, a0, b1, b0: "%d = %d? %s" % (num(a1, a0), num(b1, b0), "yes" if (a1, a0) == (b1, b0) else "no")),
          "caption": "E = equal."})
 
-RU = [[str(s)] + bits(a, 2) + bits(b, 2) for s, a, b in [(0, 1, 1), (0, 2, 1), (0, 3, 2), (1, 3, 1), (1, 2, 2), (1, 1, 2), (1, 0, 1), (0, 0, 3)]]
+RU = [[str(s)] + bits(a, 2) + bits(b, 2) for s, a, b in [(0, 1, 1), (0, 2, 1), (0, 3, 2), (1, 3, 1), (1, 2, 2), (1, 1, 2), (1, 0, 1), (0, 0, 3), (0, 3, 1), (0, 1, 0)]]
 def unit(s, a1, a0, b1, b0):
     a, b = num(a1, a0), num(b1, b0)
     return tuple(int(c) for c in bits((a - b if s else a + b) % 4, 2))

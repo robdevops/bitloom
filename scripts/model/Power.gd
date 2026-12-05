@@ -12,6 +12,12 @@ extends RefCounted
 ## Diodes, LEDs and transistors settle the same way: a diode conducts while
 ## current runs forwards through it, and a transistor conducts while its gate
 ## sits above half the battery's voltage (the gate itself takes no current).
+## A circuit that keeps flipping (a buzzer: a relay that cuts its own coil) never
+## settles. That step is marked "unstable" and fails, like a short circuit.
+##
+## Every step is solved on its own, starting with every relay at rest. Nothing
+## carries over from the step before, so a relay cannot hold itself on from one
+## step to the next. That keeps the rows of a truth table independent of order.
 ##
 ## Each step ("moment") of a puzzle sets the switches from one INPUT-strip row,
 ## and the bulbs' brightness is compared with the GOAL strip.
@@ -32,20 +38,22 @@ static func evaluate(g: CircuitGraph, level) -> Dictionary:
 	var moments: Array = []
 	var output: Array = []
 	var any_short := false
+	var any_unstable := false
 	for spec in level.source_specs:
 		var m := solve(g, level, switches_of(level, Bead.parse(spec)))
 		moments.append(m)
 		any_short = any_short or m["short"]
+		any_unstable = any_unstable or m["unstable"]
 		output.append(m["result"])
 	var slots: Array = []
-	var all_ok: bool = output.size() == level.goal.size() and not any_short
+	var all_ok: bool = output.size() == level.goal.size() and not any_short and not any_unstable
 	for k in maxi(output.size(), level.goal.size()):
 		var ok: bool = k < output.size() and k < level.goal.size() and (output[k] as Bead).key() == (level.goal[k] as Bead).key()
-		ok = ok and k < moments.size() and not moments[k]["short"]
+		ok = ok and k < moments.size() and not moments[k]["short"] and not moments[k]["unstable"]
 		slots.append(ok)
 		all_ok = all_ok and ok
 	return {"power": true, "moments": moments, "output": output, "slots": slots, "success": all_ok,
-		"insts": [], "dropped": 0, "short": any_short}
+		"insts": [], "dropped": 0, "short": any_short, "unstable": any_unstable}
 
 
 ## Which switches are on in one INPUT-strip row: {"A": 1, "B": 0}.
@@ -58,7 +66,7 @@ static func switches_of(level, row: Bead) -> Dictionary:
 
 
 ## Solves the circuit for one moment.
-## Returns {short, bright: {id: state}, amps: {id: A}, volts: {id: [Vin, Vout]},
+## Returns {short, unstable, bright: {id: state}, amps: {id: A}, volts: {id: [Vin, Vout]},
 ##          closed: {id: bool}, wire_v: Array (NAN = not connected), wire_i: Array, battery_i, result: Bead}
 static func solve(g: CircuitGraph, level, on: Dictionary) -> Dictionary:
 	var ids: Array = g.user_blocks()
@@ -71,16 +79,23 @@ static func solve(g: CircuitGraph, level, on: Dictionary) -> Dictionary:
 			"diode", "led", "transistor":
 				contact[id] = false # conducting or not
 	var s := {}
+	var settled := false
 	for pass_n in PASSES:
 		s = _solve_once(g, level, on, contact)
-		if s["short"]:
+		# + wired straight to -: no part can change that, so stop here. Any
+		# other short may only be a state on the way, so keep settling.
+		if is_inf(s["battery_i"]):
+			settled = true
 			break
+		var before := contact.duplicate()
 		var changed := false
 		for id in contact:
 			var want := false
 			match g.blocks[id]["type"]:
 				"relay":
-					var pulled: bool = absf(s["coil"].get(id, 0.0)) >= PULL_AMPS
+					# the margin keeps coils in one series loop in agreement:
+					# the leak makes their currents differ by a few billionths
+					var pulled: bool = absf(s["coil"].get(id, 0.0)) >= PULL_AMPS - 1e-6
 					want = pulled != (g.blocks[id]["param"] == "relay=NC")
 				"transistor":
 					want = float(s["gate_v"].get(id, 0.0)) > level.battery * GATE_ON
@@ -95,14 +110,23 @@ static func solve(g: CircuitGraph, level, on: Dictionary) -> Dictionary:
 				contact[id] = want
 				changed = true
 		if not changed:
+			settled = true
 			break
+		if pass_n == PASSES - 1:
+			# out of tries: show the state that was just solved, not the next flip
+			contact = before
+	# it never came to rest: the parts keep switching each other on and off
+	s["unstable"] = not settled
 	s["contact"] = contact
 	# bulbs and the result bead
 	var bright := {}
 	for id in ids:
 		var t: String = g.blocks[id]["type"]
-		if t in ["diode", "led", "transistor"]:
+		if t == "transistor":
 			s["closed"][id] = contact[id] and not s["short"]
+		elif t == "diode" or t == "led":
+			# with a loose end it carries nothing, so it is not conducting
+			s["closed"][id] = contact[id] and not s["short"] and absf(s["amps"].get(id, 0.0)) > 1e-6
 		if t in BlockDefs.LAMPS:
 			var amps: float = 0.0 if s["short"] else absf(s["amps"].get(id, 0.0))
 			var watts := amps * amps * BlockDefs.ohms(t, "")
@@ -183,7 +207,7 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 	var plus := _find(uf, "+")
 	var minus := _find(uf, "-")
 	var out := {"short": false, "amps": {}, "coil": {}, "volts": {}, "closed": {}, "wire_v": [], "wire_i": [], "battery_i": 0.0,
-		"gate_v": {}, "across": {}, "reverse": {}}
+		"gate_v": {}, "across": {}}
 	for id in g.user_blocks():
 		if g.blocks[id]["type"] == "switch":
 			out["closed"][id] = on.get(str(g.blocks[id]["param"]).substr(3), 0) == 1
@@ -282,8 +306,6 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 		elif t == "diode" or t == "led":
 			var dv: float = volt.call(_find(uf, _key(id, true, 0))) - volt.call(_find(uf, _key(id, false, 0)))
 			out["across"][id] = dv
-			if dv < -0.5:
-				out["reverse"][id] = true # pushed backwards: it blocks
 	# what a multimeter would read at each part's two ends (black probe on -):
 	# open switches and contacts too, since that's where a meter shows the gap
 	var term_v := {}

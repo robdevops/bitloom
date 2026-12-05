@@ -43,3 +43,15 @@ Design choices made without asking, so each can be reviewed and reversed. Newest
 - **Take Away subtracts by "flip A, add B, flip the answer"**, because there is no constant 1 block to feed a carry in. The usual method (flip B, carry in 1) is the last puzzle, Add or Subtract, where the Sub input supplies that 1. An alternative would be a "1" block; I left it out to keep the toolbox small.
 - **Unwired chip outputs are allowed** (the last carry in Below Zero, Take Away and Add or Subtract is left unwired). The hint says so.
 - Number Mill's first puzzle is open from the start, like every pack's. That is why the chip lock matters: a player can reach Two Columns without having built the adders.
+
+## Stage 7: review
+
+The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
+
+- **Relay Room 8 now requires four relays**, so the two-relay shortcut no longer passes.
+- **`require` counts only wired parts**, so a saved answer that relied on a loose part would now fail.
+- **Sample rows were added** to Number Mill 3, 7 and 8 and changed in Memory 9 and 10, to shut out wrong circuits.
+- **A relay or transistor that never settles fails the run** with its own message, instead of showing whichever state the solver stopped on.
+- **Unknown saved puzzles are kept in the save file** and written back.
+- **The test tools use their own save files** (`progress_capture.cfg`, `progress_fuzz.cfg`), next to the real one.
+- **Tests that need the autoloads** (the board) run in a second step, `_finish()`, in `tests/run_tests.gd`. A new helper file, `scripts/ui/PuzzleLogic.gd`, holds puzzle-screen logic that tests can reach.

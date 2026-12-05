@@ -10,10 +10,6 @@ var icon := ""
 var color := Art.PANEL_HI
 var text_color := Art.TEXT
 var font_size := 22
-var disabled := false:
-	set(v):
-		disabled = v
-		queue_redraw()
 
 ## Looks greyed out but still takes taps (to explain why it's locked).
 var locked := false:
@@ -63,8 +59,6 @@ func set_label(t: String, ic := "") -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if disabled:
-		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			_down = true
@@ -112,7 +106,7 @@ func _squash(target: float) -> void:
 
 func _draw() -> void:
 	var col := color
-	if disabled or locked:
+	if locked:
 		col = Color(col, 0.45)
 	elif _down:
 		col = col.darkened(0.12)
@@ -120,7 +114,7 @@ func _draw() -> void:
 		col = col.lightened(0.08)
 	var r := Rect2(Vector2.ZERO, size)
 	Art.panel(self, r, col, minf(18.0, size.y * 0.5), Color(1, 1, 1, 0.07), 1, 6)
-	var tc := Color(text_color, 0.45 if (disabled or locked) else 1.0)
+	var tc := Color(text_color, 0.45 if locked else 1.0)
 	var isz := minf(size.y * 0.42, 30.0)
 	var tw := Art.text_width(text, font_size, Art.bold()) if text != "" else 0.0
 	var gap := 10.0 if (text != "" and icon != "") else 0.0

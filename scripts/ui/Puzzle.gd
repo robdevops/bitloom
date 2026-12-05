@@ -4,6 +4,7 @@ extends Control
 
 const TOP := 54.0
 const TOOL_W_MIN := 90.0
+const Logic := preload("res://scripts/ui/PuzzleLogic.gd")
 
 var main # Main
 var index := 0
@@ -29,7 +30,7 @@ var _hint_open := false ## the toast on screen is the hint
 var _hint_closed_by_press := false ## the press on Hint just hid it: don't reopen
 var _dialog: Control = null
 var _result: Dictionary = {}
-var _info_new := false # the ? button stays highlighted until a level's new blocks have been read about
+var _info_new := false # rings the ? button until the ? card opens; only seen in the first-run tutorial, through its cut-out over the button
 var _info_t0 := 0 # when the highlight started: it pulses once, then holds
 var _tutorial: Tutorial = null
 
@@ -192,7 +193,8 @@ func _draw() -> void:
 		Art.draw_star(self, Vector2(right - 46 + k * 17, 38), 7, k < stars)
 	if _info_new:
 		var ir := Rect2(_btn_info.position, _btn_info.size)
-		# one pulse outwards, then a steady highlight ring
+		# one pulse outwards, then a steady ring. The ? card opens by itself on a
+		# first visit and clears this, so it only shows behind the tutorial.
 		var k := (Time.get_ticks_msec() - _info_t0) / 1000.0 / 1.4
 		if k < 1.0:
 			Art.panel(self, ir.grow(2 + 7 * k), Color(0, 0, 0, 0), 14 + 7 * k, Color(Art.ACCENT, 1.0 - k), 3)
@@ -211,17 +213,25 @@ func _draw() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
-		if _tutorial != null:
-			_tutorial.close()
-		elif _dialog != null:
-			_close_dialog()
-		else:
-			_go_back()
+		_cancel()
 		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	# Android's Back button does what Esc does (quit_on_go_back is off)
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree() and main != null and main.current == self:
+		_cancel()
+
+
+## Esc and Back: close whatever is open on top, or else leave the puzzle.
+func _cancel() -> void:
+	if _tutorial != null:
+		_tutorial.close()
+	elif _dialog != null:
+		_close_dialog()
+	elif _intro != null:
+		_intro.close()
+	else:
 		_go_back()
 
 
@@ -261,7 +271,7 @@ func _on_run() -> void:
 		_:
 			if _state == "done" or _state == "won":
 				stage.stop_run()
-			var res := stage.start_run(Game.speed)
+			var res := stage.start_run(1.0)
 			if res.has("error"):
 				Sfx.play("error")
 				toast("This circuit has a loop in it. Wires must flow from INPUT towards GOAL.")
@@ -273,7 +283,7 @@ func _on_run() -> void:
 func _on_next() -> void:
 	if _btn_next.locked:
 		Sfx.play("error", 1.2, -6.0)
-		toast("Solve this puzzle to unlock Next.")
+		toast("Solve this puzzle first." if Game.is_pack_end(index) else "Solve this puzzle to unlock Next.")
 		return
 	_go_next()
 
@@ -352,12 +362,20 @@ func _on_finished() -> void:
 func _failure_reason() -> String:
 	var out: Array = _result["output"]
 	var goal := level.goal
+	# marks from an earlier run must not come back on the board
+	_bad_bulbs.clear()
+	_relay_mark.clear()
 	if _result.has("missing"):
 		var mt: String = _result["missing"]
 		var need := int(level.require[mt])
 		return "The lamps are right, but this puzzle is about the {%s}: build it with %s." % [mt, "one" if need == 1 else "%d of them" % need]
 	if level.is_power():
 		return _power_reason()
+	if level.is_bits():
+		# a gate or chip waits for every input, so one empty socket stops it
+		var loose := Logic.unwired_reason(graph)
+		if loose != "":
+			return loose
 	if level.is_memory() and _result.get("unstable", false):
 		for k in (_result["moments"] as Array).size():
 			if _result["moments"][k]["unstable"]:
@@ -388,8 +406,9 @@ func _power_reason() -> String:
 	for k in moments.size():
 		if moments[k]["short"]:
 			return "Short circuit! In step %d current ran from + to \u2212 without going through a bulb or resistor. Real batteries get dangerously hot like that: make sure every path passes through something." % (k + 1)
-	_bad_bulbs.clear()
-	_relay_mark.clear()
+	var buzz := Logic.unstable_step(moments)
+	if buzz >= 0:
+		return "In step %d the circuit keeps switching itself on and off, so the lamps never settle. A relay or transistor is cutting its own power, like a buzzer. Power its coil or gate from a loop that it does not switch itself." % (buzz + 1)
 	var relay := _relay_problem()
 	if relay.is_empty():
 		relay = _transistor_problem()
@@ -484,8 +503,12 @@ var _relay_mark := {} # relay id -> label, when a relay is missing one of its ci
 ## sockets) that makes the magnet, and a switched loop through its switch side
 ## (right sockets). If a relay is missing either, say so before anything else.
 func _relay_problem() -> Dictionary:
-	var via := " through switch %s" % level.inputs[0] if not level.inputs.is_empty() else ""
-	var path := "+ \u2192 switch %s \u2192 coil \u2192 \u2212" % level.inputs[0] if not level.inputs.is_empty() else "+ \u2192 coil \u2192 \u2212"
+	var via := Logic.via_switch(level.inputs)
+	var path := "+ \u2192 coil \u2192 \u2212"
+	if level.inputs.size() == 1:
+		path = "+ \u2192 switch %s \u2192 coil \u2192 \u2212" % level.inputs[0]
+	elif level.inputs.size() > 1:
+		path = "+ \u2192 a switch \u2192 coil \u2192 \u2212"
 	for id in graph.user_blocks():
 		if graph.blocks[id]["type"] != "relay":
 			continue
@@ -508,7 +531,7 @@ func _relay_problem() -> Dictionary:
 ## left unwired or never gets a voltage, or its switched side isn't in a loop,
 ## say so before anything else.
 func _transistor_problem() -> Dictionary:
-	var via := " through switch %s" % level.inputs[0] if not level.inputs.is_empty() else ""
+	var via := Logic.via_switch(level.inputs)
 	for id in graph.user_blocks():
 		if graph.blocks[id]["type"] != "transistor":
 			continue
@@ -714,11 +737,13 @@ func _input(ev: InputEvent) -> void:
 	if stage.is_holding_block():
 		if ev is InputEventMouseMotion:
 			stage.move_held(ev.position - stage.global_position)
-		elif (ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.pressed and ev.position.x < tool_w:
+		elif ev is InputEventMouseButton and ev.pressed and Logic.in_toolbar(ev.position, tool_w, TOP):
 			stage.delete_held()
 			get_viewport().set_input_as_handled()
 			return
-	if not ((ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.pressed):
+	# mouse presses only: every touch also arrives as an emulated mouse press,
+	# and handling both would run this twice per tap
+	if not (ev is InputEventMouseButton and ev.pressed):
 		return
 	_hint_closed_by_press = false
 	if _toast.modulate.a > 0.05:
@@ -729,7 +754,7 @@ func _input(ev: InputEvent) -> void:
 	# the results away so the GOAL strip reads clearly again
 	if _state == "done" and _result.has("success") and not _result["success"]:
 		stage._clear_result()
-	# a tap outside the score card puts it away; Next stays on the Run button
+	# a tap outside the score card puts it away; Next stays in the top bar
 	if _win_banner != null and not _win_banner.get_global_rect().has_point(ev.position):
 		_dismiss_win_banner()
 
@@ -984,7 +1009,7 @@ func _open_dialog(width: float) -> VBoxContainer:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	# a tap anywhere outside the card closes the dialog
 	dim.gui_input.connect(func(ev: InputEvent):
-		if (ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.pressed:
+		if ev is InputEventMouseButton and ev.pressed:
 			_close_dialog())
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1038,7 +1063,17 @@ func _show_brief() -> void:
 	_info_new = false
 	if not Game.brief_seen(index):
 		Game.mark_brief_seen(index)
-	var vb := _open_dialog(720)
+	# The text scrolls when the card would be taller than the screen; the
+	# button sits below the scrolling part so it can always be reached.
+	var outer := _open_dialog(720)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(scroll)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	# not set to expand: the text keeps one width whether or not the scroll bar
+	# shows, so its height cannot flip-flop with the bar
+	scroll.add_child(vb)
 	vb.add_child(_label("PUZZLE %d  /  %s" % [level.id, level.concept.to_upper()], 16, Art.ACCENT, true))
 	vb.add_child(_label(level.title, 38, Art.TEXT, true))
 	vb.add_child(Chips.rich(level.brief, 21, Color("c9d2e3"), 648))
@@ -1083,12 +1118,18 @@ func _show_brief() -> void:
 	hb.alignment = BoxContainer.ALIGNMENT_END
 	hb.add_theme_constant_override("separation", 14)
 	hb.add_child(go)
-	vb.add_child(hb)
+	outer.add_child(hb)
+	# a ScrollContainer has no height of its own: give it the text's height,
+	# up to what the screen has room for. The text can grow once it is laid out.
+	var fit := func():
+		scroll.custom_minimum_size.y = Logic.brief_scroll_height(vb.get_combined_minimum_size().y, size.y)
+	vb.minimum_size_changed.connect(fit)
+	fit.call()
 
 
-## Non-blocking result card over the board. The Run button has become Next,
-## so the player can carry on without moving the pointer; any edit to the
-## board dismisses the card and the button goes back to Run.
+## Non-blocking result card over the board, with its own Next button (the
+## Next in the top bar is unlocked too). A tap outside the card, or a new
+## run, puts it away.
 func _show_win_banner(stars: int, used: int) -> void:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _pad(Art.stylebox(Art.PANEL, 22, Art.GOLD, 2, 18), 30, 18))
@@ -1154,6 +1195,7 @@ class _IconTile extends Control:
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(64, 64)
+		mouse_filter = Control.MOUSE_FILTER_PASS # lets a drag over it scroll the card
 
 	func _draw() -> void:
 		var cat: Color = Art.CATS[BlockDefs.get_def(type)["cat"]]
@@ -1195,6 +1237,7 @@ class _TruthTable extends Control:
 			_cw.append(w)
 		custom_minimum_size = Vector2(_x(heads.size()) + 4, RH * (rows.size() + 1) + 4)
 		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		mouse_filter = Control.MOUSE_FILTER_PASS # lets a drag over it scroll the card
 
 	func _x(c: int) -> float:
 		var x := 2.0

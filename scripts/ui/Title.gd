@@ -24,6 +24,13 @@ func _ready() -> void:
 	_layout()
 
 
+func _notification(what: int) -> void:
+	# Android's Back button leaves the game from here (quit_on_go_back is off,
+	# so the other screens can use Back to go back)
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree() and main != null and main.current == self:
+		get_tree().quit()
+
+
 func _layout() -> void:
 	_play.position = Vector2(size.x * 0.5 - _play.size.x * 0.5, size.y * 0.66)
 	_sound.position = Vector2(size.x - _sound.size.x - 20, size.y - _sound.size.y - 20)

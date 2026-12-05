@@ -3,7 +3,7 @@
   "pack": "gates",
   "title": "Flip It",
   "concept": "NOT: the inverter",
-  "brief": "Welcome to the Gate House. Here every bead is a bit: 1 means on and 0 means off. Everything a computer does is built from bits and tiny switches called gates. {not} flips a bit, so 0 becomes 1 and 1 becomes 0. Flip every bit on its way to the GOAL.",
+  "brief": "Welcome to Logic Gates. Here every bead is a bit: 1 means on and 0 means off. Everything a computer does is built from bits and tiny switches called gates. {not} flips a bit, so 0 becomes 1 and 1 becomes 0. Flip every bit on its way to the GOAL.",
   "hint": "One {not}, from A to the GOAL.",
   "inputs": [
     "A"

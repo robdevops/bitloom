@@ -1,6 +1,6 @@
 class_name LevelSelect
 extends Control
-## Grid of puzzle cards for the logic pack, plus the (locked) other layers.
+## Grid of puzzle cards for the chosen pack, with a row of tabs to switch pack.
 
 var main
 var _cards: Array = []
@@ -9,6 +9,7 @@ var _x0 := 0.0
 var _reset: PillButton
 var _sound: PillButton
 var _reset_armed := 0.0
+var _intro: IntroCard = null ## the subject card, while one is open
 
 const SECTION_Y := 128.0
 const COLS := 6
@@ -131,8 +132,12 @@ func show_intro(section: int) -> void:
 	var subj := LevelData.subject_for(Game.current_pack, section)
 	if subj.is_empty():
 		return
+	if _intro != null:
+		return
 	Sfx.play("tap")
-	add_child(IntroCard.make(subj))
+	_intro = IntroCard.make(subj)
+	add_child(_intro)
+	_intro.closed.connect(func(): _intro = null)
 
 
 func show_pack(pack: String) -> void:
@@ -144,6 +149,21 @@ func show_pack(pack: String) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
+		_cancel()
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	# Android's Back button does what Esc does (quit_on_go_back is off)
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree() and main != null and main.current == self:
+		_cancel()
+
+
+## Esc and Back: close an open intro card, or else go to the title screen.
+func _cancel() -> void:
+	if _intro != null:
+		_intro.close()
+	else:
 		main.show_title()
 
 
@@ -165,7 +185,7 @@ func _draw() -> void:
 		draw_circle(ic, 9, Art.ACCENT, false, 2.0, true)
 		Art.text(self, ic + Vector2(0, 1), "i", 13, Art.ACCENT, 0, Art.bold())
 		_section_rects[k] = Rect2(_x0, y - 6, tw + 34, 32)
-	# the three layers: one pack per layer, never mixed in one puzzle
+	# one tab per pack: packs are never mixed in one puzzle
 	var x := 104.0
 	_tab_rects.clear()
 	for p in LevelData.PACKS:

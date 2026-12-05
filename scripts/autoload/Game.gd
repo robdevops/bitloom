@@ -2,7 +2,9 @@ extends Node
 ## Level list and progress (stars, unlocks, hint counts). Circuits are not
 ## saved: every puzzle opens on an empty board.
 
-const SAVE_PATH := "user://progress.cfg"
+## Where progress is kept. A variable so the tools and tests can point it at a
+## file of their own (see use_save_file) and leave the player's save alone.
+var save_path := "user://progress.cfg"
 ## 2: "Secret Message" inserted as puzzle 2. 3: circuits are no longer saved.
 ## 4: High Score and Add It Up moved up to follow How Many?.
 ## 5: entries are stored under the puzzle's file name ("power/09_inverter"),
@@ -13,12 +15,15 @@ const MOVED_V4 := {15: 12, 16: 13, 12: 14, 13: 15, 14: 16}
 
 var levels: Array = [] # Array[LevelData]
 var _stars := {} # level index -> best stars
-var speed := 1.0
 var tutorial_done := false
 var tips_seen := {} ## one-off pop-up tips already shown, e.g. "tap_wire"
 var _fails := {} # level index -> runs that did not solve it
 var _briefs := {} # level index -> true once its help card was opened
 var _intros := {} # subject id -> true once its intro card was shown
+## Saved entries for puzzles this build does not have, section -> key -> value.
+## Written back untouched, so an older build never erases a newer build's stars.
+var _unknown := {}
+var _sound := true ## the saved sound setting, for when Sfx is not there
 
 const HINT_AFTER := 3 ## failed runs before the hint unlocks
 
@@ -52,8 +57,9 @@ func set_stars(i: int, s: int) -> void:
 
 
 ## The first puzzle of each pack is open from the start; the rest unlock in order.
+## A solved puzzle stays open even if a new puzzle was later added before it.
 func is_unlocked(i: int) -> bool:
-	return i == pack_start(level(i).pack) or get_stars(i - 1) > 0
+	return i == pack_start(level(i).pack) or get_stars(i) > 0 or get_stars(i - 1) > 0
 
 
 ## A chip can be used once the puzzle it was built in has been solved.
@@ -153,7 +159,22 @@ func reset_progress() -> void:
 	_intros.clear()
 	tutorial_done = false
 	tips_seen.clear()
+	_unknown.clear()
 	_save()
+
+
+## Switches to another save file and starts from what it holds. The tools call
+## this before they touch progress, so they never write to the player's save.
+func use_save_file(path: String) -> void:
+	save_path = path
+	_stars.clear()
+	_fails.clear()
+	_briefs.clear()
+	_intros.clear()
+	tutorial_done = false
+	tips_seen.clear()
+	_unknown.clear()
+	_load()
 
 
 ## A puzzle's name in the save file: its level file, e.g. "power/09_inverter".
@@ -170,7 +191,9 @@ func _save() -> void:
 	for i in _stars:
 		if _key(i) != "":
 			cfg.set_value("stars", _key(i), _stars[i])
-	cfg.set_value("settings", "sound", Sfx.enabled)
+	if _sfx() != null:
+		_sound = _sfx().enabled
+	cfg.set_value("settings", "sound", _sound)
 	for i in _fails:
 		if _key(i) != "":
 			cfg.set_value("fails", _key(i), _fails[i])
@@ -182,12 +205,18 @@ func _save() -> void:
 	cfg.set_value("settings", "tutorial_done", tutorial_done)
 	cfg.set_value("settings", "tips_seen", tips_seen.keys())
 	cfg.set_value("settings", "save_version", SAVE_VERSION)
-	cfg.save(SAVE_PATH)
+	for sec in _unknown:
+		for k in _unknown[sec]:
+			cfg.set_value(sec, k, _unknown[sec][k])
+	cfg.save(save_path)
 
 
 func _load() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK:
+	if cfg.load(save_path) != OK:
+		# a save that will not load is about to be overwritten: keep a copy
+		if FileAccess.file_exists(save_path):
+			DirAccess.copy_absolute(save_path, save_path + ".bad")
 		return
 	_migrate(cfg)
 	var index := {}
@@ -197,12 +226,17 @@ func _load() -> void:
 		for k in cfg.get_section_keys("stars"):
 			if index.has(k):
 				_stars[index[k]] = int(cfg.get_value("stars", k))
-	Sfx.enabled = cfg.get_value("settings", "sound", true)
+			else:
+				_keep_unknown("stars", k, cfg.get_value("stars", k))
+	_sound = cfg.get_value("settings", "sound", true)
+	if _sfx() != null:
+		_sfx().enabled = _sound
 	for sec in ["fails", "briefs"]:
 		if cfg.has_section(sec):
 			for k in cfg.get_section_keys(sec):
 				if not index.has(k):
-					continue # a puzzle that no longer exists
+					_keep_unknown(sec, k, cfg.get_value(sec, k))
+					continue
 				if sec == "fails":
 					_fails[index[k]] = int(cfg.get_value(sec, k))
 				else:
@@ -215,13 +249,26 @@ func _load() -> void:
 			_intros[k] = true
 
 
+## The sound autoload, looked up by path so this script also loads in the
+## headless tests, which run without autoloads.
+func _sfx() -> Node:
+	return get_node_or_null("/root/Sfx") if is_inside_tree() else null
+
+
+func _keep_unknown(sec: String, k: String, value: Variant) -> void:
+	if not _unknown.has(sec):
+		_unknown[sec] = {}
+	_unknown[sec][k] = value
+
+
 func save_settings() -> void:
 	_save()
 
 
 ## Brings an older save up to date. Stars, unlocks and hint progress are
 ## always kept; only the saved circuits go, so every puzzle opens empty.
-func _migrate(cfg: ConfigFile) -> void:
+## Static, like _remap and key_of, so the headless tests can call it.
+static func _migrate(cfg: ConfigFile) -> void:
 	var v := int(cfg.get_value("settings", "save_version", 1))
 	if v < 2:
 		# "Secret Message" was inserted as puzzle 2, so older entries move up one
@@ -253,7 +300,7 @@ func _migrate(cfg: ConfigFile) -> void:
 
 
 ## Moves saved entries to new puzzle positions so stars stay with their puzzle.
-func _remap(cfg: ConfigFile, moved: Dictionary) -> void:
+static func _remap(cfg: ConfigFile, moved: Dictionary) -> void:
 	for sec in ["stars", "fails", "briefs"]:
 		if not cfg.has_section(sec):
 			continue

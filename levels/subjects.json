@@ -117,7 +117,7 @@
     "first": "res://levels/relay/01_relay_not.json",
     "title": "Relay Room",
     "tagline": "Switches become gates",
-    "doing": "You're building logic gates out of switches. A relay or a transistor is a switch that another circuit can work, and that is all a gate is: NOT, AND, OR, NAND and XOR, each made from two or three of them.",
+    "doing": "You're building logic gates out of switches. A relay or a transistor is a switch that another circuit can work, and that is all a gate is: NOT, AND, OR, NAND, NOR and XOR, each made from four of them at most.",
     "used_for": "The first computers were rooms full of clicking relays wired like this. Today's chips do the same job with transistors: about four of them in every NAND gate, and billions on a chip.",
     "how": "Each switch on the strip is an input (A, B). Lamp Q is the output. Match Q to the truth table on each puzzle's card.",
     "learn": [

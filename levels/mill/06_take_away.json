@@ -92,7 +92,7 @@
         "2 − 3 = −1"
       ]
     ],
-    "caption": "D is the answer. Read 11 as −1, 10 as −2 and 01 as 1 (or as −3: two bits can't tell them apart)."
+    "caption": "D is the answer. When B is bigger than A, read 11 as −1 and 10 as −2. Two bits can't tell 2 from −2, or 1 from −3: they keep only the last two bits."
   },
   "hint": "A {not} on A1 and on A0. Add them to B with a {ha} for the right-hand column and an {add} for the left, as in Two Columns. Then a {not} on each S on its way to D1 and D0. Leave the last Co unwired.",
   "inputs": [

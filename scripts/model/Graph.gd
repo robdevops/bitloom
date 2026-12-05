@@ -101,7 +101,9 @@ func scored_blocks() -> Array:
 				grew = true
 	var out: Array = []
 	for id in user_blocks():
-		if fwd.has(id) and back.has(id):
+		# With feedback (Memory) a gate that feeds the GOAL counts even with
+		# nothing wired into it: an unwired NOT is a constant 1 doing real work.
+		if (fwd.has(id) or allow_loops) and back.has(id):
 			out.append(id)
 	return out
 

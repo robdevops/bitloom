@@ -8,6 +8,7 @@ config/description="A puzzle game about wiring logic blocks to sort coloured bea
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+config/quit_on_go_back=false
 
 [autoload]
 

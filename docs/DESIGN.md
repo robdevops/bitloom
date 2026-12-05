@@ -122,6 +122,8 @@ The game teaches from the lowest layer upwards. Later puzzles combine layers int
 | 8 | Coding | Logic Lab ✓ | data, filters, loops, types | built |
 | (9) | Networking (optional) | Post Office | packets, addresses, routing, checksums | later |
 
+In the Power Plant and the Relay Room, each step of the switch sequence starts with every relay at rest, so a relay cannot hold itself on from one step to the next (the Memory pack is where values carry over).
+
 ### How the layers combine
 * **Chips (built: HA and ADD):** a solved puzzle can be packed into one block and used in the layer above. For example, the full adder you built becomes an ADD block in the Number Mill, and your relay NOT becomes the NOT in the Gate House.
 * **Translator blocks** at the boundaries, such as Encode (letter → bits) and Decode (bits → letter), let one puzzle span several layers.

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fails if the generators no longer reproduce the level files byte for byte.
-# Levels in gates/, power/, memory/, relay/ and mill/ are generated: edit the
-# generator (tools/levelgen/*.py), run it, and commit both.
+# Levels in the packs the generators write (gates/, power/, memory/, relay/,
+# mill/ today) are generated: edit the generator (tools/levelgen/*.py), run
+# it, and commit both.
 set -eu
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)
@@ -16,7 +17,8 @@ for f in $(cd "$tmp" && find . -name '*.json' | sort); do
 		status=1
 	fi
 done
-for d in gates power memory relay mill; do
+# every pack a generator writes: a level file there needs a generator
+for d in $(cd "$tmp" && find . -mindepth 1 -maxdepth 1 -type d | sed 's|^\./||' | sort); do
 	[ -d "levels/$d" ] || continue
 	for f in levels/$d/*.json; do
 		[ -f "$tmp/${f#levels/}" ] || { echo "LEVELGEN DRIFT: $f has no generator"; status=1; }

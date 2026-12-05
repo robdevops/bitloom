@@ -11,6 +11,9 @@ func _ready() -> void:
 		if a.begins_with("out="):
 			out = a.substr(4)
 	DirAccess.make_dir_recursive_absolute(out)
+	# a save file of its own: the player's real progress is never touched
+	Game.use_save_file("user://progress_capture.cfg")
+	Game.reset_progress()
 	main = load("res://scenes/Main.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(main)
 	await _wait(1.2)

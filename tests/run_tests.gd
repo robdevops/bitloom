@@ -14,11 +14,22 @@ func _init() -> void:
 	_test_blocks()
 	_test_levels()
 	_test_progress_and_sound()
+	_test_saves()
+	_test_level_lists()
 	_test_power()
+	_test_settling()
 	_test_scoring()
 	_test_gates()
 	_test_subjects()
 	_test_memory()
+	_test_level_samples()
+	_test_puzzle_messages()
+	# the Stage uses the autoloads, which only exist once _init has returned
+	call_deferred("_finish")
+
+
+func _finish() -> void:
+	_test_stage()
 	print("\n%d passed, %d failed" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -85,8 +96,9 @@ func _test_memory() -> void:
 	var want: Array = ["0"]
 	for k in l5.source_specs.size() - 1:
 		want.append(str(l5.source_specs[k]))
-	var got := _mem_outputs(l5, d).replace("off-0", "0").replace("on-1", "1")
+	var got := _mem_outputs(l5, d).replace("off0", "0").replace("on1", "1")
 	_check(l5.run(d)["success"], "memory: flip-flop shows D one tick late")
+	_check(got == " ".join(want), "memory: flip-flop output is the input moved one tick on")
 	# the 2-bit counter counts
 	var l8 := _mem_level(8)
 	_check(l8.run(CircuitGraph.from_dict(l8.solution))["success"], "memory: 2-bit counter counts")
@@ -132,7 +144,7 @@ func _test_parts() -> void:
 	g.set_io(lv)
 	var a_on := PowerSolver.solve(g, lv, {"A": 1, "B": 0})
 	_check(a_on["bright"]["b4"] == "lit" and a_on["bright"]["b5"] == "unlit", "diode blocks current going backwards")
-	_check(not a_on["closed"]["b3"] and a_on["reverse"].has("b3"), "a blocking diode reads as reverse-biased")
+	_check(not a_on["closed"]["b3"] and a_on["across"]["b3"] < 0.0, "a blocking diode reads as reverse-biased")
 	var b_on := PowerSolver.solve(g, lv, {"A": 0, "B": 1})
 	_check(b_on["bright"]["b4"] == "lit" and b_on["bright"]["b5"] == "lit" and b_on["closed"]["b3"], "diode passes current going forwards")
 	var d: Dictionary = lv.solution.duplicate(true)
@@ -181,6 +193,95 @@ func _test_parts() -> void:
 	_check(PowerSolver.solve(ag, l14, {"A": 1, "B": 0})["bright"]["b5"] == "unlit" and PowerSolver.solve(ag, l14, {"A": 1, "B": 1})["bright"]["b5"] == "lit", "two transistors in a row make AND")
 
 
+## How relays, diodes and transistors settle.
+func _test_settling() -> void:
+	# a buzzer: the relay's own contact feeds its coil, so it never comes to rest
+	var l9 := _power_level(9)
+	var bz := l9.new_graph()
+	bz.add_block("relay", "relay=NC", Vector2.ZERO, "r")
+	bz.add_block("bulb", "L1", Vector2.ZERO, "b")
+	bz.connect_ports("src", 0, "r", 1)
+	bz.connect_ports("r", 1, "r", 0)
+	bz.connect_ports("r", 0, "goal", 0)
+	bz.connect_ports("r", 1, "b", 0)
+	bz.connect_ports("b", 0, "goal", 0)
+	var bs := PowerSolver.solve(bz, l9, {"A": 0})
+	_check(bs["unstable"] and not bs["short"], "settling: a buzzer is unstable")
+	var coil_on: bool = absf(bs["coil"]["r"]) >= PowerSolver.PULL_AMPS - 1e-6
+	_check(bs["contact"]["r"] == (absf(bs["amps"].get("r", 0.0)) > 1e-6), "settling: a buzzer's contact matches its current")
+	_check(coil_on == bs["contact"]["r"] and (bs["bright"]["b"] == "lit") == bs["contact"]["r"], "settling: a buzzer's coil and lamp match its contact")
+	var bres := l9.run(bz)
+	var no_slot := true
+	for ok in bres["slots"]:
+		no_slot = no_slot and not ok
+	_check(bres["unstable"] and not bres["success"] and no_slot and bres["moments"][0]["unstable"], "settling: a buzzer fails every step")
+	var good := l9.run(CircuitGraph.from_dict(l9.solution))
+	_check(not good["unstable"] and not good["moments"][0]["unstable"], "settling: the inverter is stable")
+	# a transistor that pulls its own gate down flips for ever too
+	var r6 := LevelData.load_file(LevelData.RELAY_PACK[5])
+	var sb := r6.new_graph()
+	sb.add_block("resistor", "r=2", Vector2.ZERO, "x")
+	sb.add_block("transistor", "", Vector2.ZERO, "t")
+	sb.add_block("bulb", "Q", Vector2.ZERO, "b")
+	sb.connect_ports("src", 0, "x", 0)
+	sb.connect_ports("x", 0, "t", 1)
+	sb.connect_ports("x", 0, "t", 0)
+	sb.connect_ports("t", 0, "goal", 0)
+	sb.connect_ports("x", 0, "b", 0)
+	sb.connect_ports("b", 0, "goal", 0)
+	var ss := PowerSolver.solve(sb, r6, {"A": 0})
+	_check(ss["unstable"], "settling: a transistor on its own gate is unstable")
+	_check(ss["closed"]["t"] == (absf(ss["amps"].get("t", 0.0)) > 1e-6), "settling: an unstable transistor's state matches its current")
+	# a short that only shows up on the way to the settled state is not a short:
+	# T2 is always on and holds T1's gate down, so T1 never conducts
+	var r7 := LevelData.load_file(LevelData.RELAY_PACK[6])
+	var tt := r7.new_graph()
+	tt.add_block("resistor", "r=6", Vector2.ZERO, "x")
+	tt.add_block("transistor", "", Vector2.ZERO, "t2")
+	tt.add_block("transistor", "", Vector2.ZERO, "t1")
+	tt.connect_ports("src", 0, "x", 0)
+	tt.connect_ports("x", 0, "t2", 1)
+	tt.connect_ports("t2", 0, "goal", 0)
+	tt.connect_ports("src", 0, "t2", 0)
+	tt.connect_ports("x", 0, "t1", 0)
+	tt.connect_ports("src", 0, "t1", 1)
+	tt.connect_ports("t1", 0, "goal", 0)
+	var ts := PowerSolver.solve(tt, r7, {"A": 0, "B": 0})
+	_check(not ts["short"] and not ts["unstable"], "settling: a passing short is not reported")
+	_check(_near(ts["battery_i"], 1.0) and ts["closed"]["t2"] and not ts["closed"]["t1"], "settling: the held-down transistor stays off and 1 A flows")
+	# a bare wire across the battery is still a short, and it is not unstable
+	var w := r7.new_graph()
+	w.connect_ports("src", 0, "goal", 0)
+	var ws := PowerSolver.solve(w, r7, {"A": 0, "B": 0})
+	_check(ws["short"] and not ws["unstable"], "settling: a bare wire is a short, not unstable")
+	# four coils in one series loop carry the same current, so they all agree
+	var r8 := LevelData.load_file(LevelData.RELAY_PACK[7])
+	var cg := r8.new_graph()
+	var prev := "src"
+	for k in 4:
+		var rid := "r%d" % k
+		cg.add_block("relay", "relay=NO", Vector2.ZERO, rid)
+		cg.connect_ports(prev, 0, rid, 0)
+		prev = rid
+	cg.connect_ports(prev, 0, "goal", 0)
+	var cs := PowerSolver.solve(cg, r8, {"A": 0, "B": 0})
+	var same := true
+	for k in 4:
+		same = same and cs["contact"]["r%d" % k] == cs["contact"]["r0"]
+	_check(same and cs["contact"]["r0"] and not cs["unstable"], "settling: four coils in series all pull in")
+	# a diode with a loose end carries nothing, so it does not read as conducting
+	var l11 := _power_level(11)
+	var dd := l11.new_graph()
+	dd.add_block("diode", "", Vector2.ZERO, "d")
+	dd.connect_ports("src", 0, "d", 0)
+	var ds := PowerSolver.solve(dd, l11, {"A": 0, "B": 0})
+	_check(not ds["closed"]["d"] and not ds["unstable"], "settling: a dangling diode is not conducting")
+	dd.add_block("switch", "sw=A", Vector2.ZERO, "s")
+	dd.connect_ports("d", 0, "s", 0)
+	dd.connect_ports("s", 0, "goal", 0)
+	_check(not PowerSolver.solve(dd, l11, {"A": 0, "B": 0})["closed"]["d"], "settling: a diode before an open switch is not conducting")
+
+
 func _test_scoring() -> void:
 	var lvl := LevelData.load_file(LevelData.ALL[2])
 	var g := CircuitGraph.from_dict(lvl.solution)
@@ -224,7 +325,7 @@ func _test_power() -> void:
 	# parallel wire currents: each branch wire carries its own bulb's 1 A
 	var par_ok := true
 	for k in g.wires.size():
-		par_ok = par_ok and _near(s["wire_i"][k], 1.0 if g.wires[k]["from"] != "src" and g.wires[k]["to"] != "goal" else 1.0)
+		par_ok = par_ok and _near(s["wire_i"][k], 1.0)
 	_check(par_ok, "parallel: every wire carries 1 A")
 	# a switch bypassed by a direct wire: the bulb's current all takes the
 	# direct wire, and the wire from the open switch carries none
@@ -322,13 +423,187 @@ func _test_chips() -> void:
 
 
 func _test_progress_and_sound() -> void:
-	# (the save wipe is checked by tools/capture.gd, which runs with autoloads)
+	# (the save wipe is checked by tools/capture.gd, which runs with autoloads;
+	# saving and loading are in _test_saves)
 	# landing notes: a C-major scale plus backing chords
 	var sfx = load("res://scripts/autoload/Sfx.gd").new()
 	sfx._build()
 	for k in 8:
 		_check(sfx._streams.has("note_%d" % k) and sfx._streams.has("chord_%d" % k), "note and chord %d" % k)
 	sfx.free()
+
+
+## A save file as an old version wrote it: entries under puzzle positions.
+func _old_save(version: int, stars: Dictionary, fails := {}, briefs := {}) -> ConfigFile:
+	var cfg := ConfigFile.new()
+	for k in stars:
+		cfg.set_value("stars", str(k), stars[k])
+	for k in fails:
+		cfg.set_value("fails", str(k), fails[k])
+	for k in briefs:
+		cfg.set_value("briefs", str(k), briefs[k])
+	if version > 1:
+		cfg.set_value("settings", "save_version", version) # version 1 wrote none
+	return cfg
+
+
+func _test_saves() -> void:
+	var GameScript = load("res://scripts/autoload/Game.gd")
+	_check(GameScript.key_of("res://levels/power/09_inverter.json") == "power/09_inverter", "saves: key_of is the level file name")
+	_check(GameScript.key_of("res://levels/data/12_how_many.json") == "data/12_how_many", "saves: key_of keeps the folder")
+	# the frozen version-4 order must not follow the live pack lists
+	var v4: Array = LevelData.V4_ORDER
+	_check(v4.size() == 51, "saves: version 4 had 51 puzzles")
+	_check(v4[0] == "res://levels/logic/01_hello_wire.json", "saves: v4 position 0")
+	_check(v4[1] == "res://levels/logic/02_secret_message.json", "saves: v4 position 1")
+	_check(v4[12] == "res://levels/data/13_high_score.json", "saves: v4 position 12")
+	_check(v4[14] == "res://levels/data/15_slice.json", "saves: v4 position 14")
+	_check(v4[21] == "res://levels/gates/01_flip_it.json", "saves: v4 position 21")
+	_check(v4[31] == "res://levels/power/01_first_light.json", "saves: v4 position 31")
+	_check(v4[40] == "res://levels/power/10_changeover.json", "saves: v4 position 40")
+	_check(v4[41] == "res://levels/memory/01_stay_on.json", "saves: v4 position 41")
+	_check(v4[50] == "res://levels/memory/10_spot_the_rise.json", "saves: v4 position 50")
+	# version 1: Secret Message did not exist, so positions from 1 up move on one
+	var c1 := _old_save(1, {0: 3, 1: 2, 9: 1}, {1: 4}, {0: true, 2: true})
+	c1.set_value("boards", "0", "{}")
+	c1.set_value("settings", "sound", false)
+	GameScript._migrate(c1)
+	_check(c1.get_value("stars", "logic/01_hello_wire", 0) == 3, "saves v1: first puzzle keeps its stars")
+	_check(c1.get_value("stars", "logic/03_only_red", 0) == 2, "saves v1: old puzzle 2 is Only Red")
+	_check(c1.get_value("stars", "logic/11_spreadsheet", 0) == 1, "saves v1: old puzzle 10 is Spreadsheet")
+	_check(not c1.has_section_key("stars", "logic/02_secret_message"), "saves v1: Secret Message has no stars")
+	_check(c1.get_section_keys("stars").size() == 3, "saves v1: no star is lost or added")
+	_check(c1.get_value("fails", "logic/03_only_red", 0) == 4, "saves v1: failed runs move with the puzzle")
+	_check(c1.has_section_key("briefs", "logic/01_hello_wire") and c1.has_section_key("briefs", "logic/04_reds_first") and c1.get_section_keys("briefs").size() == 2, "saves v1: opened help cards move with the puzzle")
+	_check(not c1.has_section("boards"), "saves v1: saved circuits are dropped")
+	_check(c1.get_value("settings", "sound") == false, "saves v1: settings are kept")
+	# version 2: positions already count Secret Message
+	var c2 := _old_save(2, {0: 3, 1: 2, 15: 1}, {15: 2}, {16: true})
+	c2.set_value("boards", "0", "{}")
+	GameScript._migrate(c2)
+	_check(c2.get_value("stars", "logic/01_hello_wire", 0) == 3 and c2.get_value("stars", "logic/02_secret_message", 0) == 2, "saves v2: positions stay put")
+	_check(c2.get_value("stars", "data/13_high_score", 0) == 1, "saves v2: High Score moved up with its stars")
+	_check(c2.get_value("fails", "data/13_high_score", 0) == 2, "saves v2: and with its failed runs")
+	_check(c2.has_section_key("briefs", "data/14_add_it_up"), "saves v2: Add It Up moved up with its help card")
+	_check(not c2.has_section("boards"), "saves v2: saved circuits are dropped")
+	# version 3: the same reorder, no circuits to drop
+	var c3 := _old_save(3, {15: 2, 16: 3, 12: 1, 13: 2, 14: 3, 17: 1})
+	GameScript._migrate(c3)
+	_check(c3.get_value("stars", "data/13_high_score", 0) == 2 and c3.get_value("stars", "data/14_add_it_up", 0) == 3, "saves v3: High Score and Add It Up move up")
+	_check(c3.get_value("stars", "data/15_slice", 0) == 1 and c3.get_value("stars", "data/16_where", 0) == 2 and c3.get_value("stars", "data/17_no_repeats", 0) == 3, "saves v3: the three they passed move down")
+	_check(c3.get_value("stars", "data/18_level_up", 0) == 1 and c3.get_section_keys("stars").size() == 6, "saves v3: the rest stay put")
+	# version 4: positions become file names
+	var c4 := _old_save(4, {12: 1, 21: 2, 41: 3, 50: 1, 51: 3}, {40: 5}, {31: true})
+	GameScript._migrate(c4)
+	_check(c4.get_value("stars", "data/13_high_score", 0) == 1 and c4.get_value("stars", "gates/01_flip_it", 0) == 2, "saves v4: positions become file names")
+	_check(c4.get_value("stars", "memory/01_stay_on", 0) == 3 and c4.get_value("stars", "memory/10_spot_the_rise", 0) == 1, "saves v4: Memory followed Electronics")
+	_check(c4.get_section_keys("stars").size() == 4, "saves v4: a position past the end is dropped")
+	_check(c4.get_value("fails", "power/10_changeover", 0) == 5 and c4.has_section_key("briefs", "power/01_first_light"), "saves v4: failed runs and help cards too")
+	# the current version is left alone
+	var c5 := ConfigFile.new()
+	c5.set_value("stars", "relay/01_relay_not", 3)
+	c5.set_value("settings", "save_version", GameScript.SAVE_VERSION)
+	GameScript._migrate(c5)
+	_check(c5.get_section_keys("stars") == PackedStringArray(["relay/01_relay_not"]), "saves v5: nothing to migrate")
+	_test_save_file(GameScript)
+
+
+## Loads and saves through a Game node of its own, on a test file.
+func _test_save_file(GameScript) -> void:
+	var path := "user://progress_test.cfg"
+	var g = GameScript.new() # not in the tree, so _ready never reads the real save
+	for p in LevelData.ALL:
+		g.levels.append(LevelData.load_file(p))
+	var gates0: int = g.pack_start("gates")
+	# a solved puzzle is open even when the one before it has no stars
+	_check(g.is_unlocked(gates0) and not g.is_unlocked(gates0 + 1) and not g.is_unlocked(gates0 + 2), "unlock: only the first puzzle of a pack starts open")
+	g._stars[gates0 + 2] = 3
+	_check(g.is_unlocked(gates0 + 2), "unlock: a solved puzzle is open")
+	_check(not g.is_unlocked(gates0 + 1), "unlock: the unsolved one before it stays locked")
+	_check(g.is_unlocked(gates0 + 3), "unlock: the next puzzle opens")
+	g._stars.clear()
+	var cfg := ConfigFile.new()
+	cfg.set_value("stars", "gates/01_flip_it", 2)
+	cfg.set_value("stars", "future/01_new_pack", 3) # from a newer build
+	cfg.set_value("fails", "future/01_new_pack", 4)
+	cfg.set_value("fails", "gates/02_both_keys", 1)
+	cfg.set_value("briefs", "future/02_other", true)
+	cfg.set_value("intros", "gates", true)
+	cfg.set_value("settings", "tutorial_done", true)
+	cfg.set_value("settings", "tips_seen", ["peek"])
+	cfg.set_value("settings", "save_version", GameScript.SAVE_VERSION)
+	cfg.save(path)
+	g.use_save_file(path)
+	_check(g.get_stars(gates0) == 2 and g.total_stars() == 2, "save file: stars load by file name")
+	_check(g.fails(gates0 + 1) == 1 and g.intro_seen("gates") and g.tutorial_done and g.tips_seen.has("peek"), "save file: the rest loads")
+	g.set_stars(gates0, 3) # saves
+	var back := ConfigFile.new()
+	_check(back.load(path) == OK, "save file: written")
+	_check(back.get_value("stars", "gates/01_flip_it", 0) == 3, "save file: new stars are written")
+	_check(back.get_value("stars", "future/01_new_pack", 0) == 3 and back.get_value("fails", "future/01_new_pack", 0) == 4 and back.get_value("briefs", "future/02_other", false) == true, "save file: entries for unknown puzzles are written back")
+	_check(back.get_value("settings", "save_version", 0) == GameScript.SAVE_VERSION, "save file: version is written")
+	g.reset_progress()
+	back = ConfigFile.new()
+	back.load(path)
+	_check(g.total_stars() == 0 and not back.has_section("stars") and not back.has_section("fails") and not back.has_section("briefs"), "save file: reset forgets unknown puzzles too")
+	# a save that will not load is copied aside before it is overwritten
+	# (Godot prints one "ConfigFile parse error" here: that is the test)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("[stars]\ngates/01_flip_it=")
+	f.close()
+	DirAccess.remove_absolute(path + ".bad")
+	g.use_save_file(path)
+	_check(g.total_stars() == 0, "save file: a broken save loads as empty")
+	_check(FileAccess.file_exists(path + ".bad") and FileAccess.get_file_as_string(path + ".bad") == "[stars]\ngates/01_flip_it=", "save file: a broken save is copied to .bad")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path + ".bad")
+	g.free()
+
+
+## The level files on disk, the pack lists and each level's own pack and id
+## must agree, or a puzzle goes missing or lands under the wrong tab.
+func _test_level_lists() -> void:
+	var on_disk: Array = []
+	for d in DirAccess.get_directories_at("res://levels"):
+		for f in DirAccess.get_files_at("res://levels/" + d):
+			if f.ends_with(".json"):
+				on_disk.append("res://levels/%s/%s" % [d, f])
+	for p in on_disk:
+		_check(p in LevelData.ALL, "level lists: %s is in a pack list" % p)
+	for p in LevelData.ALL:
+		_check(p in on_disk, "level lists: %s exists" % p)
+		_check(LevelData.ALL.count(p) == 1, "level lists: %s is listed once" % p)
+	var lists := {
+		"logic": LevelData.LOGIC_PACK, "gates": LevelData.GATE_PACK, "power": LevelData.POWER_PACK,
+		"relay": LevelData.RELAY_PACK, "mill": LevelData.MILL_PACK, "memory": LevelData.MEMORY_PACK,
+	}
+	var listed := 0
+	for pack in lists:
+		_check(pack in LevelData.PACKS, "level lists: %s has a tab" % pack)
+		var list: Array = lists[pack]
+		listed += list.size()
+		for k in list.size():
+			var lvl := LevelData.load_file(list[k])
+			if lvl == null:
+				_check(false, "level lists: %s loads" % list[k])
+				continue
+			_check(lvl.pack == pack, "level lists: %s says it is in %s" % [list[k], pack])
+			_check(lvl.id == k + 1, "level lists: %s is number %d of its pack" % [list[k], k + 1])
+	_check(listed == LevelData.ALL.size(), "level lists: every pack list is part of ALL")
+	for pack in LevelData.PACKS:
+		_check(lists.has(pack) and not lists[pack].is_empty(), "level lists: %s has puzzles" % pack)
+		_check(LevelData.PACK_NAMES.has(pack), "level lists: %s has a name" % pack)
+	# a pack's puzzles sit together in ALL: unlocking walks them in order
+	var seen := {}
+	var last := ""
+	for p in LevelData.ALL:
+		var lvl := LevelData.load_file(p)
+		if lvl == null:
+			continue
+		if lvl.pack != last:
+			_check(not seen.has(lvl.pack), "level lists: %s puzzles sit together" % lvl.pack)
+			seen[lvl.pack] = true
+			last = lvl.pack
 
 
 func _check(cond: bool, what: String) -> void:
@@ -463,7 +738,6 @@ func _test_levels() -> void:
 			_check(BlockDefs.DEFS.has(t), name + ": tool exists " + t)
 			var fam: Array = BlockDefs.tools_for(lvl.pack)
 			_check(t in fam, name + ": tool belongs to its pack " + t)
-		# a correct result must never be possible with fewer blocks than its 3-star target suggests is the minimum
 		_check(lvl.goal.size() > 0, name + ": has a goal")
 		_check_tokens(lvl.brief, name + " brief")
 		_check_tokens(lvl.hint, name + " hint")
@@ -471,6 +745,158 @@ func _test_levels() -> void:
 		_check_tokens(BlockDefs.DEFS[t]["desc"], "desc of " + t)
 	var src := FileAccess.get_file_as_string("res://scripts/ui/Puzzle.gd")
 	_check_tokens(src.replace("{%s}", ""), "Puzzle.gd messages")
+	_check_tokens(FileAccess.get_file_as_string("res://scripts/ui/PuzzleLogic.gd").replace("{%s}", ""), "PuzzleLogic.gd messages")
+
+
+## The parts of the puzzle screen's messages and layout that run without the game.
+## A Stage on a level, sized like the board at the base window.
+func _stage_on(path: String):
+	var lv := LevelData.load_file(path)
+	var st = load("res://scripts/ui/Stage.gd").new()
+	st.size = Vector2(1188, 666)
+	root.add_child(st)
+	st.setup(lv, lv.new_graph())
+	return st
+
+
+func _test_stage() -> void:
+	# first-time tips save progress: keep that away from the player's file
+	var save := "user://progress_stage_test.cfg"
+	root.get_node("Game").use_save_file(save)
+	# a held wire end is dropped when its block goes, so it can't be joined
+	var st = _stage_on(LevelData.GATE_PACK[0])
+	var g: CircuitGraph = st.graph
+	var type: String = st.level.tool_types()[0]
+	for how in ["clear", "delete"]:
+		st.add_block(type, Vector2(500, 300))
+		var id: String = g.user_blocks()[0]
+		var out_p: Vector2 = st.port_pos(id, false, 0)
+		st._press(out_p)
+		st._release(out_p)
+		_check(st._tap_wire != null and st._tap_wire.get("from") == id, "stage: a tapped socket holds a wire end (%s)" % how)
+		st._motion(st.port_pos(id, true, 0))
+		if how == "clear":
+			st.clear_all()
+		else:
+			st.delete_block(id)
+		_check(st._tap_wire == null and st._hover_port == null, "stage: %s drops a wire end held from a deleted block" % how)
+		var gp: Vector2 = st.goal_port(0)
+		st._press(gp)
+		st._release(gp)
+		var dangling := false
+		for w in g.wires:
+			if not g.blocks.has(w["from"]) or not g.blocks.has(w["to"]):
+				dangling = true
+		_check(not dangling, "stage: no wire from a deleted block after %s" % how)
+		st._tap_wire = null
+		st._drag_wire = null
+	# _join itself refuses an end whose block is gone
+	st._join({"from": "b999", "fp": 0}, {"id": CircuitGraph.GOAL, "idx": 0, "io": "in"})
+	_check(g.wires.is_empty(), "stage: joining from a missing block does nothing")
+	# a held or dragged block is forgotten when it is deleted
+	st.add_block(type, Vector2(500, 300))
+	var hid: String = g.user_blocks()[0]
+	st._held_block = {"id": hid}
+	st.clear_all()
+	_check(st._held_block == null, "stage: clear drops the held block")
+	st.add_block(type, Vector2(500, 300))
+	hid = g.user_blocks()[0]
+	st._drag_block = {"id": hid, "offset": Vector2.ZERO, "start": Vector2.ZERO, "held": 0.0, "moved": false, "chip": false}
+	st.delete_block(hid)
+	_check(st._drag_block == null, "stage: delete drops the dragged block")
+	# a held block only shows the delete state beside the board, not by the top bar
+	st.add_block(type, Vector2(500, 300))
+	hid = g.user_blocks()[0]
+	st._held_block = {"id": hid}
+	st.move_held(Vector2(-40, -30))
+	_check(not st.trash_hover, "stage: no delete state over the top bar")
+	st.move_held(Vector2(-40, 200))
+	_check(st.trash_hover, "stage: delete state over the toolbar")
+	st.clear_all()
+	st.free()
+	# every part of a wide INPUT row peeks, and rows never answer for each other
+	for path in LevelData.MILL_PACK + LevelData.GATE_PACK + LevelData.MEMORY_PACK:
+		var s2 = _stage_on(path)
+		var src: Array = s2.level.source_preview()
+		var name: String = path.get_file()
+		if s2.level.can_peek() and not src.is_empty() and (src[0] as Bead).is_row():
+			var ok := true
+			for i in src.size():
+				var c: Vector2 = s2.source_slot_pos(i)
+				var half: float = Art.bead_extent(src[i], s2._bead_r()).x * 0.5
+				var gap: float = absf(s2.source_slot_pos(1).x - s2.source_slot_pos(0).x) * 0.5 if src.size() > 1 else INF
+				for x in [c.x - minf(half, gap) + 1.0, c.x, c.x + minf(half, gap) - 1.0]:
+					if s2._bead_at(Vector2(x, c.y)) != i:
+						ok = false
+			_check(ok, "stage: %s rows peek across their whole width" % name)
+		# the strip hint is left out when the rows reach under it
+		if not src.is_empty():
+			var last_end: float = s2.source_slot_pos(src.size() - 1).x + Art.bead_extent(src[src.size() - 1], s2._bead_r()).x * 0.5
+			var all_fit := true
+			for pk in [-1, 0]:
+				s2.peek = pk
+				var hint: String = s2._peek_hint()
+				if hint != "" and s2.size.x - 22.0 - Art.text_width(hint, 13, Art.bold()) < last_end:
+					all_fit = false
+			s2.peek = -1
+			_check(all_fit, "stage: %s strip hint clears the bead rows" % name)
+		s2.free()
+	var wide = _stage_on("res://levels/mill/03_ripple_carry.json")
+	_check(wide._peek_hint() == "", "stage: ripple carry has no room for the long hint")
+	wide.peek = 0
+	_check(wide._peek_hint() == "step 1", "stage: ripple carry still names the peeked step")
+	wide.free()
+	var roomy = _stage_on(LevelData.GATE_PACK[0])
+	_check(roomy._peek_hint() == "point at a bead to see every wire", "stage: a short strip keeps its hint")
+	roomy.free()
+	DirAccess.remove_absolute(save)
+
+
+func _test_puzzle_messages() -> void:
+	var PL = load("res://scripts/ui/PuzzleLogic.gd")
+	# a chip with an empty input socket is named, with the socket
+	var m2 := LevelData.load_file(LevelData.MILL_PACK[1])
+	var g := m2.new_graph()
+	var a := g.add_block("add", "", Vector2.ZERO)
+	g.connect_ports("src", 0, a, 0)
+	g.connect_ports("src", 2, a, 1)
+	g.connect_ports(a, 0, "goal", 0)
+	var why: String = PL.unwired_reason(g)
+	_check(not m2.run(g)["success"] and why.begins_with("The {add} has nothing wired into its Ci socket"), "messages: an unwired chip input is named")
+	_check_tokens(why, "unwired input message")
+	g.connect_ports("src", 1, a, 2)
+	_check(PL.unwired_reason(g) == "", "messages: a fully wired chip is not blamed")
+	# a block that is not wired towards the GOAL is left out
+	var spare := g.add_block("and", "", Vector2.ZERO)
+	g.connect_ports("src", 3, spare, 0)
+	_check(PL.unwired_reason(g) == "", "messages: a loose block's empty socket is not blamed")
+	var sol := CircuitGraph.from_dict(m2.solution)
+	sol.set_io(m2)
+	_check(PL.unwired_reason(sol) == "", "messages: the reference answer has no empty socket")
+	# a buzzer is found, and the step it happens in
+	var l9 := _power_level(9)
+	var bz := l9.new_graph()
+	bz.add_block("relay", "relay=NC", Vector2.ZERO, "r")
+	bz.add_block("bulb", "L1", Vector2.ZERO, "b")
+	bz.connect_ports("src", 0, "r", 1)
+	bz.connect_ports("r", 1, "r", 0)
+	bz.connect_ports("r", 0, "goal", 0)
+	bz.connect_ports("r", 1, "b", 0)
+	bz.connect_ports("b", 0, "goal", 0)
+	_check(PL.unstable_step(l9.run(bz)["moments"]) == 0, "messages: a buzzer's first unstable step is found")
+	var ok9 := CircuitGraph.from_dict(l9.solution)
+	ok9.set_io(l9)
+	_check(PL.unstable_step(l9.run(ok9)["moments"]) == -1, "messages: a settled circuit has no unstable step")
+	# the switch is only named when there is just one
+	_check(PL.via_switch([]) == "" and PL.via_switch(["A"]) == " through switch A", "messages: one switch is named")
+	_check(PL.via_switch(["A", "B"]) == " through a switch", "messages: with two switches none is named")
+	# a held block is deleted over the toolbar, not over the Back button above it
+	_check(PL.in_toolbar(Vector2(40, 300), 92.0, 54.0) and not PL.in_toolbar(Vector2(32, 27), 92.0, 54.0), "toolbar delete leaves the top bar alone")
+	_check(not PL.in_toolbar(Vector2(200, 300), 92.0, 54.0), "toolbar delete stops at the toolbar's edge")
+	# the ? card: short text keeps its height, long text is capped so the card fits
+	_check(PL.brief_scroll_height(300.0, 720.0) == 300.0, "? card: short text is not stretched or cut")
+	_check(PL.brief_scroll_height(800.0, 720.0) + PL.BRIEF_CHROME <= 720.0, "? card: long text leaves room for the button")
+	_check(ProjectSettings.get_setting("application/config/quit_on_go_back") == false, "Android Back does not quit by itself")
 
 
 ## Every {token} in player text must name a real block, or raw braces show in the game.
@@ -478,3 +904,64 @@ func _check_tokens(text: String, what: String) -> void:
 	var re := RegEx.create_from_string("\\{(\\w+)\\}")
 	for m in re.search_all(text):
 		_check(BlockDefs.DEFS.has(m.get_string(1)) and m.get_string(1) not in ["source", "goal"], what + ": token {" + m.get_string(1) + "} is a block")
+
+
+## Cheap wrong circuits that used to slip past a level's samples or "require".
+func _test_level_samples() -> void:
+	# Memory: a NOT with nothing wired in is a constant 1, and it still counts
+	var m1 := LevelData.load_file(LevelData.MEMORY_PACK[0])
+	var cg := m1.new_graph()
+	var cn := cg.add_block("not", "", Vector2.ZERO)
+	cg.connect_ports(cn, 0, "goal", 0)
+	_check(cg.scored_blocks() == [cn], "memory: an unwired NOT feeding the GOAL is scored")
+	# a required part must be wired in: one lying loose on the board doesn't count
+	var l13 := _power_level(13)
+	var lg := l13.new_graph()
+	lg.add_block("switch", "sw=A", Vector2.ZERO, "sw")
+	lg.add_block("led", "L1", Vector2.ZERO, "lamp")
+	lg.add_block("transistor", "", Vector2.ZERO, "loose")
+	lg.connect_ports("src", 0, "sw", 0)
+	lg.connect_ports("sw", 0, "lamp", 0)
+	lg.connect_ports("lamp", 0, "goal", 0)
+	var lr := l13.run(lg)
+	_check(not lr["success"] and lr.get("missing", "") == "transistor", "samples: a loose required part does not count")
+	_check(l13.missing_part(CircuitGraph.from_dict(l13.solution)) == "", "samples: the wired-in transistor does count")
+	# relay XOR: the two-relay shortcut lights the right lamps but needs all four relays
+	var r8 := LevelData.load_file(LevelData.RELAY_PACK[7])
+	var xg := r8.new_graph()
+	xg.add_block("switch", "sw=A", Vector2.ZERO, "sa")
+	xg.add_block("switch", "sw=B", Vector2.ZERO, "sb")
+	xg.add_block("relay", "relay=NC", Vector2.ZERO, "ra")
+	xg.add_block("relay", "relay=NC", Vector2.ZERO, "rb")
+	xg.add_block("bulb", "Q", Vector2.ZERO, "q")
+	for w in [["src", 0, "sa", 0], ["sa", 0, "ra", 0], ["ra", 0, "goal", 0], ["sa", 0, "rb", 1], ["rb", 1, "q", 0],
+			["src", 0, "sb", 0], ["sb", 0, "rb", 0], ["rb", 0, "goal", 0], ["sb", 0, "ra", 1], ["ra", 1, "q", 0], ["q", 0, "goal", 0]]:
+		xg.connect_ports(w[0], w[1], w[2], w[3])
+	var xr := r8.run(xg)
+	_check(not xr["success"] and xr.get("missing", "") == "relay", "samples: relay XOR needs its four relays")
+	# Load and Hold: next = D OR NOT L has no hold loop and must fail
+	var m9 := _mem_level(9)
+	var hg := m9.new_graph()
+	hg.add_block("not", "", Vector2.ZERO, "n")
+	hg.add_block("or", "", Vector2.ZERO, "o")
+	hg.add_block("dff", "", Vector2.ZERO, "f")
+	for w in [["src", 1, "n", 0], ["src", 0, "o", 0], ["n", 0, "o", 1], ["o", 0, "f", 0], ["f", 0, "goal", 0]]:
+		hg.connect_ports(w[0], w[1], w[2], w[3])
+	_check(not m9.run(hg)["success"], "samples: Load and Hold checks a held 0")
+	# Spot the Rise: NOT of A one tick ago is not an edge detector
+	var m10 := _mem_level(10)
+	var eg := m10.new_graph()
+	eg.add_block("not", "", Vector2.ZERO, "n")
+	eg.add_block("dff", "", Vector2.ZERO, "f")
+	for w in [["src", 0, "n", 0], ["n", 0, "f", 0], ["f", 0, "goal", 0]]:
+		eg.connect_ports(w[0], w[1], w[2], w[3])
+	_check(not m10.run(eg)["success"], "samples: Spot the Rise holds A at 0 for two ticks")
+	# Number Mill: the rows that rule out the short wrong circuits are in the samples
+	var want := {2: ["00010011"], 6: ["0011"], 7: ["01101", "00100"]}
+	for i in want:
+		var ml := LevelData.load_file(LevelData.MILL_PACK[i])
+		var rows: Array = []
+		for spec in ml.source_specs:
+			rows.append("".join(PackedStringArray(spec as Array)))
+		for r in want[i]:
+			_check(rows.has(r), "samples: %s shows row %s" % [ml.title, r])

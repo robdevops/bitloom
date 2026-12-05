@@ -60,7 +60,6 @@ func update(dt: float) -> void:
 	while _landed_n < moments.size() and t >= START + _landed_n * STEP + LAND_AT:
 		_land(_landed_n)
 		_landed_n += 1
-	hot.clear()
 	if t >= end_t:
 		finished = true
 

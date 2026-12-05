@@ -104,7 +104,7 @@ def toggle(st, t):
     q = st or 0
     return q, q ^ t
 level(7, "07_toggle.json", "Toggle", "Flip on command",
-  "A toggle flips each time it's told to, like the power button on a remote: press once for on, again for off. T means Toggle: when T is 1, Q (the remembered bit) must flip at the end of that tick. When T is 0, Q stays put. It's also how a clock is divided down: a toggle fed 1 every tick flips every other tick.",
+  "A toggle flips each time it's told to, like the power button on a remote: press once for on, again for off. T means Toggle: when T is 1, Q (the remembered bit) must flip at the end of that tick. When T is 0, Q stays put. It's also how a clock is divided down: a toggle fed 1 every tick is on for one tick and off for the next, so it ticks at half the speed.",
   "{dff} output to a {branch}: one copy to the GOAL, one into an {xor} with T. The {xor} feeds the {dff}'s D.",
   ["T"], ["Q"], ["1", "0", "1", "1", "0", "1", "1", "0"], toggle,
   {"dff": 1, "xor": 1, "and": 1, "branch": 1}, 3, [],
@@ -117,7 +117,7 @@ def counter(st, c):
     return ((v >> 1) & 1, v & 1), (v + c) % 4
 level(8, "08_counter.json", "Count to Three", "A binary counter",
   "C means Count: every tick where C is 1 adds one. Q1 and Q0 are the count in binary, Q1 the twos and Q0 the ones: 00, 01, 10, 11 and round again. Q0 is a toggle that flips on every count. Q1 flips when Q0 is about to roll over from 1 to 0, just like carrying in addition. Counters run every timer, every step through a program and every frame of a game.",
-  "Q0: a toggle, {dff} with D = Q0 {xor} C. Q1: D = Q1 {xor} (Q0 {and} C). Q0 and C are each needed twice, and Q0 three times, so {branch} them.",
+  "Q0: a toggle, {dff} with D = Q0 {xor} C. Q1: D = Q1 {xor} (Q0 {and} C). C and Q1 are each needed twice, and Q0 three times, so {branch} them.",
   ["C"], ["Q1", "Q0"], ["1", "1", "0", "1", "1", "1", "0", "1"], counter,
   {"dff": 2, "xor": 2, "and": 1, "branch": 4}, 9, [],
   [blk("b1", "branch", 200, 40), blk("b2", "xor", 200, 160), blk("b3", "dff", 200, 280),
@@ -135,7 +135,7 @@ def reg(st, d, l):
 level(9, "09_load_and_hold.json", "Load and Hold", "A register",
   "A register is a memory cell with a load button. D is the Data, L means Load. When L is 1, the register takes in D at the end of the tick. When L is 0, it holds on to what it has. Q is what it's holding. A processor keeps the numbers it's working on in registers, and loads a new one only when an instruction says so.",
   "Feed the {dff}'s D from (D {and} L) {or} (Q {and} {not} L). {branch} L for its two uses, and {branch} Q to the GOAL and back into the second {and}.",
-  ["D", "L"], ["Q"], ["11", "00", "10", "01", "11", "00", "01", "10"], reg,
+  ["D", "L"], ["Q"], ["11", "00", "10", "01", "00", "10", "11", "00"], reg,
   {"dff": 1, "and": 2, "or": 1, "not": 1, "branch": 2}, 7, [],
   [blk("b1", "branch", 100, 40), blk("b2", "and", -200, 160), blk("b3", "not", 100, 160),
    blk("b4", "and", 100, 280), blk("b5", "or", -60, 360), blk("b6", "dff", -60, 460), blk("b7", "branch", -60, 560)],
@@ -150,7 +150,7 @@ def rise(st, a):
 level(10, "10_spot_the_rise.json", "Spot the Rise", "Edge detection",
   "A key held down should type one letter, not a hundred. Circuits solve that by spotting the edge: the one tick where a signal goes from 0 to 1. A is the signal coming in. Make Q give 1 only on the tick when A has just turned on, by comparing A now with A one tick ago, and 0 every other tick.",
   "{branch} A: one copy into a {dff} (that's A one tick ago), then {not} it. {and} the other copy of A with that.",
-  ["A"], ["Q"], ["0", "1", "1", "1", "0", "1", "0", "1"], rise,
+  ["A"], ["Q"], ["0", "1", "1", "0", "0", "1", "0", "1"], rise,
   {"dff": 1, "not": 1, "and": 1, "or": 1, "branch": 1}, 4, [],
   [blk("b1", "branch", -60, 60), blk("b2", "dff", 120, 180), blk("b3", "not", 120, 300), blk("b4", "and", -60, 420)],
   [["src", 0, "b1", 0], ["b1", 0, "b4", 0], ["b1", 1, "b2", 0], ["b2", 0, "b3", 0],

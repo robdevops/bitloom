@@ -15,6 +15,8 @@ func _ready() -> void:
 		if a.begins_with("rounds="):
 			rounds = int(a.substr(7))
 	seed(777)
+	# a save file of its own: the player's real progress is never touched
+	Game.use_save_file("user://progress_fuzz.cfg")
 	Game.reset_progress()
 	Game.tutorial_done = true
 	Game.tips_seen["peek"] = true

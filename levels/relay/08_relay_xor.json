@@ -3,7 +3,7 @@
   "pack": "relay",
   "title": "XOR from Relays",
   "concept": "One or the other, not both",
-  "brief": "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path for each. Every path needs two relay switch sides in a row, so each switch must work two relays: one that closes with power and one that opens. Early computers were rooms full of relays wired exactly like this.",
+  "brief": "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path for each. Give every path two relay switch sides in a row, so each switch works two relays: one that closes with power and one that opens. Early computers were rooms full of relays wired exactly like this.",
   "table": {
     "heads": [
       "A",
@@ -79,6 +79,9 @@
       "sw=A",
       "sw=B"
     ]
+  },
+  "require": {
+    "relay": 4
   },
   "stars": [
     7,

@@ -97,7 +97,13 @@ func _hole_count() -> int:
 	return mini(n, 8)
 
 
+var _closing := false
+
+
 func close() -> void:
+	if _closing:
+		return
+	_closing = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.2)

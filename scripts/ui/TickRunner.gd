@@ -66,7 +66,3 @@ func _land(k: int) -> void:
 		Sfx.play("wrong")
 		stage.ring(pos, Art.BAD)
 		stage.shake(5.0)
-
-
-func draw_overlay(_ci: CanvasItem) -> void:
-	pass

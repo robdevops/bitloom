@@ -4,7 +4,7 @@
   "title": "Count to Three",
   "concept": "A binary counter",
   "brief": "C means Count: every tick where C is 1 adds one. Q1 and Q0 are the count in binary, Q1 the twos and Q0 the ones: 00, 01, 10, 11 and round again. Q0 is a toggle that flips on every count. Q1 flips when Q0 is about to roll over from 1 to 0, just like carrying in addition. Counters run every timer, every step through a program and every frame of a game.",
-  "hint": "Q0: a toggle, {dff} with D = Q0 {xor} C. Q1: D = Q1 {xor} (Q0 {and} C). Q0 and C are each needed twice, and Q0 three times, so {branch} them.",
+  "hint": "Q0: a toggle, {dff} with D = Q0 {xor} C. Q1: D = Q1 {xor} (Q0 {and} C). C and Q1 are each needed twice, and Q0 three times, so {branch} them.",
   "inputs": [
     "C"
   ],

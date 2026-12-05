@@ -114,12 +114,38 @@ func _bead_at(p: Vector2) -> int:
 		return -1
 	var top := p.y <= STRIP_H
 	var count := level.source_preview().size() if top else _goal_count()
-	var reach := _bead_r() + 10.0
+	var r := _bead_r()
+	var beads: Array = level.source_preview() if top else level.goal
+	# slots can be squeezed together, so a row never reaches past half the gap
+	var half_gap := INF
+	if count > 1:
+		half_gap = absf((source_slot_pos(1) if top else goal_slot_pos(1)).x - (source_slot_pos(0) if top else goal_slot_pos(0)).x) * 0.5
 	for i in count:
 		var c := source_slot_pos(i) if top else goal_slot_pos(i)
-		if p.distance_to(c) <= reach:
+		var b: Bead = beads[mini(i, beads.size() - 1)] if not beads.is_empty() else null
+		if b != null and b.is_row():
+			# a row answers over its whole width, like the outline drawn around it
+			var ext := Art.bead_extent(b, r)
+			if absf(p.x - c.x) <= minf(ext.x * 0.5 + 6.0, half_gap) and absf(p.y - c.y) <= ext.y * 0.5 + 6.0:
+				return i
+		elif p.distance_to(c) <= r + 10.0:
 			return i
 	return -1
+
+
+## The words at the right of the INPUT strip, or "" when the bead rows leave
+## no room for them.
+func _peek_hint() -> String:
+	if level == null or level.is_power() or not level.can_peek():
+		return ""
+	var long_hint := "each bead = one tick  \u00b7  point at one to peek" if level.is_memory() else "point at a bead to see every wire"
+	var hint := (("tick %d" if level.is_memory() else "step %d") % (peek + 1)) if peek >= 0 else long_hint
+	var src := level.source_preview()
+	if src.is_empty():
+		return hint
+	var last_end := source_slot_pos(src.size() - 1).x + Art.bead_extent(src[src.size() - 1], _bead_r()).x * 0.5
+	var hint_start := size.x - 8.0 - 14.0 - Art.text_width(hint, 13, Art.bold())
+	return hint if hint_start >= last_end + 8.0 else ""
 
 
 ## Peeks at step i (-1 stops peeking), unless a run is playing.
@@ -343,14 +369,33 @@ func delete_block(id: String) -> void:
 	n.vanish()
 	nodes.erase(id)
 	graph.remove_block(id)
+	_forget_block(id)
 	Sfx.play("delete")
 	edited.emit()
+
+
+## Drops anything in hand that names a block that is gone, so a held wire end
+## can't be joined to it later.
+func _forget_block(id: String) -> void:
+	if _tap_wire != null and _tap_wire.get("from", _tap_wire.get("to")) == id:
+		_tap_wire = null
+	if _drag_wire != null and _drag_wire.get("from", _drag_wire.get("to")) == id:
+		_drag_wire = null
+	if _hover_port != null and _hover_port.get("id", "") == id:
+		_hover_port = null
+	if _held_block != null and _held_block["id"] == id:
+		_held_block = null
+		trash_hover = false
+	if _drag_block != null and _drag_block["id"] == id:
+		_drag_block = null
+		trash_hover = false
 
 
 func clear_all() -> void:
 	for id in nodes.keys():
 		var n: BlockNode = nodes[id]
 		n.vanish()
+		_forget_block(id)
 	nodes.clear()
 	graph.clear()
 	Sfx.play("whoosh")
@@ -660,6 +705,8 @@ func _join(end: Dictionary, port: Dictionary) -> void:
 		fp = port["idx"]
 		to = end["to"]
 		tp = end["tp"]
+	if not graph.blocks.has(from) or not graph.blocks.has(to):
+		return # an end whose block has been deleted
 	if graph.can_connect(from, fp, to, tp) != "":
 		Sfx.play("error")
 		if level.is_power():
@@ -685,7 +732,8 @@ func move_held(p: Vector2) -> void:
 	if hn == null:
 		return
 	hn.position = p - hn.size * 0.5
-	trash_hover = p.x < 0.0
+	# only beside the board: above it is the top bar, not the toolbar
+	trash_hover = p.x < 0.0 and p.y >= 0.0
 	hn.doomed = trash_hover
 	hn.queue_redraw()
 
@@ -963,9 +1011,8 @@ func _draw_strip(top: bool) -> void:
 		elif not power_view.is_empty():
 			draw += "  \u00b7  %s drawn  \u00b7  %s W" % [_amps(bi), _num(bi * level.battery)]
 		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), draw, 13, Art.BAD if power_view.get("short", false) else (Art.GOLD if bi > 0.0005 else Art.MUTED), 1, Art.bold())
-	if top and not level.is_power() and level.can_peek():
-		var hint := ("tick %d" if level.is_memory() else "step %d") % (peek + 1) if peek >= 0 \
-			else ("each bead = one tick  \u00b7  point at one to peek" if level.is_memory() else "point at a bead to see every wire")
+	var hint := _peek_hint() if top else ""
+	if hint != "":
 		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), hint, 13, Art.GOLD if peek >= 0 else Art.MUTED, 1, Art.bold())
 	var r := _bead_r()
 	if peek >= 0 and (not top or peek < level.source_preview().size()) and (top or peek < _goal_count()):
@@ -1252,7 +1299,9 @@ func _draw_overlay() -> void:
 
 	# beads in flight and landed
 	var br := _bead_r()
-	if runner is PowerRunner:
+	# the charge dots follow the run's last moment and its wire paths, so hide
+	# them while a peek shows another step or a block is being moved
+	if runner is PowerRunner and peek < 0 and _held_block == null and _drag_block == null:
 		runner.draw_overlay(ci)
 	if runner != null:
 		for s in runner.states:

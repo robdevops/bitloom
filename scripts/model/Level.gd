@@ -88,8 +88,61 @@ const MEMORY_PACK := [
 	"res://levels/memory/10_spot_the_rise.json",
 ]
 ## The puzzle order of save version 4, when saves stored positions in this
-## list. Frozen: it is only used to bring old saves up to date.
-const V4_ORDER := LOGIC_PACK + GATE_PACK + POWER_PACK_V4 + MEMORY_PACK
+## list. Frozen: it is only used to bring old saves up to date, so it is
+## written out in full and must never follow changes to the pack lists above.
+const V4_ORDER := [
+	"res://levels/logic/01_hello_wire.json",
+	"res://levels/logic/02_secret_message.json",
+	"res://levels/logic/03_only_red.json",
+	"res://levels/logic/04_reds_first.json",
+	"res://levels/logic/05_traffic_light.json",
+	"res://levels/logic/06_backwards.json",
+	"res://levels/logic/07_echo.json",
+	"res://levels/logic/08_checkerboard.json",
+	"res://levels/logic/09_rotate.json",
+	"res://levels/logic/10_countdown.json",
+	"res://levels/logic/11_spreadsheet.json",
+	"res://levels/data/12_how_many.json",
+	"res://levels/data/13_high_score.json",
+	"res://levels/data/14_add_it_up.json",
+	"res://levels/data/15_slice.json",
+	"res://levels/data/16_where.json",
+	"res://levels/data/17_no_repeats.json",
+	"res://levels/data/18_level_up.json",
+	"res://levels/data/19_comprehension.json",
+	"res://levels/data/20_price_list.json",
+	"res://levels/data/21_class_act.json",
+	"res://levels/gates/01_flip_it.json",
+	"res://levels/gates/02_both_keys.json",
+	"res://levels/gates/03_either_way.json",
+	"res://levels/gates/04_three_keys.json",
+	"res://levels/gates/05_not_both.json",
+	"res://levels/gates/06_odd_one_out.json",
+	"res://levels/gates/07_build_xor.json",
+	"res://levels/gates/08_nand_magic.json",
+	"res://levels/gates/09_half_adder.json",
+	"res://levels/gates/10_full_adder.json",
+	"res://levels/power/01_first_light.json",
+	"res://levels/power/02_switch_on.json",
+	"res://levels/power/03_dimmer.json",
+	"res://levels/power/04_in_a_row.json",
+	"res://levels/power/05_side_by_side.json",
+	"res://levels/power/06_shortcut.json",
+	"res://levels/power/07_both_switches.json",
+	"res://levels/power/08_either_switch.json",
+	"res://levels/power/09_inverter.json",
+	"res://levels/power/10_changeover.json",
+	"res://levels/memory/01_stay_on.json",
+	"res://levels/memory/02_off_switch.json",
+	"res://levels/memory/03_sr_latch.json",
+	"res://levels/memory/04_gated_latch.json",
+	"res://levels/memory/05_one_tick_late.json",
+	"res://levels/memory/06_two_ticks_late.json",
+	"res://levels/memory/07_toggle.json",
+	"res://levels/memory/08_counter.json",
+	"res://levels/memory/09_load_and_hold.json",
+	"res://levels/memory/10_spot_the_rise.json",
+]
 ## Every puzzle; a pack's puzzles sit together, in play order. Saves name
 ## puzzles by file, so this order can change freely.
 const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK + MEMORY_PACK + RELAY_PACK + MILL_PACK
@@ -274,10 +327,11 @@ func run(g: CircuitGraph, travel: Dictionary = {}) -> Dictionary:
 
 
 ## The first required part the circuit doesn't use enough of, else "".
+## Only wired-in parts count: a loose one on the board is not used.
 func missing_part(g: CircuitGraph) -> String:
 	for t in require:
 		var n := 0
-		for id in g.user_blocks():
+		for id in g.scored_blocks():
 			if g.blocks[id]["type"] == t:
 				n += 1
 		if n < int(require[t]):
