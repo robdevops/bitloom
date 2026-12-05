@@ -28,7 +28,7 @@ The full layer stack, including the packs still to come, is in §7b.
 
 ### Rules
 * Beads flow **one way**, from INPUT towards GOAL. A wire that would create a loop is refused when you try to connect it.
-* Each socket holds **one wire**. Plugging into a used socket replaces the old wire, and dragging from a used input picks its wire up again.
+* Each socket holds **one wire**. Plugging into a used socket replaces the old wire, and dragging from a used input picks its wire up again. A wire can also be laid without dragging: tap one socket (it pulses while it holds the wire end), then tap the socket it should go to. Tapping anywhere else lets go.
 * **Unused data is discarded.** A bead that reaches an output with no wire is quietly thrown away, like a value a real program never uses. Filtering is just leaving an output unconnected.
 * Each level limits which blocks are available and how many of each. Some levels include a red-herring block.
 
