@@ -126,7 +126,7 @@ const DEFS := {
 	},
 	"relay": {
 		"name": "Relay", "inputs": ["coil", "switch"], "outputs": ["coil", "switch"], "cat": "control", "sub": "",
-		"desc": "Two separate circuits in one box. The coil (left sockets) is the signal: current through it makes a magnet. The switch (right sockets) sits in a loop of its own, and the magnet works it: closed while the coil is powered. Set to 'power opens' and it's open while the coil is powered instead. Relays were the first computer logic.",
+		"desc": "Two separate circuits in one box. Current through the coil (left sockets) makes a magnet, and the magnet moves the switch (right sockets), which sits in a loop of its own. It closes while the coil is powered, or opens if set to 'power opens'. Relays were the first computer logic.",
 	},
 }
 

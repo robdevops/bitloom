@@ -81,7 +81,7 @@ func _draw() -> void:
 	Art.panel(self, r, Color(Art.PANEL_HI, alpha), 12 * k, Color(cat, 0.5 * alpha), 2, 4)
 	var tile := Rect2(size.x * 0.5 - 19 * k, 8 * k, 38 * k, 35 * k)
 	Art.panel(self, tile, Color(cat, alpha), 9 * k)
-	Art.draw_icon(self, type, tile.get_center(), 20 * k, Color(1, 1, 1, alpha), 2.4 * k)
+	Art.draw_icon(self, type, tile.get_center(), 20 * k * Art.icon_scale(type), Color(1, 1, 1, alpha), 2.6 * k)
 	var name: String = def["name"]
 	Art.text(self, Vector2(size.x * 0.5, 56 * k), name, BlockNode._fit(name, int(12 * k), size.x - 6), Color(Art.TEXT, alpha), 0, Art.bold())
 	# remaining badge (hidden when the level allows any number)

@@ -266,6 +266,27 @@ static func _gate_icon(ci: CanvasItem, kind: String, c: Vector2, h: float, col: 
 
 
 ## Block icons, drawn into a square of side s centred on c.
+## Electronics symbols are drawn a size up: their detail is the lesson.
+static func icon_scale(type: String) -> float:
+	return 1.45 if type in ["bulb", "resistor", "switch", "relay"] else 1.0
+
+
+## An on/off switch (IEC make contact): the lead from below ends in a hinge,
+## the lever swings up to the top contact when closed, and stands off to the
+## side when open. k narrows it, for the relay's half of the symbol.
+static func _switch_symbol(ci: CanvasItem, c: Vector2, h: float, col: Color, w: float, closed: bool, k := 1.0) -> void:
+	var t := c + Vector2(0, -h * 0.42)
+	var b := c + Vector2(0, h * 0.45)
+	var stub := t + Vector2(-h * 0.34 * k, 0) # the fixed contact the lever closes onto
+	ci.draw_line(c + Vector2(0, -h * 0.98), t, col, w, true)
+	ci.draw_line(t, stub, col, w, true)
+	ci.draw_line(b, c + Vector2(0, h * 0.98), col, w, true)
+	var tip := stub if closed else c + Vector2(-h * 0.62 * k, -h * 0.12)
+	ci.draw_line(b, tip, col, w, true)
+	ci.draw_circle(b, w * 1.2, col, true, -1.0, true)
+	ci.draw_circle(t + Vector2(0, 0), w * 0.5, col, true, -1.0, true)
+
+
 static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: Color, w := 3.5) -> void:
 	var h := s * 0.5
 	match type:
@@ -283,41 +304,45 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 			ci.draw_rect(r, col, false, w, true)
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-h * 0.6, h * 0.2), c + Vector2(-h * 0.25, h * 0.45), c + Vector2(-h * 0.6, h * 0.7)]), col, w * 0.8, true)
 			ci.draw_circle(c + Vector2(h * 0.1, -h * 0.25), h * 0.22, col, true, -1.0, true)
+		# Electronics: standard (IEC) schematic symbols, drawn upright so the
+		# leads line up with the sockets: current comes in at the top and
+		# leaves at the bottom.
 		"bulb":
-			ci.draw_arc(c + Vector2(0, -h * 0.2), h * 0.55, PI * 0.72, PI * 2.28, 24, col, w, true)
-			ci.draw_line(c + Vector2(-h * 0.3, h * 0.28), c + Vector2(-h * 0.3, h * 0.6), col, w, true)
-			ci.draw_line(c + Vector2(h * 0.3, h * 0.28), c + Vector2(h * 0.3, h * 0.6), col, w, true)
-			ci.draw_line(c + Vector2(-h * 0.3, h * 0.6), c + Vector2(h * 0.3, h * 0.6), col, w, true)
-			ci.draw_line(c + Vector2(-h * 0.2, h * 0.85), c + Vector2(h * 0.2, h * 0.85), col, w, true)
-			ci.draw_polyline(PackedVector2Array([c + Vector2(-h * 0.22, h * 0.25), c + Vector2(-h * 0.1, -h * 0.25), c + Vector2(0, h * 0.05), c + Vector2(h * 0.1, -h * 0.25), c + Vector2(h * 0.22, h * 0.25)]), col, w * 0.6, true)
+			# a lamp: a circle with a cross in it
+			var r := h * 0.52
+			ci.draw_line(c + Vector2(0, -h * 0.98), c + Vector2(0, -r), col, w, true)
+			ci.draw_line(c + Vector2(0, r), c + Vector2(0, h * 0.98), col, w, true)
+			ci.draw_arc(c, r, 0, TAU, 40, col, w, true)
+			var d := r * 0.707
+			ci.draw_line(c + Vector2(-d, -d), c + Vector2(d, d), col, w * 0.9, true)
+			ci.draw_line(c + Vector2(d, -d), c + Vector2(-d, d), col, w * 0.9, true)
 		"resistor":
-			var zz := PackedVector2Array([c + Vector2(0, -h * 0.95), c + Vector2(0, -h * 0.6)])
-			for i in 6:
-				zz.append(c + Vector2(h * 0.45 * (1 if i % 2 == 0 else -1), -h * 0.48 + i * h * 0.19))
-			zz.append(c + Vector2(0, h * 0.6))
-			zz.append(c + Vector2(0, h * 0.95))
-			ci.draw_polyline(zz, col, w * 0.85, true)
+			# a resistor: a plain rectangle
+			var bw := h * 0.3
+			var bh := h * 0.58
+			ci.draw_line(c + Vector2(0, -h * 0.98), c + Vector2(0, -bh), col, w, true)
+			ci.draw_line(c + Vector2(0, bh), c + Vector2(0, h * 0.98), col, w, true)
+			ci.draw_rect(Rect2(c - Vector2(bw, bh), Vector2(bw * 2, bh * 2)), col, false, w, true)
 		"switch", "switch_closed":
-			var p0 := c + Vector2(0, -h * 0.85)
-			var pivot := c + Vector2(0, -h * 0.35)
-			var contact := c + Vector2(0, h * 0.45)
-			ci.draw_line(p0, pivot, col, w, true)
-			ci.draw_line(contact, c + Vector2(0, h * 0.9), col, w, true)
-			ci.draw_circle(pivot, w * 1.1, col, true, -1.0, true)
-			ci.draw_circle(contact, w * 1.1, col, true, -1.0, true)
-			var lever_end := contact if type == "switch_closed" else c + Vector2(h * 0.62, h * 0.3)
-			ci.draw_line(pivot, lever_end, col, w, true)
+			_switch_symbol(ci, c, h, col, w, type == "switch_closed")
 		"relay", "relay_closed":
-			# a coil (loops) beside a switch contact
-			for i in 3:
-				ci.draw_arc(c + Vector2(-h * 0.45, -h * 0.5 + i * h * 0.42), h * 0.24, -PI * 0.5, PI * 0.5, 10, col, w * 0.75, true)
-			ci.draw_line(c + Vector2(-h * 0.45, -h * 0.95), c + Vector2(-h * 0.45, -h * 0.74), col, w * 0.75, true)
-			ci.draw_line(c + Vector2(-h * 0.45, h * 0.6), c + Vector2(-h * 0.45, h * 0.95), col, w * 0.75, true)
-			var piv := c + Vector2(h * 0.45, -h * 0.4)
-			var con := c + Vector2(h * 0.45, h * 0.45)
-			ci.draw_circle(piv, w * 0.9, col, true, -1.0, true)
-			ci.draw_circle(con, w * 0.9, col, true, -1.0, true)
-			ci.draw_line(piv, con if type == "relay_closed" else c + Vector2(h * 0.95, h * 0.25), col, w * 0.85, true)
+			# a relay: a coil (left) whose magnet works a switch (right),
+			# joined by the dashed line engineers use for "moves it"
+			var cx := c.x - h * 0.85
+			var top := c.y - h * 0.98
+			var bot := c.y + h * 0.98
+			var turns := 3
+			var tr := h * 0.19
+			var y0 := c.y - turns * tr
+			ci.draw_line(Vector2(cx, top), Vector2(cx, y0), col, w, true)
+			ci.draw_line(Vector2(cx, y0 + turns * tr * 2), Vector2(cx, bot), col, w, true)
+			for i in turns:
+				ci.draw_arc(Vector2(cx, y0 + tr + i * tr * 2), tr, -PI * 0.5, PI * 0.5, 14, col, w, true)
+			var sx := h * 0.85
+			_switch_symbol(ci, c + Vector2(sx, 0), h, col, w, type == "relay_closed", 0.9)
+			# the link reaches the middle of the lever
+			var lever_mid := c + Vector2(sx - h * (0.17 if type == "relay_closed" else 0.31) * 0.9, h * (0.02 if type == "relay_closed" else 0.17))
+			ci.draw_dashed_line(Vector2(cx + tr + w * 1.5, lever_mid.y), lever_mid, col, maxf(1.2, w * 0.7), w * 1.4, true, true)
 		"if":
 			ci.draw_polyline(diamond(c, h * 0.9), col, w, true)
 			text(ci, c, "?", int(s * 0.46), col, 0, bold())

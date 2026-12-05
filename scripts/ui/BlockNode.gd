@@ -5,6 +5,7 @@ extends Control
 
 const W := 116.0
 const H := 54.0
+const TX := 42.0 ## where the name and setting start, right of the icon tile
 
 var id := ""
 var type := ""
@@ -51,10 +52,15 @@ func port_local(is_input: bool, idx: int) -> Vector2:
 	return Vector2(size.x * (idx + 1) / float(n + 1), 0.0 if is_input else size.y)
 
 
+## The relay's symbol is two parts side by side, so its tile is wider.
+func tx() -> float:
+	return TX + 16.0 if type == "relay" else TX
+
+
 func chip_rect() -> Rect2:
 	if not BlockDefs.has_params(type):
 		return Rect2()
-	return Rect2(38, 27, size.x - 43, 21)
+	return Rect2(tx(), 27, size.x - tx() - 5, 21)
 
 
 func set_param(p: String) -> void:
@@ -116,7 +122,7 @@ func _draw() -> void:
 	if type == "bulb" and (glow == "lit" or glow == "dim"):
 		# light spilling out around a glowing bulb
 		var strength := 1.0 if glow == "lit" else 0.45
-		var c := Vector2(19.5, size.y * 0.5)
+		var c := Vector2(22.0, size.y * 0.5)
 		for k in 5:
 			draw_circle(c, 18.0 + k * 9.0 * strength + 6.0, Color(Art.BEADS["on"], 0.09 * strength), true, -1.0, true)
 	var body := Art.PANEL.lerp(Art.BAD.darkened(0.4), 0.6) if doomed else Art.PANEL
@@ -124,7 +130,7 @@ func _draw() -> void:
 		body = body.lightened(0.05)
 	Art.panel(self, r, body, 10, cat.darkened(0.15).lerp(Color.WHITE, flash * 0.6), 2 + int(flash * 2.0), 10 if lifted else 5)
 	# icon tile
-	var tile := Rect2(6, 9, 27, 36)
+	var tile := Rect2(6, 6, tx() - 10, 42)
 	var tile_col := cat
 	if type == "bulb" and glow != "":
 		tile_col = {"lit": Art.BEADS["lit"], "dim": Art.BEADS["dim"], "unlit": cat.darkened(0.35)}.get(glow, cat)
@@ -132,16 +138,16 @@ func _draw() -> void:
 	var icon_kind := type
 	if type in ["switch", "relay"] and closed:
 		icon_kind = type + "_closed"
-	Art.draw_icon(self, icon_kind, tile.get_center(), 19, Art.INK if tile_col.get_luminance() > 0.6 else Color.WHITE, 2.2)
+	Art.draw_icon(self, icon_kind, tile.get_center(), 20 * Art.icon_scale(type), Art.INK if tile_col.get_luminance() > 0.6 else Color.WHITE, 2.6)
 	# name
 	var has_chip := BlockDefs.has_params(type)
-	var avail := size.x - 42.0
+	var avail := size.x - tx() - 4.0
 	if type == "dff" and bit >= 0:
 		# the bit it's holding, as a bead at its right-hand end
 		Art.draw_bead(self, Vector2(size.x - 17, size.y * 0.5), Bead.bit(bit), 10)
 		avail -= 26.0
 	var name_y := 16.0 if has_chip else 20.0
-	Art.text(self, Vector2(38, name_y), def["name"], _fit(def["name"], 14, avail, Art.bold()), Art.TEXT, -1, Art.bold())
+	Art.text(self, Vector2(tx(), name_y), def["name"], _fit(def["name"], 14, avail, Art.bold()), Art.TEXT, -1, Art.bold())
 	if has_chip:
 		var cr := chip_rect()
 		Art.panel(self, cr, Art.PANEL_HI, 6, Art.PANEL_LINE, 1)
@@ -161,7 +167,7 @@ func _draw() -> void:
 	elif def["sub"] != "":
 		var fs := _fit(def["sub"], 11, avail)
 		if Art.text_width(def["sub"], fs) <= avail:
-			Art.text(self, Vector2(38, 37), def["sub"], fs, Art.MUTED, -1)
+			Art.text(self, Vector2(tx(), 37), def["sub"], fs, Art.MUTED, -1)
 	if type == "relay":
 		# two circuits in one box: a dashed divider between the coil's sockets
 		# and the switch's, top and bottom

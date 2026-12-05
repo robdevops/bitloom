@@ -1041,7 +1041,7 @@ func _draw_overlay() -> void:
 		var r := Rect2(_new_drag["pos"] - sz * 0.5, sz)
 		var cat: Color = Art.CATS[BlockDefs.get_def(_new_drag["type"])["cat"]]
 		Art.panel(ci, r, Color(Art.PANEL, 0.85), 10, cat, 2, 10)
-		Art.draw_icon(ci, _new_drag["type"], r.position + Vector2(20, sz.y * 0.5), 19, cat, 2.2)
+		Art.draw_icon(ci, _new_drag["type"], r.position + Vector2(21, sz.y * 0.5), 20 * Art.icon_scale(_new_drag["type"]), cat, 2.6)
 		Art.text(ci, r.position + Vector2(38, sz.y * 0.5), BlockDefs.get_def(_new_drag["type"])["name"], 14, Art.TEXT, -1, Art.bold())
 
 	# beads in flight and landed
