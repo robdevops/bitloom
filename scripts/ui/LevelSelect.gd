@@ -6,6 +6,8 @@ var main
 var _cards: Array = []
 var _back: PillButton
 var _x0 := 0.0
+var _reset: PillButton
+var _reset_armed := 0.0
 
 const SECTION_Y := 128.0
 const COLS := 6
@@ -17,6 +19,12 @@ func _ready() -> void:
 	_back = PillButton.make("", "back", Vector2(64, 60))
 	_back.pressed.connect(func(): main.show_title())
 	add_child(_back)
+	_reset = PillButton.make("Reset", "reset", Vector2(120, 44))
+	_reset.font_size = 16
+	_reset.accessibility_name = "Reset progress"
+	_reset.accessibility_description = "Clears every star so all puzzles start locked again"
+	_reset.pressed.connect(_on_reset)
+	add_child(_reset)
 	for i in Game.levels.size():
 		var c := LevelCard.new()
 		c.index = i
@@ -29,6 +37,7 @@ func _ready() -> void:
 
 func _layout() -> void:
 	_back.position = Vector2(20, 14)
+	_reset.position = Vector2(size.x - 40 - _reset.size.x, 70)
 	var gap := 12.0
 	var cw := minf(204.0, (size.x - 60.0 - (COLS - 1) * gap) / COLS)
 	var ch := 112.0
@@ -58,6 +67,29 @@ func _on_card(i: int) -> void:
 		main.show_puzzle(i)
 	else:
 		Sfx.play("error")
+
+
+## Wipes stars across every puzzle, so it asks once more before acting.
+func _on_reset() -> void:
+	if _reset_armed > 0.0:
+		_reset_armed = 0.0
+		_reset.set_label("Reset", "reset")
+		Game.reset_progress()
+		Sfx.play("delete")
+		for c in _cards:
+			c.queue_redraw()
+		queue_redraw()
+	else:
+		_reset_armed = 2.5
+		_reset.set_label("Sure?", "reset")
+		Sfx.play("tap")
+
+
+func _process(delta: float) -> void:
+	if _reset_armed > 0.0:
+		_reset_armed -= delta
+		if _reset_armed <= 0.0:
+			_reset.set_label("Reset", "reset")
 
 
 func _unhandled_input(e: InputEvent) -> void:

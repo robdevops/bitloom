@@ -11,8 +11,19 @@ var _passes := 0
 func _init() -> void:
 	_test_blocks()
 	_test_levels()
+	_test_progress_and_sound()
 	print("\n%d passed, %d failed" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
+
+
+func _test_progress_and_sound() -> void:
+	# (the save wipe is checked by tools/capture.gd, which runs with autoloads)
+	# landing notes: a C-major scale plus backing chords
+	var sfx = load("res://scripts/autoload/Sfx.gd").new()
+	sfx._build()
+	for k in 8:
+		_check(sfx._streams.has("note_%d" % k) and sfx._streams.has("chord_%d" % k), "note and chord %d" % k)
+	sfx.free()
 
 
 func _check(cond: bool, what: String) -> void:

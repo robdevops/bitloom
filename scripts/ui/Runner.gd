@@ -94,7 +94,7 @@ func _fire(e: Dictionary) -> void:
 			landed[e["slot"]] = {"bead": inst["bead"], "ok": e["ok"], "t": t}
 			var pos: Vector2 = stage.goal_slot_pos(e["slot"])
 			if e["ok"]:
-				Sfx.play("land", 1.0 + 0.06 * e["slot"])
+				Sfx.play_landing(e["slot"])
 				stage.burst(pos, Art.bead_color((inst["bead"] as Bead).color), 12)
 				stage.ring(pos, Art.GOOD)
 			else:

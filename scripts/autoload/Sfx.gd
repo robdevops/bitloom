@@ -53,6 +53,36 @@ func _build() -> void:
 		var n: float = notes[k]
 		win = _mix(win, _mix(_tone(n, n, 0.42, "tri", 0.30), _tone(n * 2.0, n * 2.0, 0.25, "sine", 0.10), 0.0), k * 0.09)
 	_add("win", win)
+	_build_scale()
+
+
+## do re mi fa so la ti do: one bell note per correct bead, so a full
+## answer plays up the C-major scale. Past eight beads the scale repeats and
+## a soft chord (I V I IV I IV V I) backs each note.
+const SCALE := [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5]
+const CHORDS := [
+	[130.81, 164.81, 196.0], [98.0, 123.47, 146.83], [130.81, 164.81, 196.0], [174.61, 220.0, 261.63],
+	[130.81, 164.81, 196.0], [174.61, 220.0, 261.63], [98.0, 123.47, 146.83], [130.81, 164.81, 196.0],
+]
+
+
+func _build_scale() -> void:
+	for k in SCALE.size():
+		var f: float = SCALE[k]
+		var bell := _mix(_tone(f, f, 0.5, "sine", 0.34), _tone(f * 2.0, f * 2.0, 0.22, "sine", 0.10), 0.0)
+		bell = _mix(bell, _tone(f * 3.0, f * 3.0, 0.08, "tri", 0.04), 0.0)
+		_add("note_%d" % k, bell)
+		var chord := PackedFloat32Array()
+		for cf in CHORDS[k]:
+			chord = _mix(chord, _tone(cf * 2.0, cf * 2.0, 0.75, "tri", 0.10, 0.0, 0.03), 0.0)
+		_add("chord_%d" % k, chord)
+
+
+## The landing sound for the k-th correct bead (k counts from 0).
+func play_landing(k: int) -> void:
+	play("note_%d" % (k % SCALE.size()))
+	if k >= SCALE.size():
+		play("chord_%d" % (k % SCALE.size()), 1.0, -4.0)
 
 
 func _add(name: String, buf: PackedFloat32Array) -> void:

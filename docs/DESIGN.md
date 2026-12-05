@@ -70,7 +70,7 @@ A block's parameter options come from the level's beads. For example, the If blo
 | 8 | Checkerboard | R R B R B B B R → R B R B R B R B | If red? into Zip (Join is a red herring) | interleaving | 2 |
 | 9 | Rotate | Y O P R B G B → R B G B Y O P | Count If first 3, Join(A = no, B = yes) | position, not value | 2 |
 | 10 | Countdown | 7 4 2 9 8 1 6 → 8 6 4 2 | If even? (NO unconnected), Sort, Reverse | composing a pipeline | 3 |
-| 11 | Spreadsheet | 6 table rows → non-archived rows sorted by column 2 | If col 1 grey? (YES unconnected), Sort by col 2 (Reverse is a red herring) | filtering and sorting tabular data | 2 |
+| 11 | Spreadsheet | 6 table rows → non-archived rows sorted by column 2 | If (grey, …)? (YES unconnected), Sort by col 2 (Reverse is a red herring) | filtering and sorting tabular data | 2 |
 
 The difficulty rises by **one new idea per level**, with composition levels (4, 9, 10) that reuse earlier ideas.
 
@@ -81,7 +81,7 @@ From puzzle 12 on, **every block type is in the toolbox, with no limit** (`Level
 | Block | Ports | Behaviour | Python |
 |---|---|---|---|
 | **Measure** *(len / sum / max / min)* | in → out | reduces the whole list to one bead | `len()`, `sum()`, `max()`, `min()` |
-| **Slice** *([a:b:c])* | in → out | keeps a range of positions, counting from 0 | `beads[1:4]`, `beads[::2]` |
+| **Slice** *([a:b:c])* | in → out | keeps a range of positions, counting from 0; tap to set Start and Stop with two steppers | `beads[1:4]` |
 | **Enumerate** | in → out | each bead becomes a tuple (position, bead) | `enumerate()`, tuples |
 | **Unique** | in → out | first of each kind, repeats dropped | `set()` (order kept) |
 | **Map** *(+1, x2, -1, x10, paint)* | in → out | changes every bead the same way | `map()`, comprehensions |
@@ -95,7 +95,7 @@ Blocks that build new data (Measure, Enumerate, Map, Lookup, Make, Get) use up t
 |---|---|---|---|---|---|
 | 12 | How Many? | R B R Y R B R → 4 | If red?, Measure len() | `len()` | 2 |
 | 13 | Slice | R O Y G C B P → O Y G | Slice [1:4] | zero-based slicing | 1 |
-| 14 | Where Are They? | R B B R Y B → (1,B) (2,B) (5,B) | Enumerate, If col 2 blue? | `enumerate()`, tuples | 2 |
+| 14 | Where Are They? | R B B R Y B → (1,B) (2,B) (5,B) | Enumerate, then If (_, blue)? | `enumerate()`, tuples | 2 |
 | 15 | No Repeats | R B R G B Y R G → R B G Y | Unique | `set()` | 1 |
 | 16 | High Score | 12 7 31 18 25 → 31 | Measure max() (Sort + Reverse + Count If also works, for fewer stars) | `max()`, `min()` | 1 |
 | 17 | Add It Up | red numbers → their sum | If red?, Measure sum() | `sum()` of a filtered list | 2 |
@@ -130,7 +130,7 @@ Blocks that build new data (Measure, Enumerate, Map, Lookup, Make, Get) use up t
 
 * **Look:** a dark breadboard with a dot grid snapped to a 24 px pitch, faint red and blue power rails, and flat, rounded, softly shadowed blocks colour-coded by category (flow = violet, combine = teal, transform = orange, sink = pink, list = mustard, dict = green, class = magenta). Glossy beads. Wires are thick bezier curves, tinted green for YES and red for NO, and they glow while a bead travels on them. Everything is vector-drawn (`_draw()` and StyleBoxFlat), with no bitmaps, so it stays sharp at any DPI.
 * **Motion:** blocks squash and spring when placed or snapped, pulse as beads pass through, and shrink away when deleted. Wires burst with sparks on connect. Beads pop into goal slots, wrong slots shake the board, and a win brings confetti and stars that pop in one at a time.
-* **Sound:** every effect is synthesised at startup (`scripts/autoload/Sfx.gd`): clicks, snaps, plug and unplug sweeps, a glassy tick when beads leave, landing chimes that rise in pitch along the goal row, an error buzz, a soft discard puff, and a major-arpeggio win. No audio assets are needed. Drop in recorded files later by replacing entries in `_streams`.
+* **Sound:** every effect is synthesised at startup (`scripts/autoload/Sfx.gd`): clicks, snaps, plug and unplug sweeps, a glassy tick when beads leave, correct beads ring up the C-major scale (do re mi fa so la ti do), and past eight beads soft chords (I V I IV I IV V I) back each note, an error buzz, a soft discard puff, and a major-arpeggio win. No audio assets are needed. Drop in recorded files later by replacing entries in `_streams`.
 
 ## 9. Mobile readiness
 

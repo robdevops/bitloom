@@ -1,13 +1,13 @@
 extends Node
-## Level list, progress (stars) and the player's saved circuits.
+## Level list and progress (stars, unlocks, hint counts). Circuits are not
+## saved: every puzzle opens on an empty board.
 
 const SAVE_PATH := "user://progress.cfg"
-## 2: "Secret Message" was inserted as puzzle 2, so older saves move up one.
-const SAVE_VERSION := 2
+## 3: circuits are no longer saved, and older progress is cleared once.
+const SAVE_VERSION := 3
 
 var levels: Array = [] # Array[LevelData]
 var _stars := {} # level index -> best stars
-var _boards := {} # level index -> CircuitGraph dictionary
 var speed := 1.0
 var tutorial_done := false
 var _fails := {} # level index -> runs that did not solve it
@@ -75,23 +75,19 @@ func finish_tutorial() -> void:
 	_save()
 
 
-func save_board(i: int, g: CircuitGraph) -> void:
-	_boards[i] = g.to_dict()
+## Forgets every star, hint count and tutorial flag. Sound stays as it is.
+func reset_progress() -> void:
+	_stars.clear()
+	_fails.clear()
+	_briefs.clear()
+	tutorial_done = false
 	_save()
-
-
-func load_board(i: int) -> CircuitGraph:
-	if _boards.has(i):
-		return CircuitGraph.from_dict(_boards[i])
-	return CircuitGraph.new()
 
 
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	for i in _stars:
 		cfg.set_value("stars", str(i), _stars[i])
-	for i in _boards:
-		cfg.set_value("boards", str(i), JSON.stringify(_boards[i]))
 	cfg.set_value("settings", "sound", Sfx.enabled)
 	for i in _fails:
 		cfg.set_value("fails", str(i), _fails[i])
@@ -110,11 +106,6 @@ func _load() -> void:
 	if cfg.has_section("stars"):
 		for k in cfg.get_section_keys("stars"):
 			_stars[int(k)] = int(cfg.get_value("stars", k))
-	if cfg.has_section("boards"):
-		for k in cfg.get_section_keys("boards"):
-			var d = JSON.parse_string(str(cfg.get_value("boards", k)))
-			if d is Dictionary:
-				_boards[int(k)] = d
 	Sfx.enabled = cfg.get_value("settings", "sound", true)
 	for sec in ["fails", "briefs"]:
 		if cfg.has_section(sec):
@@ -130,16 +121,12 @@ func save_settings() -> void:
 	_save()
 
 
-## Brings an older save in line with the current puzzle order.
+## Saves from before version 3 held pre-built circuits and progress for an
+## older puzzle order, so they are cleared once (the sound setting is kept).
 func _migrate(cfg: ConfigFile) -> void:
-	if int(cfg.get_value("settings", "save_version", 1)) >= 2:
+	if int(cfg.get_value("settings", "save_version", 1)) >= SAVE_VERSION:
 		return
 	for sec in ["stars", "boards", "fails", "briefs"]:
-		if not cfg.has_section(sec):
-			continue
-		var old := {}
-		for k in cfg.get_section_keys(sec):
-			old[int(k)] = cfg.get_value(sec, k)
-		cfg.erase_section(sec)
-		for i in old:
-			cfg.set_value(sec, str(i + 1 if i >= 1 else i), old[i])
+		if cfg.has_section(sec):
+			cfg.erase_section(sec)
+	cfg.set_value("settings", "tutorial_done", false)

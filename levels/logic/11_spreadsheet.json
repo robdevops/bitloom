@@ -3,7 +3,7 @@
   "title": "Spreadsheet",
   "concept": "Filtering and sorting tables",
   "brief": "These beads are rows of a table, each with three columns. Remove the rows whose first column is grey (they're archived), then sort what's left by the number in the middle column, as you would in a spreadsheet.",
-  "hint": "{if} col 1 grey? Leave YES unconnected. NO goes into a {sort} set to 'by col 2'.",
+  "hint": "{if} set to (grey, …)? Leave YES unconnected. NO goes into a {sort} set to 'by col 2'.",
   "source": [
     [
       "g",

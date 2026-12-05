@@ -61,6 +61,65 @@ func _ready() -> void:
 	await _wait_finished(p)
 	await _wait(1.6)
 	await _shot("06_complete")
+	print("CHECK run button turns into Next: ", p._state == "won" and p._btn_run.text == "Next")
+	p._on_run()
+	await _wait(0.6)
+	print("CHECK Next opens the next puzzle: ", main.current.index == 8)
+	print("CHECK puzzles open empty: ", main.current.graph.user_blocks().is_empty() and main.current.graph.wires.is_empty())
+
+	# Slice: two steppers instead of preset cycling
+	p = await _open_solved(12)
+	var slice_id := ""
+	for id in p.graph.user_blocks():
+		if p.graph.blocks[id]["type"] == "slice":
+			slice_id = id
+	p._edit_block(slice_id)
+	await _wait(0.8)
+	var up = _find(p._dialog, "stop up")
+	up.pressed.emit()
+	await _wait(0.4)
+	await _shot("06b_slice_editor")
+	print("CHECK slice stop steps 1:4 -> 1:5: ", p.graph.blocks[slice_id]["param"] == "1:5")
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	p._dialog.gui_input.emit(tap)
+	await _wait(0.1)
+	print("CHECK tap outside closes dialog: ", p._dialog == null)
+	p._on_clear()
+	print("CHECK one tap of Clear empties the board: ", p.graph.user_blocks().is_empty())
+	p.toast("A tip")
+	await _wait(0.4)
+	p._input(tap)
+	await _wait(0.3)
+	print("CHECK tap dismisses a tip: ", p._toast.modulate.a < 0.05)
+
+	# Level 14 with If before Enumerate: explain why everything went to NO
+	main.show_puzzle(13)
+	await _wait(0.9)
+	p = main.current
+	p._close_dialog()
+	var wrong := CircuitGraph.from_dict({"blocks": [
+		{"id": "b1", "type": "if", "param": "cell1=blue", "x": -58, "y": 30},
+		{"id": "b2", "type": "enumerate", "param": "", "x": -58, "y": 160}],
+		"wires": [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0]]})
+	p.graph = wrong
+	p.stage.setup(Game.level(13), wrong)
+	p._refresh_tools()
+	await _wait(0.3)
+	p._on_run()
+	await _wait_finished(p)
+	await _wait(0.8)
+	await _shot("06c_if_before_enumerate")
+	print("CHECK explains column test on plain beads: ", p._failure_reason().contains("expects a tuple"))
+
+	var cfg := ConfigFile.new()
+	cfg.set_value("stars", "0", 3)
+	cfg.set_value("boards", "0", "{}")
+	cfg.set_value("settings", "save_version", 2)
+	cfg.set_value("settings", "sound", false)
+	Game._migrate(cfg)
+	print("CHECK old save wiped, sound kept: ", not cfg.has_section("stars") and not cfg.has_section("boards") and cfg.get_value("settings", "sound") == false)
 
 	p = await _open_solved(10)
 	p._on_run()
@@ -107,6 +166,12 @@ func _ready() -> void:
 	main.show_levels()
 	await _wait(0.8)
 	await _shot("14_levels_all")
+	var ls = main.current
+	ls._on_reset()
+	ls._on_reset()
+	print("CHECK Reset clears stars: ", Game.total_stars() == 0)
+	await _wait(0.5)
+	await _shot("15_levels_reset")
 	await _input_check()
 	get_tree().quit()
 
@@ -146,6 +211,16 @@ func _input_check() -> void:
 	await _wait(0.8)
 	print("CHECK long-press deletes: ", st.graph.user_blocks().is_empty() and st.graph.wires.is_empty())
 	print("CHECK tool count restored: ", p._tools[0].remaining == 1)
+
+
+func _find(n: Node, acc: String) -> Node:
+	if n is Control and (n as Control).accessibility_name == acc:
+		return n
+	for c in n.get_children():
+		var f := _find(c, acc)
+		if f != null:
+			return f
+	return null
 
 
 func _open_solved(i: int):

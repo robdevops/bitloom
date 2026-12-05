@@ -79,6 +79,15 @@ func _gui_input(e: InputEvent) -> void:
 				pressed.emit()
 
 
+## A quick springy pop to draw the eye (for example when the hint unlocks).
+func bump(amount := 1.15) -> void:
+	if _tween:
+		_tween.kill()
+	offset_transform_scale = Vector2(amount, amount)
+	_tween = create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(self, "offset_transform_scale", Vector2.ONE, 0.6)
+
+
 func _squash(target: float) -> void:
 	if _tween:
 		_tween.kill()

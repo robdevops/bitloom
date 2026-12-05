@@ -2,8 +2,8 @@
   "id": 14,
   "title": "Where Are They?",
   "concept": "enumerate() and tuples",
-  "brief": "Find the position of every blue bead. {enumerate} pairs each bead with its position, starting from 0, so each one becomes a tuple: (position, bead). Then keep only the tuples that hold a blue bead.",
-  "hint": "{enumerate} into an {if} set to col 2 blue?. YES goes to GOAL; leave NO unconnected.",
+  "brief": "Find the position of every blue bead. {enumerate} pairs each bead with its position, starting from 0, so each one becomes a tuple: (position, bead). Then keep only the tuples that hold a blue bead: an {if} shaped like (_, blue)? expects a tuple, so it has to come after {enumerate}.",
+  "hint": "{enumerate} first, then an {if} set to (_, blue)? — it asks about the second item of each tuple. YES goes to GOAL; leave NO unconnected.",
   "source": [
     "r",
     "b",
@@ -31,7 +31,8 @@
     "if": [
       "cell1=red",
       "cell1=blue",
-      "cell1=yellow"
+      "cell1=yellow",
+      "color=blue"
     ]
   },
   "stars": [

@@ -44,7 +44,7 @@ const DEFS := {
 	},
 	"slice": {
 		"name": "Slice", "inputs": ["in"], "outputs": ["out"], "cat": "list", "sub": "",
-		"desc": "Keeps only some positions, like beads[1:4] in Python. Positions count from 0, and the position after the colon is not included. Tap it to change the range.",
+		"desc": "Keeps only some positions, like beads[1:4] in Python. Positions count from 0, and the position after the colon is not included. Tap it to set where it starts and stops.",
 	},
 	"enumerate": {
 		"name": "Enumerate", "inputs": ["in"], "outputs": ["out"], "cat": "list", "sub": "(index, bead)",
@@ -82,7 +82,7 @@ const TOOL_ORDER: Array[String] = [
 	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "discard",
 ]
 ## Blocks set up with an editor dialog instead of tapping through options.
-const EDITED: Array[String] = ["discard"]
+const EDITED: Array[String] = ["discard", "slice"]
 ## Blocks whose output beads are new data, built inside the block.
 const BUILDERS: Array[String] = ["measure", "enumerate", "map", "lookup", "make", "get"]
 
@@ -130,7 +130,7 @@ static func param_options(t: String, source: Array) -> Array:
 		"discard":
 			return ["drop:"]
 		"slice":
-			return ["0:3", "1:4", "2:", "::2", "1::2"]
+			return ["0:3"]
 		"map":
 			return ["+1", "x2", "-1", "x10"]
 		"sort":
@@ -187,7 +187,10 @@ static func param_label(param: String) -> Array:
 	if param.begins_with("cell") and param.contains("="):
 		var k := int(param.substr(4, 1))
 		var c := param.substr(6)
-		return ["col %d %s?" % [k + 1, c], c]
+		# shaped like the tuple it expects: (_, blue)? asks about the second item
+		if k == 0:
+			return ["(%s, \u2026)?" % c, c]
+		return ["(" + "_, ".repeat(k) + c + ")?", c]
 	if param.begins_with("first="):
 		return ["first %d" % param_int(param), ""]
 	if param.begins_with("n="):

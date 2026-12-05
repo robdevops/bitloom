@@ -18,8 +18,8 @@ var _btn_run: PillButton
 var _btn_clear: PillButton
 var _btn_hint: PillButton
 var _btn_info: PillButton
-var _state := "idle" # idle | running | done
-var _clear_armed := 0.0
+var _state := "idle" # idle | running | done (failed) | won
+var _win_banner: Control = null
 var _toast: PanelContainer
 var _toast_label: RichTextLabel
 var _toast_tween: Tween
@@ -33,7 +33,7 @@ func setup(m, i: int) -> void:
 	main = m
 	index = i
 	level = Game.level(i)
-	graph = Game.load_board(i)
+	graph = CircuitGraph.new() # every puzzle opens on an empty board
 
 
 func _ready() -> void:
@@ -44,7 +44,7 @@ func _ready() -> void:
 	stage.edited.connect(_on_edited)
 	stage.message.connect(func(t): toast(t))
 	stage.run_reset.connect(func(): _set_state("idle"))
-	stage.edit_requested.connect(_edit_discard)
+	stage.edit_requested.connect(_edit_block)
 
 	for t in level.tool_types():
 		var tb := ToolButton.new()
@@ -137,10 +137,6 @@ func _layout_tools(h: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if _clear_armed > 0.0:
-		_clear_armed -= delta
-		if _clear_armed <= 0.0:
-			_btn_clear.set_label("Clear")
 	if _state == "running" and stage.runner != null and stage.runner.finished:
 		_on_finished()
 	queue_redraw()
@@ -196,7 +192,6 @@ func _notification(what: int) -> void:
 
 func _on_edited() -> void:
 	_refresh_tools()
-	Game.save_board(index, graph)
 
 
 func _refresh_tools() -> void:
@@ -213,6 +208,12 @@ func _on_tool_empty(t: String) -> void:
 
 func _on_run() -> void:
 	match _state:
+		"won":
+			# Run turns into Next after a win, so the next puzzle is one tap away
+			if index + 1 < Game.levels.size():
+				main.show_puzzle(index + 1)
+			else:
+				_go_back()
 		"running", "done":
 			stage.stop_run()
 			Sfx.play("unplug")
@@ -229,7 +230,16 @@ func _on_run() -> void:
 
 func _set_state(s: String) -> void:
 	_state = s
+	if s != "won" and _win_banner != null:
+		var b := _win_banner
+		_win_banner = null
+		create_tween().tween_property(b, "modulate:a", 0.0, 0.2).finished.connect(b.queue_free)
 	match s:
+		"won":
+			var last := index + 1 >= Game.levels.size()
+			_btn_run.set_label("Levels" if last else "Next", "levels" if last else "next")
+			_btn_run.color = Art.ACCENT
+			_btn_run.bump(1.12)
 		"idle":
 			_btn_run.set_label("Run", "play")
 			_btn_run.color = Art.ACCENT
@@ -239,7 +249,7 @@ func _set_state(s: String) -> void:
 		"done":
 			_btn_run.set_label("Reset", "reset")
 			_btn_run.color = Art.PANEL_LINE.lightened(0.2)
-	_btn_run.text_color = Art.INK if s != "done" else Art.TEXT
+	_btn_run.text_color = Art.TEXT if s == "done" else Art.INK
 
 
 func _on_finished() -> void:
@@ -250,7 +260,8 @@ func _on_finished() -> void:
 		Game.set_stars(index, stars)
 		Sfx.play("win")
 		stage.confetti()
-		get_tree().create_timer(0.7).timeout.connect(func(): _show_complete(stars, n))
+		_set_state("won")
+		_show_win_banner(stars, n)
 	else:
 		var was_locked := not Game.hint_unlocked(index)
 		Game.add_fail(index)
@@ -266,6 +277,9 @@ func _failure_reason() -> String:
 	var out: Array = _result["output"]
 	var goal := level.goal
 	if out.is_empty():
+		var why := _mismatched_if()
+		if why != "":
+			return why
 		return "No beads reached the GOAL. Is something wired into its socket?"
 	for k in mini(out.size(), goal.size()):
 		if (out[k] as Bead).key() != (goal[k] as Bead).key():
@@ -273,6 +287,39 @@ func _failure_reason() -> String:
 	if out.size() < goal.size():
 		return "Only %d of %d goal slots were filled." % [out.size(), goal.size()]
 	return "%d extra bead%s reached the goal." % [out.size() - goal.size(), "" if out.size() - goal.size() == 1 else "s"]
+
+
+## Explains an If that sent everything to NO because it asked the wrong kind
+## of question: a tuple test ("(_, blue)?") on plain beads that were never
+## made into tuples, or a plain colour test on tuples. "" if neither.
+func _mismatched_if() -> String:
+	var plain_source := level.source_preview().is_empty() or not (level.source_preview()[0] as Bead).is_row()
+	for id in graph.user_blocks():
+		var blk: Dictionary = graph.blocks[id]
+		if blk["type"] != "if":
+			continue
+		var param := str(blk["param"])
+		var tupled := not plain_source or _upstream_has(id, ["enumerate", "make", "zip"])
+		var label: String = BlockDefs.param_label(param)[0]
+		if param.begins_with("cell") and not tupled:
+			return "Every bead went to NO: {if} set to %s expects a tuple, but these are single beads. {enumerate} turns them into tuples, so the If needs to come after it." % label
+		if param.begins_with("color=") and tupled and plain_source:
+			return "Every bead went to NO: {if} asks %s, but it is getting tuples like (1, blue), not single beads. Tap it to ask about a tuple instead, like (_, blue)?" % label
+	return ""
+
+
+func _upstream_has(id: String, types: Array) -> bool:
+	var seen := {}
+	var todo: Array = [id]
+	while not todo.is_empty():
+		var cur: String = todo.pop_back()
+		for w in graph.wires:
+			if w["to"] == cur and not seen.has(w["from"]):
+				seen[w["from"]] = true
+				todo.append(w["from"])
+				if graph.blocks.has(w["from"]) and graph.blocks[w["from"]]["type"] in types:
+					return true
+	return false
 
 
 func _on_hint() -> void:
@@ -293,19 +340,13 @@ func _update_hint() -> void:
 func _on_clear() -> void:
 	if graph.user_blocks().is_empty() and graph.wires.is_empty():
 		return
-	if _clear_armed > 0.0:
-		_clear_armed = 0.0
-		_btn_clear.set_label("Clear")
-		stage.stop_run()
-		_set_state("idle")
-		stage.clear_all()
-	else:
-		_clear_armed = 2.5
-		_btn_clear.set_label("Sure?")
+	stage.stop_run()
+	_set_state("idle")
+	stage.clear_all()
+	Sfx.play("unplug")
 
 
 func _go_back() -> void:
-	Game.save_board(index, graph)
 	main.show_levels()
 
 
@@ -325,7 +366,95 @@ func toast(t: String, secs := 4.0) -> void:
 	_toast_tween.chain().tween_property(_toast, "modulate:a", 0.0, 0.4)
 
 
-# ---------------------------------------------------------------- discard editor
+## Any tap dismisses a showing tip or error; the tap still goes on to do its job.
+func _input(ev: InputEvent) -> void:
+	if (ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.pressed and _toast.modulate.a > 0.05:
+		dismiss_toast()
+
+
+func dismiss_toast() -> void:
+	if _toast_tween:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.15)
+
+
+# ---------------------------------------------------------------- block editors
+
+func _edit_block(id: String) -> void:
+	match graph.blocks[id]["type"]:
+		"slice":
+			_edit_slice(id)
+		_:
+			_edit_discard(id)
+
+
+## Two plain number steppers for a Slice: where it starts and where it stops.
+func _edit_slice(id: String) -> void:
+	var n := level.source_preview().size()
+	var vb := _open_dialog(560)
+	vb.add_child(_label("SLICE", 16, Art.CATS["list"].lightened(0.25), true))
+	vb.add_child(_label("Keep the beads from Start up to, but not including, Stop. Positions count from 0.", 19, Art.TEXT, false, 500))
+	var parts: PackedStringArray = str(graph.blocks[id]["param"]).split(":")
+	var st := {
+		"start": clampi(int(parts[0]) if parts.size() > 0 and parts[0] != "" else 0, 0, n),
+		"stop": clampi(int(parts[1]) if parts.size() > 1 and parts[1] != "" else n, 0, n),
+	}
+	var shown := {}
+	var code := _label("", 20, Art.TEXT, true)
+	var keeps := _label("", 17, Art.MUTED, false, 500)
+	var refresh := func():
+		shown["start"].text = str(st["start"])
+		shown["stop"].text = str(st["stop"])
+		code.text = "beads[%d:%d]" % [st["start"], st["stop"]]
+		var kept := BlockDefs.slice_indices("%d:%d" % [st["start"], st["stop"]], n)
+		if kept.is_empty():
+			keeps.text = "Keeps nothing."
+		else:
+			keeps.text = "Keeps position%s %s." % ["" if kept.size() == 1 else "s", ", ".join(kept.map(func(k): return str(k)))]
+	for which in ["start", "stop"]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		var name_l := _label(which.capitalize(), 22, Art.TEXT, true)
+		name_l.custom_minimum_size.x = 110
+		row.add_child(name_l)
+		var minus := PillButton.make("\u2212", "", Vector2(64, 56))
+		minus.font_size = 28
+		minus.accessibility_name = "%s down" % which
+		var val := _label("", 30, Art.TEXT, true)
+		val.custom_minimum_size.x = 64
+		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var plus := PillButton.make("+", "", Vector2(64, 56))
+		plus.font_size = 28
+		plus.accessibility_name = "%s up" % which
+		shown[which] = val
+		var step := func(d: int):
+			if which == "start":
+				st["start"] = clampi(st["start"] + d, 0, n)
+				st["stop"] = maxi(st["stop"], st["start"])
+			else:
+				st["stop"] = clampi(st["stop"] + d, 0, n)
+				st["start"] = mini(st["start"], st["stop"])
+			Sfx.play("click", 1.0 + 0.04 * st[which])
+			stage.set_block_param(id, "%d:%d" % [st["start"], st["stop"]])
+			refresh.call()
+		minus.pressed.connect(func(): step.call(-1))
+		plus.pressed.connect(func(): step.call(1))
+		row.add_child(minus)
+		row.add_child(val)
+		row.add_child(plus)
+		vb.add_child(row)
+	vb.add_child(code)
+	vb.add_child(keeps)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_END
+	var done := PillButton.make("Done", "next", Vector2(180, 60), Art.ACCENT)
+	done.text_color = Art.INK
+	done.pressed.connect(_close_dialog)
+	hb.add_child(done)
+	vb.add_child(hb)
+	refresh.call()
+
 
 ## Pick letters for a Discard block. NOT flips it from "throw these away"
 ## to "keep only these".
@@ -441,8 +570,13 @@ func _open_dialog(width: float) -> VBoxContainer:
 	dim.color = Color(0.02, 0.03, 0.06, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	# a tap anywhere outside the card closes the dialog
+	dim.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.pressed:
+			_close_dialog())
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.add_child(center)
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _pad(Art.stylebox(Art.PANEL, 26, Art.PANEL_LINE, 2, 24), 36, 30))
@@ -520,41 +654,47 @@ func _show_brief() -> void:
 	vb.add_child(hb)
 
 
-func _show_complete(stars: int, used: int) -> void:
-	var vb := _open_dialog(620)
-	var title := _label("Circuit complete!", 40, Art.TEXT, true)
+## Non-blocking result card over the board. The Run button has become Next,
+## so the player can carry on without moving the pointer; any edit to the
+## board dismisses the card and the button goes back to Run.
+func _show_win_banner(stars: int, used: int) -> void:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _pad(Art.stylebox(Art.PANEL, 22, Art.GOLD, 2, 18), 30, 18))
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.offset_transform_enabled = true
+	card.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	card.accessibility_live = AccessibilityServer.LIVE_POLITE
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(vb)
+	var title := _label("Circuit complete!", 30, Art.TEXT, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(title)
 	var sr := _StarRow.new()
 	sr.count = stars
+	sr.custom_minimum_size = Vector2(0, 80)
+	sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(sr)
 	var msg := "You used %d block%s." % [used, "" if used == 1 else "s"]
 	if stars < 3:
 		msg += " Can you do it with %d or fewer for three stars?" % level.stars[0]
 	else:
 		msg += " Perfectly efficient!"
-	var ml := _label(msg, 20, Art.MUTED, false, 548)
+	if index + 1 >= Game.levels.size():
+		msg += " That's every puzzle! Logic Gates and Electronics are coming next."
+	var ml := _label(msg, 17, Art.MUTED, false, 460)
 	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(ml)
-	var hb := HBoxContainer.new()
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 14)
-	var lv := PillButton.make("Levels", "levels", Vector2(150, 68))
-	lv.pressed.connect(_go_back)
-	var again := PillButton.make("Tweak", "reset", Vector2(150, 68))
-	again.pressed.connect(func(): _close_dialog(); stage.stop_run(); _set_state("idle"))
-	hb.add_child(lv)
-	hb.add_child(again)
-	if index + 1 < Game.levels.size():
-		var nx := PillButton.make("Next", "next", Vector2(170, 68), Art.ACCENT)
-		nx.text_color = Art.INK
-		nx.pressed.connect(func(): main.show_puzzle(index + 1))
-		hb.add_child(nx)
-	else:
-		var fin := _label("That's the whole logic pack! Gates and Electronics are coming next.", 18, Art.GOLD, true, 548)
-		fin.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vb.add_child(fin)
-	vb.add_child(hb)
+	add_child(card)
+	card.reset_size()
+	card.position = Vector2(tool_w + (size.x - tool_w) * 0.5 - card.size.x * 0.5, TOP + Stage.STRIP_H + 30)
+	card.modulate.a = 0.0
+	card.offset_transform_scale = Vector2(0.85, 0.85)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(card, "modulate:a", 1.0, 0.2)
+	tw.tween_property(card, "offset_transform_scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_win_banner = card
 
 
 class _IconTile extends Control:
