@@ -30,7 +30,7 @@ The game controls:
 - **?** opens the puzzle's instructions. The first puzzle you open shows a one-screen tour of the controls, which you can see again from the instructions card.
 - **Hint** unlocks after 3 runs that don't solve the puzzle. The dots under it count those runs.
 
-Stars and unlocks are saved to `user://progress.cfg`; circuits are not, so every puzzle opens on an empty board. **Reset** on the puzzle list (tap twice) clears all stars. **Clear** empties the board in one tap. After a win the **Run** button becomes **Next**. Tap outside a dialog, or anywhere while a tip is showing, to dismiss it.
+Stars and unlocks are saved to `user://progress.cfg`; circuits are not, so every puzzle opens on an empty board (circuits from older saves are dropped; stars are kept). **Reset** on the puzzle list (tap twice) clears all stars. **Clear** empties the board in one tap. After a win the **Run** button becomes **Next**. Tap outside a dialog, or anywhere while a tip is showing, to dismiss it.
 
 ## What's in this build
 
@@ -55,6 +55,12 @@ Screenshots and a smoke test, which drives the real UI through several levels:
 
 ```bash
 godot --path . --resolution 1280x720 res://tools/Capture.tscn -- out=/tmp/shots
+```
+
+Sandbox stress test. It builds thousands of random circuits on every level, using every block and odd settings. It evaluates them all, then plays a few hundred through the real screens: running, stopping, failing until the hint unlocks, and opening the editors. It fails if Godot reports any script error. Run it before every change, because nothing a player builds may crash the game.
+
+```bash
+GODOT=/path/to/godot tools/stress.sh 10
 ```
 
 ## Layout

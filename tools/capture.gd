@@ -119,7 +119,7 @@ func _ready() -> void:
 	cfg.set_value("settings", "save_version", 2)
 	cfg.set_value("settings", "sound", false)
 	Game._migrate(cfg)
-	print("CHECK old save wiped, sound kept: ", not cfg.has_section("stars") and not cfg.has_section("boards") and cfg.get_value("settings", "sound") == false)
+	print("CHECK old save keeps stars, drops circuits: ", cfg.get_value("stars", "0") == 3 and not cfg.has_section("boards") and cfg.get_value("settings", "sound") == false)
 
 	p = await _open_solved(10)
 	p._on_run()

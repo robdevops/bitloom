@@ -3,7 +3,7 @@ extends Node
 ## saved: every puzzle opens on an empty board.
 
 const SAVE_PATH := "user://progress.cfg"
-## 3: circuits are no longer saved, and older progress is cleared once.
+## 2: "Secret Message" inserted as puzzle 2. 3: circuits are no longer saved.
 const SAVE_VERSION := 3
 
 var levels: Array = [] # Array[LevelData]
@@ -121,12 +121,20 @@ func save_settings() -> void:
 	_save()
 
 
-## Saves from before version 3 held pre-built circuits and progress for an
-## older puzzle order, so they are cleared once (the sound setting is kept).
+## Brings an older save up to date. Stars, unlocks and hint progress are
+## always kept; only the saved circuits go, so every puzzle opens empty.
 func _migrate(cfg: ConfigFile) -> void:
-	if int(cfg.get_value("settings", "save_version", 1)) >= SAVE_VERSION:
-		return
-	for sec in ["stars", "boards", "fails", "briefs"]:
-		if cfg.has_section(sec):
+	var v := int(cfg.get_value("settings", "save_version", 1))
+	if v < 2:
+		# "Secret Message" was inserted as puzzle 2, so older entries move up one
+		for sec in ["stars", "fails", "briefs"]:
+			if not cfg.has_section(sec):
+				continue
+			var old := {}
+			for k in cfg.get_section_keys(sec):
+				old[int(k)] = cfg.get_value(sec, k)
 			cfg.erase_section(sec)
-	cfg.set_value("settings", "tutorial_done", false)
+			for i in old:
+				cfg.set_value(sec, str(i + 1 if i >= 1 else i), old[i])
+	if v < 3 and cfg.has_section("boards"):
+		cfg.erase_section("boards")
