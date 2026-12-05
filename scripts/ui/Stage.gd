@@ -35,6 +35,11 @@ var trash_hover := false
 
 var _overlay: Control
 var _drag_wire = null
+## Tap-to-wire: a socket that was tapped (not dragged) holds one end of a
+## wire until the next tap lands on a socket it can join, or anywhere else.
+var _tap_wire = null
+var _tap_told := false
+var _press_done := false # this press already did its job; ignore its release
 var _drag_block = null
 var _new_drag = null
 var _hover_port = null
@@ -57,6 +62,7 @@ func _ready() -> void:
 func setup(lvl: LevelData, g: CircuitGraph) -> void:
 	level = lvl
 	graph = g
+	_tap_wire = null
 	graph.set_io(level)
 	if not edited.is_connected(_refresh_power):
 		edited.connect(_refresh_power)
@@ -429,6 +435,16 @@ func _remove_wire(wi: int, at: Vector2) -> void:
 
 func _press(p: Vector2) -> void:
 	_reset_if_running()
+	if _tap_wire != null:
+		var end: Dictionary = _tap_wire
+		_tap_wire = null
+		_hover_port = null
+		var target := _port_at(p, "in" if end.has("from") else "out")
+		if not target.is_empty() and not (target["id"] == end.get("from", end.get("to")) and target["idx"] == end.get("fp", end.get("tp"))):
+			_join(end, target)
+			_press_done = true
+			return
+		Sfx.play("tap", 0.7, -6.0)
 	var port := _port_at(p)
 	if not port.is_empty():
 		if port["io"] == "out":
@@ -439,7 +455,7 @@ func _press(p: Vector2) -> void:
 				edited.emit()
 			else:
 				Sfx.play("pickup")
-			_drag_wire = {"from": port["id"], "fp": port["idx"], "pos": p}
+			_drag_wire = {"from": port["id"], "fp": port["idx"], "pos": p, "start": p}
 		else:
 			var wi := graph.wire_to(port["id"], port["idx"])
 			if wi >= 0:
@@ -447,10 +463,10 @@ func _press(p: Vector2) -> void:
 				graph.wires.remove_at(wi)
 				Sfx.play("unplug")
 				edited.emit()
-				_drag_wire = {"from": w["from"], "fp": w["fp"], "pos": p}
+				_drag_wire = {"from": w["from"], "fp": w["fp"], "pos": p, "start": p}
 			else:
 				Sfx.play("pickup")
-				_drag_wire = {"to": port["id"], "tp": port["idx"], "pos": p}
+				_drag_wire = {"to": port["id"], "tp": port["idx"], "pos": p, "start": p}
 		return
 	var id := _node_at(p)
 	if id != "":
@@ -482,42 +498,29 @@ func _motion(p: Vector2) -> void:
 			trash_hover = p.x < 0.0
 			n.doomed = trash_hover
 			n.queue_redraw()
+	elif _tap_wire != null:
+		_hover_port = _port_at(p, "in" if _tap_wire.has("from") else "out")
 	else:
 		_hover_port = _port_at(p)
 
 
 func _release(p: Vector2) -> void:
+	if _press_done:
+		_press_done = false
+		return
 	if _drag_wire != null:
 		var want := "in" if _drag_wire.has("from") else "out"
 		var port := _port_at(p, want)
 		if not port.is_empty():
-			var from: String
-			var fp: int
-			var to: String
-			var tp: int
-			if want == "in":
-				from = _drag_wire["from"]
-				fp = _drag_wire["fp"]
-				to = port["id"]
-				tp = port["idx"]
-			else:
-				from = port["id"]
-				fp = port["idx"]
-				to = _drag_wire["to"]
-				tp = _drag_wire["tp"]
-			if graph.can_connect(from, fp, to, tp) != "":
-				Sfx.play("error")
-				if level.is_power():
-					message.emit("Wire downwards, from + towards \u2212: a wire can't loop back up into an earlier part.")
-				else:
-					message.emit("Circuits flow one way: a wire can't loop back into an earlier block.")
-			else:
-				graph.connect_ports(from, fp, to, tp)
-				Sfx.play("plug")
-				var at := port_pos(port["id"], port["io"] == "in", port["idx"])
-				ring(at, Art.ACCENT)
-				burst(at, Art.WIRE_HOT, 6)
-				edited.emit()
+			_join(_drag_wire, port)
+		elif p.distance_to(_drag_wire["start"]) < 14.0:
+			# a tap, not a drag: hold this end until the next tap
+			_tap_wire = _drag_wire.duplicate()
+			_tap_wire.erase("pos")
+			_tap_wire.erase("start")
+			if not _tap_told:
+				_tap_told = true
+				message.emit("Now tap the socket this wire should go to.")
 		_drag_wire = null
 		_hover_port = null
 	elif _drag_block != null:
@@ -545,6 +548,37 @@ func _release(p: Vector2) -> void:
 			n.queue_redraw()
 		trash_hover = false
 		_drag_block = null
+
+
+## Lays a wire from a held end (a dragged or tapped socket) to a socket.
+func _join(end: Dictionary, port: Dictionary) -> void:
+	var from: String
+	var fp: int
+	var to: String
+	var tp: int
+	if end.has("from"):
+		from = end["from"]
+		fp = end["fp"]
+		to = port["id"]
+		tp = port["idx"]
+	else:
+		from = port["id"]
+		fp = port["idx"]
+		to = end["to"]
+		tp = end["tp"]
+	if graph.can_connect(from, fp, to, tp) != "":
+		Sfx.play("error")
+		if level.is_power():
+			message.emit("Wire downwards, from + towards \u2212: a wire can't loop back up into an earlier part.")
+		else:
+			message.emit("Circuits flow one way: a wire can't loop back into an earlier block.")
+		return
+	graph.connect_ports(from, fp, to, tp)
+	Sfx.play("plug")
+	var at := port_pos(port["id"], port["io"] == "in", port["idx"])
+	ring(at, Art.ACCENT)
+	burst(at, Art.WIRE_HOT, 6)
+	edited.emit()
 
 
 func _cycle_param(id: String) -> void:
@@ -971,6 +1005,20 @@ func _draw_overlay() -> void:
 		ci.draw_polyline(pts, Color(0, 0, 0, 0.4), 11.0, true)
 		ci.draw_polyline(pts, Color(Art.ACCENT, 0.9), 6.0, true)
 		ci.draw_circle(_drag_wire["pos"], 9, Art.ACCENT, true, -1.0, true)
+
+	# a tapped socket holding one end of a wire
+	if _tap_wire != null:
+		var held: Vector2
+		if _tap_wire.has("from"):
+			held = port_pos(_tap_wire["from"], false, _tap_wire["fp"])
+		else:
+			held = port_pos(_tap_wire["to"], true, _tap_wire["tp"])
+		var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.01)
+		ci.draw_arc(held, PORT_R + 6 + 4 * k, 0, TAU, 32, Color(Art.ACCENT, 0.5 + 0.5 * k), 3.0, true)
+		if not hp.is_empty():
+			var other := port_pos(hp["id"], hp["io"] == "in", hp["idx"])
+			var pts := Art.wire_points(held, other) if _tap_wire.has("from") else Art.wire_points(other, held)
+			ci.draw_polyline(pts, Color(Art.ACCENT, 0.5), 5.0, true)
 
 	# block being dragged out of the toolbar
 	if _new_drag != null:

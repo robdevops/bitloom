@@ -406,6 +406,23 @@ func _ready() -> void:
 	for id in bg.user_blocks():
 		names.append(bg.blocks[id]["param"])
 	print("CHECK bulbs dropped in are named L1, L2: ", names == ["L1", "L2"])
+	# tap a socket, then tap another: a wire, no dragging
+	var b1: String = bg.user_blocks()[0]
+	var sp: Vector2 = pp.stage.src_port(0)
+	pp.stage._press(sp)
+	pp.stage._release(sp)
+	var held: bool = pp.stage._tap_wire != null
+	var ip: Vector2 = pp.stage.port_pos(b1, true, 0)
+	pp.stage._press(ip)
+	pp.stage._release(ip)
+	print("CHECK tap, tap lays a wire: ", held and pp.stage._tap_wire == null and bg.wire_to(b1, 0) >= 0)
+	# a tap on empty board lets go of a held end
+	var bop: Vector2 = pp.stage.port_pos(b1, false, 0)
+	pp.stage._press(bop)
+	pp.stage._release(bop)
+	pp.stage._press(Vector2(pp.stage.size.x - 30, pp.stage.size.y * 0.5))
+	pp.stage._release(Vector2(pp.stage.size.x - 30, pp.stage.size.y * 0.5))
+	print("CHECK tap elsewhere drops a held wire: ", pp.stage._tap_wire == null and bg.wire_from(b1, 0) < 0)
 	# a short circuit is caught, explained, and never crashes
 	main.show_puzzle(p0 + 1)
 	await _wait(0.6)

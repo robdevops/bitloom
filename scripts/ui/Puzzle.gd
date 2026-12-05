@@ -806,7 +806,7 @@ func show_tutorial() -> void:
 		{"holes": [[tool_r, 20]], "text": "Drag blocks from here onto the board",
 			"box": Vector2(tool_w + 180, TOP + 150), "to": [Vector2(tool_r.end.x + 4, TOP + 80)]},
 		{"holes": [[Rect2(src - Vector2(18, 18), Vector2(36, 36)), 18], [Rect2(goal - Vector2(18, 18), Vector2(36, 36)), 18]],
-			"text": "Drag from one connector circle to another to lay a wire", "rings": [src, goal],
+			"text": "Tap one connector circle, then another, to lay a wire (or drag between them)", "rings": [src, goal],
 			"box": Vector2(cx + 200, mid_y + 40), "to": [src + Vector2(14, 14), goal + Vector2(14, -14)]},
 		{"holes": [[goal_strip, 14]], "text": "Make the bulbs light up like this" if level.is_power() else "Make the beads arrive in this order",
 			"box": Vector2(cx - 300, goal_strip.position.y - 70), "to": [Vector2(cx - 300, goal_strip.position.y - 4)]},
