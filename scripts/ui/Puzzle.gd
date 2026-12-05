@@ -400,6 +400,11 @@ func _input(ev: InputEvent) -> void:
 		return
 	if _toast.modulate.a > 0.05:
 		dismiss_toast()
+	# after a failed run, the next tap anywhere clears the result, so the
+	# board is ready to edit and Run reads Run again (tapping Run re-runs)
+	if _state == "done":
+		stage.stop_run()
+		_set_state("idle")
 	# a tap outside the score card puts it away; Next stays on the Run button
 	if _win_banner != null and not _win_banner.get_global_rect().has_point(ev.position):
 		_dismiss_win_banner()

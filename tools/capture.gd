@@ -154,6 +154,12 @@ func _ready() -> void:
 	await _wait_finished(p)
 	await _wait(0.6)
 	await _shot("08_feedback")
+	var poke := InputEventMouseButton.new()
+	poke.button_index = MOUSE_BUTTON_LEFT
+	poke.pressed = true
+	poke.position = Vector2(p.size.x * 0.5, p.size.y * 0.5)
+	p._input(poke)
+	print("CHECK tap after a failed run resets: ", p._state == "idle" and p._btn_run.text == "Run" and p.stage.runner == null)
 
 	p = await _open_solved(2)
 	await _wait(0.4)
