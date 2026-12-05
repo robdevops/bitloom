@@ -57,6 +57,8 @@ func setup(lvl: LevelData, g: CircuitGraph) -> void:
 	graph.set_io(level)
 	if not edited.is_connected(_refresh_power):
 		edited.connect(_refresh_power)
+	if not edited.is_connected(_clear_result):
+		edited.connect(_clear_result)
 	for n in nodes.values():
 		n.queue_free()
 	nodes.clear()
@@ -307,7 +309,15 @@ func _gui_input(e: InputEvent) -> void:
 		_motion(e.position)
 
 
+## A press during a run stops it. A finished run's results stay on the board
+## until the circuit itself changes (see _clear_result).
 func _reset_if_running() -> void:
+	if runner != null and not runner.finished:
+		stop_run()
+		run_reset.emit()
+
+
+func _clear_result() -> void:
 	if runner != null:
 		stop_run()
 		run_reset.emit()

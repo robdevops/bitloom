@@ -233,11 +233,13 @@ func _on_run() -> void:
 		"won":
 			# Run turns into Next after a win, so the next puzzle is one tap away
 			_go_next()
-		"running", "done":
+		"running":
 			stage.stop_run()
 			Sfx.play("unplug")
 			_set_state("idle")
 		_:
+			if _state == "done":
+				stage.stop_run()
 			var res := stage.start_run(Game.speed)
 			if res.has("error"):
 				Sfx.play("error")
@@ -287,9 +289,10 @@ func _set_state(s: String) -> void:
 			_btn_run.set_label("Stop", "stop")
 			_btn_run.color = Art.GOLD
 		"done":
-			_btn_run.set_label("Reset", "reset")
-			_btn_run.color = Art.PANEL_LINE.lightened(0.2)
-	_btn_run.text_color = Art.TEXT if s == "done" else Art.INK
+			# the results stay on the board; Run runs again from the start
+			_btn_run.set_label("Run", "play")
+			_btn_run.color = Art.ACCENT
+	_btn_run.text_color = Art.INK
 
 
 func _on_finished() -> void:
@@ -457,11 +460,6 @@ func _input(ev: InputEvent) -> void:
 		return
 	if _toast.modulate.a > 0.05:
 		dismiss_toast()
-	# after a failed run, the next tap anywhere clears the result, so the
-	# board is ready to edit and Run reads Run again (tapping Run re-runs)
-	if _state == "done":
-		stage.stop_run()
-		_set_state("idle")
 	# a tap outside the score card puts it away; Next stays on the Run button
 	if _win_banner != null and not _win_banner.get_global_rect().has_point(ev.position):
 		_dismiss_win_banner()

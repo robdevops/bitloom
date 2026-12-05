@@ -188,7 +188,21 @@ func _ready() -> void:
 	poke.pressed = true
 	poke.position = Vector2(p.size.x * 0.5, p.size.y * 0.5)
 	p._input(poke)
-	print("CHECK tap after a failed run resets: ", p._state == "idle" and p._btn_run.text == "Run" and p.stage.runner == null)
+	# tap an empty bit of board (no block, socket or wire there)
+	var empty := Vector2(40, p.stage.size.y * 0.5)
+	for gy in range(10):
+		for gx in range(10):
+			var q := Vector2(p.stage.size.x * (0.05 + gx * 0.09), p.stage.size.y * (0.25 + gy * 0.05))
+			if p.stage._node_at(q) == "" and p.stage._port_at(q).is_empty() and p.stage._wire_at(q) < 0:
+				empty = q
+	p.stage._press(empty)
+	p.stage._release(empty)
+	print("CHECK tap after a failed run keeps the results: ", p._state == "done" and p._btn_run.text == "Run" and p.stage.runner != null and not p.stage.runner.landed.is_empty())
+	p._on_run()
+	print("CHECK Run after a failed run runs again: ", p._state == "running" and p.stage.runner != null and p.stage.runner.t == 0.0)
+	await _wait_finished(p)
+	p.stage.edited.emit() # a change to the circuit clears them
+	print("CHECK a change clears the results: ", p._state == "idle" and p.stage.runner == null)
 
 	p = await _open_solved(2)
 	await _wait(0.4)
