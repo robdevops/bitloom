@@ -1,0 +1,202 @@
+{
+  "id": 12,
+  "pack": "power",
+  "title": "Either Lamp",
+  "concept": "LEDs and diode logic",
+  "brief": "An {led} (light-emitting diode) is a lamp and a diode in one: it lights when current flows down through it, and blocks current the other way. LEDs are the little lights on every gadget. Here A lights L1, B lights L2, and L3 must light when either switch is on. Feed L3 from both lines through a {diode} each, so the two lines can't light each other's lamp.",
+  "hint": "+ to {switch} A, A to {led} L1, L1 to −. The same for B and L2. Then A's line through one {diode} and B's line through the other {diode}, both into {led} L3, and L3 to −.",
+  "battery": 6,
+  "inputs": [
+    "A",
+    "B"
+  ],
+  "outputs": [
+    "L1",
+    "L2",
+    "L3"
+  ],
+  "source": [
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    [
+      "X",
+      "X",
+      "X"
+    ],
+    [
+      "X",
+      "L",
+      "L"
+    ],
+    [
+      "L",
+      "X",
+      "L"
+    ],
+    [
+      "L",
+      "L",
+      "L"
+    ]
+  ],
+  "tools": {
+    "led": 3,
+    "switch": 2,
+    "diode": 2
+  },
+  "options": {
+    "led": [
+      "L1",
+      "L2",
+      "L3"
+    ],
+    "switch": [
+      "sw=A",
+      "sw=B"
+    ]
+  },
+  "stars": [
+    7,
+    8
+  ],
+  "new_blocks": [
+    "led"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "switch",
+        "param": "sw=A",
+        "x": -300,
+        "y": 60
+      },
+      {
+        "id": "b2",
+        "type": "switch",
+        "param": "sw=B",
+        "x": 140,
+        "y": 60
+      },
+      {
+        "id": "b3",
+        "type": "diode",
+        "param": "",
+        "x": -190,
+        "y": 180
+      },
+      {
+        "id": "b4",
+        "type": "diode",
+        "param": "",
+        "x": 30,
+        "y": 180
+      },
+      {
+        "id": "b5",
+        "type": "led",
+        "param": "L1",
+        "x": -380,
+        "y": 330
+      },
+      {
+        "id": "b6",
+        "type": "led",
+        "param": "L3",
+        "x": -80,
+        "y": 330
+      },
+      {
+        "id": "b7",
+        "type": "led",
+        "param": "L2",
+        "x": 220,
+        "y": 330
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b5",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "b7",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b3",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "b4",
+        0
+      ],
+      [
+        "b3",
+        0,
+        "b6",
+        0
+      ],
+      [
+        "b4",
+        0,
+        "b6",
+        0
+      ],
+      [
+        "b5",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "b6",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "b7",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

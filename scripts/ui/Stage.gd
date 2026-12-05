@@ -286,10 +286,10 @@ func _snap(p: Vector2, sz: Vector2) -> Vector2:
 func _first_param(type: String, opts: Array) -> String:
 	if not BlockDefs.has_params(type) or opts.is_empty():
 		return ""
-	if type == "bulb":
+	if type in BlockDefs.LAMPS:
 		var used := {}
 		for id in graph.user_blocks():
-			if graph.blocks[id]["type"] == "bulb":
+			if graph.blocks[id]["type"] in BlockDefs.LAMPS:
 				used[graph.blocks[id]["param"]] = true
 		for o in opts:
 			if not used.has(o):
@@ -737,11 +737,11 @@ func _rename(id: String, p: String) -> void:
 	var old: String = b["param"]
 	b["param"] = p
 	nodes[id].set_param(p)
-	if b["type"] != "bulb" or old == p:
+	if not (b["type"] in BlockDefs.LAMPS) or old == p:
 		return
 	for other in graph.user_blocks():
 		var ob: Dictionary = graph.blocks[other]
-		if other != id and ob["type"] == "bulb" and ob["param"] == p:
+		if other != id and ob["type"] in BlockDefs.LAMPS and ob["param"] == p:
 			ob["param"] = old
 			if nodes.has(other):
 				nodes[other].set_param(old)
@@ -949,7 +949,7 @@ func _draw_strip(top: bool) -> void:
 	Art.panel(self, rect, Art.PANEL, 12, Art.PANEL_LINE, 2, 4)
 	var label := "INPUT" if top else "GOAL"
 	if level.is_power():
-		label = ("SWITCH SEQUENCE" if not level.inputs.is_empty() else "POWER") if top else "BULBS"
+		label = ("SWITCH SEQUENCE" if not level.inputs.is_empty() else "POWER") if top else ("BULBS" if level.tools.has("bulb") or not level.tools.has("led") else "LAMPS")
 	var names: Array = level.inputs if top else level.outputs
 	if level.is_memory() and names.size() == 1:
 		label += ":  " + str(names[0]) # say which letter the beads are
@@ -1081,14 +1081,22 @@ func _draw_power_tags(ci: CanvasItem) -> void:
 				lines.append("closed" if closed else "open")
 			"relay":
 				lines.append("coil %s Ω" % _num(ohms))
+			"diode":
+				lines.append("conducting" if power_view.get("closed", {}).get(id, false) else "blocking")
+			"transistor":
+				var gv: Array = term_v.get(id + ":g", [NAN, NAN])
+				var gate := "" if is_nan(gv[0]) else "  \u00b7  gate %s V" % _num(gv[0])
+				lines.append(("on" if power_view.get("closed", {}).get(id, false) else "off") + gate)
 			_:
 				if ohms > 0.0:
 					lines.append("%s Ω" % _num(ohms))
 		if not is_nan(across) and not short:
 			var i: float = coil.get(id, 0.0) if n.type == "relay" else amps.get(id, 0.0)
 			var reading := "%s V across · %s" % [_num(absf(across)), _amps(absf(i))]
-			if n.type == "bulb":
-				reading += " · %s W" % _num(absf(across * i)) # power = volts x amps
+			if n.type in BlockDefs.LAMPS:
+				# power = volts x amps (a closed switch's sliver of resistance is rounded away)
+				var watts := absf(across * i)
+				reading += " · %s W" % _num(roundf(watts) if absf(watts - roundf(watts)) < 0.12 else watts)
 			lines.append(reading)
 		var y0: float = n.size.y * 0.5 - (lines.size() - 1) * 10.0
 		for k in lines.size():

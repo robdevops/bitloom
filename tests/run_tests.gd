@@ -9,6 +9,7 @@ var _passes := 0
 
 
 func _init() -> void:
+	_test_parts()
 	_test_blocks()
 	_test_levels()
 	_test_progress_and_sound()
@@ -119,6 +120,64 @@ func _near(a: float, b: float) -> bool:
 
 func _power_level(n: int) -> LevelData:
 	return LevelData.load_file(LevelData.POWER_PACK[n - 1])
+
+
+## Diodes, LEDs and transistors.
+func _test_parts() -> void:
+	# One Way: with the diode, A lights only L1; swap the diode for a wire and
+	# A's current sneaks back to L2
+	var lv := _power_level(11)
+	var g := CircuitGraph.from_dict(lv.solution)
+	g.set_io(lv)
+	var a_on := PowerSolver.solve(g, lv, {"A": 1, "B": 0})
+	_check(a_on["bright"]["b4"] == "lit" and a_on["bright"]["b5"] == "unlit", "diode blocks current going backwards")
+	_check(not a_on["closed"]["b3"] and a_on["reverse"].has("b3"), "a blocking diode reads as reverse-biased")
+	var b_on := PowerSolver.solve(g, lv, {"A": 0, "B": 1})
+	_check(b_on["bright"]["b4"] == "lit" and b_on["bright"]["b5"] == "lit" and b_on["closed"]["b3"], "diode passes current going forwards")
+	var d: Dictionary = lv.solution.duplicate(true)
+	d["blocks"] = (d["blocks"] as Array).filter(func(b): return b["id"] != "b3")
+	d["wires"] = (d["wires"] as Array).filter(func(w): return w[0] != "b3" and w[2] != "b3")
+	var plain := CircuitGraph.from_dict(d)
+	plain.set_io(lv)
+	plain.connect_ports("b2", 0, "b4", 0) # a plain wire where the diode was
+	_check(PowerSolver.solve(plain, lv, {"A": 1, "B": 0})["bright"]["b5"] == "lit", "without the diode the current sneaks back")
+	_check(not lv.run(plain)["success"], "One Way can't be solved with a plain wire")
+	# an LED straight across the battery lights; a diode there is a short
+	var l12 := _power_level(12)
+	var led := l12.new_graph()
+	var lid := led.add_block("led", "L1", Vector2.ZERO)
+	led.connect_ports("src", 0, lid, 0)
+	led.connect_ports(lid, 0, "goal", 0)
+	var ls := PowerSolver.solve(led, l12, {})
+	_check(ls["bright"][lid] == "lit" and _near(absf(ls["amps"][lid]), 1.0), "an LED on 6 V draws 1 A and is lit")
+	var dg := lv.new_graph()
+	var did := dg.add_block("diode", "", Vector2.ZERO)
+	dg.connect_ports("src", 0, did, 0)
+	dg.connect_ports(did, 0, "goal", 0)
+	_check(PowerSolver.solve(dg, lv, {})["short"], "a diode straight across the battery is a short")
+	# transistor: follows its gate, takes no gate current, and floats off
+	var l13 := _power_level(13)
+	var tg := CircuitGraph.from_dict(l13.solution)
+	tg.set_io(l13)
+	var t_on := PowerSolver.solve(tg, l13, {"A": 1})
+	var t_off := PowerSolver.solve(tg, l13, {"A": 0})
+	_check(t_on["closed"]["b2"] and t_on["bright"]["b3"] == "lit", "transistor conducts with its gate at +")
+	_check(not t_off["closed"]["b2"] and t_off["bright"]["b3"] == "unlit", "transistor is off with its gate floating")
+	_check(_near(t_on["battery_i"], 1.0), "the gate draws no current: the battery gives only the lamp's 1 A")
+	# the puzzle is about the transistor: a bare switch lights the lamp but doesn't pass
+	var bare := l13.new_graph()
+	var sw := bare.add_block("switch", "sw=A", Vector2.ZERO)
+	var lamp := bare.add_block("led", "L1", Vector2.ZERO)
+	bare.connect_ports("src", 0, sw, 0)
+	bare.connect_ports(sw, 0, lamp, 0)
+	bare.connect_ports(lamp, 0, "goal", 0)
+	var br := l13.run(bare)
+	_check(not br["success"] and br.get("missing", "") == "transistor", "a required part must be used")
+	# two transistors in a row: AND
+	var l14 := _power_level(14)
+	var ag := CircuitGraph.from_dict(l14.solution)
+	ag.set_io(l14)
+	_check(PowerSolver.solve(ag, l14, {"A": 1, "B": 0})["bright"]["b5"] == "unlit" and PowerSolver.solve(ag, l14, {"A": 1, "B": 1})["bright"]["b5"] == "lit", "two transistors in a row make AND")
 
 
 func _test_scoring() -> void:

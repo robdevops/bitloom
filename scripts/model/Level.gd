@@ -37,7 +37,7 @@ const GATE_PACK := [
 	"res://levels/gates/09_half_adder.json",
 	"res://levels/gates/10_full_adder.json",
 ]
-const POWER_PACK := [
+const POWER_PACK_V4 := [
 	"res://levels/power/01_first_light.json",
 	"res://levels/power/02_switch_on.json",
 	"res://levels/power/03_dimmer.json",
@@ -48,6 +48,12 @@ const POWER_PACK := [
 	"res://levels/power/08_either_switch.json",
 	"res://levels/power/09_inverter.json",
 	"res://levels/power/10_changeover.json",
+]
+const POWER_PACK := POWER_PACK_V4 + [
+	"res://levels/power/11_one_way.json",
+	"res://levels/power/12_either_lamp.json",
+	"res://levels/power/13_no_moving_parts.json",
+	"res://levels/power/14_two_transistors.json",
 ]
 const MEMORY_PACK := [
 	"res://levels/memory/01_stay_on.json",
@@ -61,8 +67,11 @@ const MEMORY_PACK := [
 	"res://levels/memory/09_load_and_hold.json",
 	"res://levels/memory/10_spot_the_rise.json",
 ]
-## Every puzzle in play order; saves refer to puzzles by their place in this.
-## New packs go on the end so older saves keep their places.
+## The puzzle order of save version 4, when saves stored positions in this
+## list. Frozen: it is only used to bring old saves up to date.
+const V4_ORDER := LOGIC_PACK + GATE_PACK + POWER_PACK_V4 + MEMORY_PACK
+## Every puzzle; a pack's puzzles sit together, in play order. Saves name
+## puzzles by file, so this order can change freely.
 const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK + MEMORY_PACK
 ## Tab order, bottom layer first: each subject builds on the one before.
 ## Electricity makes switches, switches make gates, gates make memory, and
@@ -89,6 +98,9 @@ var tools: Dictionary[String, int] = {} # block type -> how many may be placed
 var stars: Array = [99, 99] # max blocks for 3 stars, for 2 stars
 var new_blocks: Array = []
 var options: Dictionary = {} # optional per-type override of param options
+## Parts a solution must use, {type: how many}: the puzzle is about that part,
+## even where a simpler circuit would light the same lamps.
+var require: Dictionary = {}
 ## Gate House and Power Plant: names of the INPUT sockets (bits, or switches)
 ## and of the GOAL sockets (bits, or bulbs). One unnamed socket each otherwise.
 var inputs: Array = []
@@ -165,6 +177,7 @@ static func load_file(p: String) -> LevelData:
 	l.stars = [int(s[0]), int(s[1])]
 	l.new_blocks = d.get("new_blocks", [])
 	l.options = d.get("options", {})
+	l.require = d.get("require", {})
 	l.solution = d.get("solution", {})
 	l.goal = []
 	for spec in l.goal_specs:
@@ -215,11 +228,30 @@ func new_graph() -> CircuitGraph:
 ## Runs a circuit on this puzzle (any pack). Same result shape everywhere.
 func run(g: CircuitGraph, travel: Dictionary = {}) -> Dictionary:
 	g.set_io(self)
+	var res: Dictionary
 	if is_power():
-		return PowerSolver.evaluate(g, self)
-	if is_memory():
-		return SeqSolver.evaluate(g, self)
-	return g.evaluate(fresh_source(), goal, travel)
+		res = PowerSolver.evaluate(g, self)
+	elif is_memory():
+		res = SeqSolver.evaluate(g, self)
+	else:
+		res = g.evaluate(fresh_source(), goal, travel)
+	var lack := missing_part(g)
+	if lack != "" and res.get("success", false):
+		res["success"] = false
+		res["missing"] = lack
+	return res
+
+
+## The first required part the circuit doesn't use enough of, else "".
+func missing_part(g: CircuitGraph) -> String:
+	for t in require:
+		var n := 0
+		for id in g.user_blocks():
+			if g.blocks[id]["type"] == t:
+				n += 1
+		if n < int(require[t]):
+			return t
+	return ""
 
 
 func source_preview() -> Array:

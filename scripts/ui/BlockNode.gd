@@ -51,6 +51,8 @@ func setup(_id: String, _type: String, _param: String) -> void:
 
 func port_local(is_input: bool, idx: int) -> Vector2:
 	var n := BlockDefs.n_in(type) if is_input else BlockDefs.n_out(type)
+	if type == "transistor" and not is_input:
+		return Vector2(size.x * 2.0 / 3.0, size.y) # 'out' sits straight below 'in'
 	return Vector2(size.x * (idx + 1) / float(n + 1), 0.0 if is_input else size.y)
 
 
@@ -149,7 +151,7 @@ func _draw() -> void:
 	var def := BlockDefs.get_def(type)
 	var cat: Color = Art.CATS[def["cat"]]
 	var r := Rect2(Vector2.ZERO, size)
-	if type == "bulb" and (glow == "lit" or glow == "dim"):
+	if type in BlockDefs.LAMPS and (glow == "lit" or glow == "dim"):
 		# light spilling out around a glowing bulb
 		var strength := 1.0 if glow == "lit" else 0.45
 		var c := Vector2(22.0, size.y * 0.5)
@@ -162,11 +164,11 @@ func _draw() -> void:
 	# icon tile
 	var tile := Rect2(6, 6, tx() - 10, 42)
 	var tile_col := cat
-	if type == "bulb" and glow != "":
+	if type in BlockDefs.LAMPS and glow != "":
 		tile_col = {"lit": Art.BEADS["lit"], "dim": Art.BEADS["dim"], "unlit": cat.darkened(0.35)}.get(glow, cat)
 	Art.panel(self, tile, tile_col, 8)
 	var icon_kind := type
-	if type in ["switch", "relay"] and closed:
+	if type in ["switch", "relay", "transistor"] and closed:
 		icon_kind = type + "_closed"
 	Art.draw_icon(self, icon_kind, tile.get_center(), 20 * Art.icon_scale(type), Art.INK if tile_col.get_luminance() > 0.6 else Color.WHITE, 2.6)
 	# name

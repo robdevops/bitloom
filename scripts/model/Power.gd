@@ -9,6 +9,9 @@ extends RefCounted
 ## gaps. Node voltages come from nodal analysis (Kirchhoff's current law,
 ## solved with Gaussian elimination), and every current from Ohm's law.
 ## Relays are settled by iterating: a coil's current decides its contact.
+## Diodes, LEDs and transistors settle the same way: a diode conducts while
+## current runs forwards through it, and a transistor conducts while its gate
+## sits above half the battery's voltage (the gate itself takes no current).
 ##
 ## Each step ("moment") of a puzzle sets the switches from one INPUT-strip row,
 ## and the bulbs' brightness is compared with the GOAL strip.
@@ -18,6 +21,8 @@ const SHORT_AMPS := 20.0 ## more than this from the battery is a short circuit
 const LIT_WATTS := 3.0 ## a 6 ohm bulb at about 0.7 A or more is fully lit
 const DIM_WATTS := 0.25 ## at about 0.2 A or more it glows dimly
 const PULL_AMPS := 0.25 ## a relay coil needs this much current to pull in
+const GATE_ON := 0.5 ## a transistor conducts with its gate above this share of the battery
+const PASSES := 24 ## tries at settling relays, diodes and transistors
 const LEAK := 1e-9 ## keeps the maths solvable when part of a circuit is left dangling
 
 
@@ -60,17 +65,32 @@ static func solve(g: CircuitGraph, level, on: Dictionary) -> Dictionary:
 	# relay contacts start where an unpowered relay leaves them, then settle
 	var contact := {}
 	for id in ids:
-		if g.blocks[id]["type"] == "relay":
-			contact[id] = g.blocks[id]["param"] == "relay=NC"
+		match g.blocks[id]["type"]:
+			"relay":
+				contact[id] = g.blocks[id]["param"] == "relay=NC"
+			"diode", "led", "transistor":
+				contact[id] = false # conducting or not
 	var s := {}
-	for pass_n in 8:
+	for pass_n in PASSES:
 		s = _solve_once(g, level, on, contact)
 		if s["short"]:
 			break
 		var changed := false
 		for id in contact:
-			var pulled: bool = absf(s["coil"].get(id, 0.0)) >= PULL_AMPS
-			var want: bool = pulled != (g.blocks[id]["param"] == "relay=NC")
+			var want := false
+			match g.blocks[id]["type"]:
+				"relay":
+					var pulled: bool = absf(s["coil"].get(id, 0.0)) >= PULL_AMPS
+					want = pulled != (g.blocks[id]["param"] == "relay=NC")
+				"transistor":
+					want = float(s["gate_v"].get(id, 0.0)) > level.battery * GATE_ON
+				_:
+					# a diode keeps conducting while current runs forwards, and
+					# starts when the voltage across it pushes forwards
+					if contact[id]:
+						want = float(s["amps"].get(id, 0.0)) > -1e-6
+					else:
+						want = float(s["across"].get(id, 0.0)) > 0.01
 			if want != contact[id]:
 				contact[id] = want
 				changed = true
@@ -80,9 +100,12 @@ static func solve(g: CircuitGraph, level, on: Dictionary) -> Dictionary:
 	# bulbs and the result bead
 	var bright := {}
 	for id in ids:
-		if g.blocks[id]["type"] == "bulb":
+		var t: String = g.blocks[id]["type"]
+		if t in ["diode", "led", "transistor"]:
+			s["closed"][id] = contact[id] and not s["short"]
+		if t in BlockDefs.LAMPS:
 			var amps: float = 0.0 if s["short"] else absf(s["amps"].get(id, 0.0))
-			var watts := amps * amps * BlockDefs.BULB_OHMS
+			var watts := amps * amps * BlockDefs.ohms(t, "")
 			bright[id] = "lit" if watts >= LIT_WATTS else ("dim" if watts >= DIM_WATTS else "unlit")
 	s["bright"] = bright
 	var cells: Array = []
@@ -131,6 +154,9 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 			uf[a] = b
 	# parts as resistors between terminals: [block id, part, in terminal, out terminal, ohms]
 	var parts: Array = []
+	# terminals whose voltage is needed even when nothing conducts there: a
+	# transistor's gate, and both ends of a diode that is blocking
+	var sensed: Array = []
 	for id in g.user_blocks():
 		var t: String = g.blocks[id]["type"]
 		var p: String = g.blocks[id]["param"]
@@ -144,9 +170,20 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 				parts.append([id, "coil", _key(id, true, 0), _key(id, false, 0), BlockDefs.COIL_OHMS])
 				if contact.get(id, false):
 					parts.append([id, "contact", _key(id, true, 1), _key(id, false, 1), CLOSED_OHMS])
+			"diode", "led":
+				sensed.append(_key(id, true, 0))
+				sensed.append(_key(id, false, 0))
+				if contact.get(id, false):
+					parts.append([id, "main", _key(id, true, 0), _key(id, false, 0), CLOSED_OHMS if t == "diode" else BlockDefs.LED_OHMS])
+			"transistor":
+				for term in [_key(id, true, 0), _key(id, true, 1), _key(id, false, 0)]:
+					sensed.append(term)
+				if contact.get(id, false):
+					parts.append([id, "main", _key(id, true, 1), _key(id, false, 0), CLOSED_OHMS])
 	var plus := _find(uf, "+")
 	var minus := _find(uf, "-")
-	var out := {"short": false, "amps": {}, "coil": {}, "volts": {}, "closed": {}, "wire_v": [], "wire_i": [], "battery_i": 0.0}
+	var out := {"short": false, "amps": {}, "coil": {}, "volts": {}, "closed": {}, "wire_v": [], "wire_i": [], "battery_i": 0.0,
+		"gate_v": {}, "across": {}, "reverse": {}}
 	for id in g.user_blocks():
 		if g.blocks[id]["type"] == "switch":
 			out["closed"][id] = on.get(str(g.blocks[id]["param"]).substr(3), 0) == 1
@@ -168,6 +205,11 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 			if r != plus and r != minus and not index.has(r):
 				index[r] = roots.size()
 				roots.append(r)
+	for term in sensed:
+		var r := _find(uf, term)
+		if r != plus and r != minus and not index.has(r):
+			index[r] = roots.size()
+			roots.append(r)
 	var n := roots.size()
 	var mat: Array = []
 	var rhs: Array = []
@@ -233,18 +275,30 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 		elif b == plus:
 			out["battery_i"] -= amps
 	out["short"] = absf(out["battery_i"]) > SHORT_AMPS
+	for id in g.user_blocks():
+		var t: String = g.blocks[id]["type"]
+		if t == "transistor":
+			out["gate_v"][id] = volt.call(_find(uf, _key(id, true, 0)))
+		elif t == "diode" or t == "led":
+			var dv: float = volt.call(_find(uf, _key(id, true, 0))) - volt.call(_find(uf, _key(id, false, 0)))
+			out["across"][id] = dv
+			if dv < -0.5:
+				out["reverse"][id] = true # pushed backwards: it blocks
 	# what a multimeter would read at each part's two ends (black probe on -):
 	# open switches and contacts too, since that's where a meter shows the gap
 	var term_v := {}
 	for id in g.user_blocks():
 		var t: String = g.blocks[id]["type"]
-		var pairs: Array = [["", 0]]
+		# [suffix, input socket, output socket] for each path through the part
+		var pairs: Array = [["", 0, 0]]
 		if t == "relay":
-			pairs = [[":c", 0], [":k", 1]]
+			pairs = [[":c", 0, 0], [":k", 1, 1]]
+		elif t == "transistor":
+			pairs = [["", 1, 0], [":g", 0, 0]]
 		for pr in pairs:
 			var vs: Array = []
 			for is_in in [true, false]:
-				var r := _find(uf, _key(id, is_in, pr[1]))
+				var r := _find(uf, _key(id, is_in, pr[1] if is_in else pr[2]))
 				vs.append(volt.call(r) if live.has(r) and (index.has(r) or r == plus or r == minus) else NAN)
 			term_v[id + pr[0]] = vs
 	out["term_v"] = term_v

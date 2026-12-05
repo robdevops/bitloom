@@ -128,6 +128,18 @@ const DEFS := {
 		"name": "Relay", "inputs": ["coil", "switch"], "outputs": ["coil", "switch"], "cat": "control", "sub": "",
 		"desc": "Two separate circuits in one box. Current through the coil (left sockets) makes a magnet, and the magnet moves the switch (right sockets), which sits in a loop of its own. It closes while the coil is powered, or opens if set to 'power opens'. Relays were the first computer logic.",
 	},
+	"diode": {
+		"name": "Diode", "inputs": ["in"], "outputs": ["out"], "cat": "control", "sub": "one way only",
+		"desc": "A one-way street for current. It lets current through from its top socket to its bottom socket, and blocks anything trying to come back the other way.",
+	},
+	"led": {
+		"name": "LED", "inputs": ["in"], "outputs": ["out"], "cat": "light", "sub": "",
+		"desc": "A light-emitting diode: a lamp that is also a diode. It lights when current flows through it from top to bottom, and blocks current the other way. Tap it to choose which lamp it is.",
+	},
+	"transistor": {
+		"name": "Transistor", "inputs": ["gate", "in"], "outputs": ["out"], "cat": "control", "sub": "",
+		"desc": "A switch with no moving parts. When its gate (left socket) is joined to +, current can flow from 'in' to 'out'. The gate itself takes no current: it only senses the voltage. A relay does the same job with a magnet, but a transistor is tiny and fast. A computer chip holds billions of them.",
+	},
 }
 
 ## The block families. A level only ever uses blocks from its own pack.
@@ -136,19 +148,22 @@ const CODING_TOOLS: Array[String] = [
 	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "discard",
 ]
 const GATE_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "branch"]
-const POWER_TOOLS: Array[String] = ["bulb", "resistor", "switch", "relay"]
+const POWER_TOOLS: Array[String] = ["bulb", "led", "resistor", "switch", "relay", "diode", "transistor"]
+## Parts that give light and are named after a GOAL-strip lamp (L1, L2, Q).
+const LAMPS: Array[String] = ["bulb", "led"]
 const MEMORY_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "branch", "dff"]
 
 ## Ohms of the parts that don't have a setting.
 const BULB_OHMS := 6.0
 const COIL_OHMS := 6.0
+const LED_OHMS := 6.0
 
 ## Toolbar order.
 const TOOL_ORDER: Array[String] = [
 	"if", "counter", "join", "zip", "split", "reverse", "repeat", "sort",
 	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "discard",
 	"not", "and", "or", "xor", "nand", "nor", "branch", "dff",
-	"bulb", "resistor", "switch", "relay",
+	"bulb", "led", "resistor", "switch", "relay", "diode", "transistor",
 ]
 ## Blocks set up with an editor dialog instead of tapping through options.
 const EDITED: Array[String] = ["discard", "slice"]
@@ -212,7 +227,7 @@ static func param_options(t: String, source: Array) -> Array:
 			return ["drop:"]
 		"slice":
 			return ["0:3"]
-		"bulb":
+		"bulb", "led":
 			return ["L1"]
 		"resistor":
 			return ["r=6", "r=12", "r=3"]
@@ -235,7 +250,7 @@ static func param_options(t: String, source: Array) -> Array:
 
 static func has_params(t: String) -> bool:
 	return t in ["if", "counter", "repeat", "sort", "measure", "slice", "map", "lookup", "make", "get", "discard",
-		"bulb", "resistor", "switch", "relay"]
+		"bulb", "led", "resistor", "switch", "relay"]
 
 
 ## Gate logic on two bits.
@@ -265,6 +280,8 @@ static func ohms(t: String, param: String) -> float:
 			return maxf(0.5, float(param.substr(2))) if param.begins_with("r=") else 6.0
 		"relay":
 			return COIL_OHMS
+		"led":
+			return LED_OHMS
 	return 0.0
 
 

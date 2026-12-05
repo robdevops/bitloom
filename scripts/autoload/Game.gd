@@ -5,7 +5,9 @@ extends Node
 const SAVE_PATH := "user://progress.cfg"
 ## 2: "Secret Message" inserted as puzzle 2. 3: circuits are no longer saved.
 ## 4: High Score and Add It Up moved up to follow How Many?.
-const SAVE_VERSION := 4
+## 5: entries are stored under the puzzle's file name ("power/09_inverter"),
+## not its position, so adding puzzles and packs never moves anyone's stars.
+const SAVE_VERSION := 5
 ## Version 4 reorder, old index -> new index (0-based).
 const MOVED_V4 := {15: 12, 16: 13, 12: 14, 13: 15, 14: 16}
 
@@ -139,15 +141,27 @@ func reset_progress() -> void:
 	_save()
 
 
+## A puzzle's name in the save file: its level file, e.g. "power/09_inverter".
+static func key_of(path: String) -> String:
+	return path.trim_prefix("res://levels/").trim_suffix(".json")
+
+
+func _key(i: int) -> String:
+	return key_of(LevelData.ALL[i]) if i >= 0 and i < LevelData.ALL.size() else ""
+
+
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	for i in _stars:
-		cfg.set_value("stars", str(i), _stars[i])
+		if _key(i) != "":
+			cfg.set_value("stars", _key(i), _stars[i])
 	cfg.set_value("settings", "sound", Sfx.enabled)
 	for i in _fails:
-		cfg.set_value("fails", str(i), _fails[i])
+		if _key(i) != "":
+			cfg.set_value("fails", _key(i), _fails[i])
 	for i in _briefs:
-		cfg.set_value("briefs", str(i), true)
+		if _key(i) != "":
+			cfg.set_value("briefs", _key(i), true)
 	for id in _intros:
 		cfg.set_value("intros", id, true)
 	cfg.set_value("settings", "tutorial_done", tutorial_done)
@@ -161,17 +175,23 @@ func _load() -> void:
 	if cfg.load(SAVE_PATH) != OK:
 		return
 	_migrate(cfg)
+	var index := {}
+	for i in LevelData.ALL.size():
+		index[_key(i)] = i
 	if cfg.has_section("stars"):
 		for k in cfg.get_section_keys("stars"):
-			_stars[int(k)] = int(cfg.get_value("stars", k))
+			if index.has(k):
+				_stars[index[k]] = int(cfg.get_value("stars", k))
 	Sfx.enabled = cfg.get_value("settings", "sound", true)
 	for sec in ["fails", "briefs"]:
 		if cfg.has_section(sec):
 			for k in cfg.get_section_keys(sec):
+				if not index.has(k):
+					continue # a puzzle that no longer exists
 				if sec == "fails":
-					_fails[int(k)] = int(cfg.get_value(sec, k))
+					_fails[index[k]] = int(cfg.get_value(sec, k))
 				else:
-					_briefs[int(k)] = true
+					_briefs[index[k]] = true
 	tutorial_done = cfg.get_value("settings", "tutorial_done", false)
 	for k in cfg.get_value("settings", "tips_seen", []):
 		tips_seen[str(k)] = true
@@ -203,6 +223,18 @@ func _migrate(cfg: ConfigFile) -> void:
 		cfg.erase_section("boards")
 	if v < 4:
 		_remap(cfg, MOVED_V4)
+	if v < 5:
+		# positions become file names, using the puzzle order of version 4
+		for sec in ["stars", "fails", "briefs"]:
+			if not cfg.has_section(sec):
+				continue
+			var old := {}
+			for k in cfg.get_section_keys(sec):
+				old[int(k)] = cfg.get_value(sec, k)
+			cfg.erase_section(sec)
+			for i in old:
+				if i >= 0 and i < LevelData.V4_ORDER.size():
+					cfg.set_value(sec, key_of(LevelData.V4_ORDER[i]), old[i])
 
 
 ## Moves saved entries to new puzzle positions so stars stay with their puzzle.

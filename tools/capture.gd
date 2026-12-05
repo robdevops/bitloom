@@ -164,13 +164,18 @@ func _ready() -> void:
 	cfg.set_value("settings", "save_version", 2)
 	cfg.set_value("settings", "sound", false)
 	Game._migrate(cfg)
-	print("CHECK old save keeps stars, drops circuits: ", cfg.get_value("stars", "0") == 3 and not cfg.has_section("boards") and cfg.get_value("settings", "sound") == false)
+	print("CHECK old save keeps stars, drops circuits: ", cfg.get_value("stars", Game.key_of(LevelData.V4_ORDER[0])) == 3 and not cfg.has_section("boards") and cfg.get_value("settings", "sound") == false)
 	var cfg3 := ConfigFile.new()
 	cfg3.set_value("stars", "15", 2)
 	cfg3.set_value("stars", "12", 1)
 	cfg3.set_value("settings", "save_version", 3)
 	Game._migrate(cfg3)
-	print("CHECK reorder keeps stars with their puzzle: ", cfg3.get_value("stars", "12") == 2 and cfg3.get_value("stars", "14") == 1)
+	print("CHECK reorder keeps stars with their puzzle: ", cfg3.get_value("stars", Game.key_of(LevelData.V4_ORDER[12])) == 2 and cfg3.get_value("stars", Game.key_of(LevelData.V4_ORDER[14])) == 1)
+	var cfg4 := ConfigFile.new()
+	cfg4.set_value("stars", "41", 3) # version 4: position 41 was Memory's first puzzle
+	cfg4.set_value("settings", "save_version", 4)
+	Game._migrate(cfg4)
+	print("CHECK position saves become file-name saves: ", cfg4.get_value("stars", "memory/01_stay_on", 0) == 3 and not cfg4.has_section_key("stars", "41"))
 
 	p = await _open_solved(10)
 	p._on_run()
@@ -618,6 +623,66 @@ func _ready() -> void:
 	await _shot("28_short_circuit")
 	await _wait_finished(pp)
 	print("CHECK short circuit explained: ", pp._failure_reason().begins_with("Short circuit"))
+
+	# new parts: diode, LED and transistor
+	pp = await _open_solved(p0 + 10) # One Way
+	var dm := InputEventMouseMotion.new()
+	dm.position = pp.stage.source_slot_pos(2) # A on, B off: the diode blocks
+	pp.stage._gui_input(dm)
+	await _wait(0.3)
+	await _shot("29a_diode_blocking")
+	pp._on_run()
+	await _wait_finished(pp)
+	print("CHECK One Way solves: ", pp._state == "won")
+	pp = await _open_solved(p0 + 11) # Either Lamp
+	pp._show_brief()
+	await _wait(0.6)
+	await _shot("29b_led_card")
+	pp._close_dialog()
+	pp._on_run()
+	await _wait(2.6)
+	await _shot("29c_leds_running")
+	await _wait_finished(pp)
+	print("CHECK Either Lamp solves: ", pp._state == "won")
+	pp = await _open_solved(p0 + 12) # No Moving Parts
+	pp._show_brief()
+	await _wait(0.6)
+	await _shot("29d_transistor_card")
+	pp._close_dialog()
+	pp._on_run()
+	await _wait(2.0)
+	await _shot("29e_transistor_running")
+	await _wait_finished(pp)
+	print("CHECK No Moving Parts solves: ", pp._state == "won")
+	# the gate left unwired is explained and marked
+	var tgd: Dictionary = pp.level.solution.duplicate(true)
+	tgd["wires"] = (tgd["wires"] as Array).filter(func(w): return not (w[2] == "b2" and w[3] == 0))
+	var tgg := CircuitGraph.from_dict(tgd)
+	tgg.set_io(pp.level)
+	pp.graph = tgg
+	pp.stage.setup(pp.level, tgg)
+	await _wait(0.3)
+	pp._on_run()
+	await _wait_finished(pp)
+	print("CHECK unwired transistor gate explained: ", pp._failure_reason().begins_with("The transistor's gate isn't wired") and pp.stage.flagged.values().has("gate not wired"))
+	await _shot("29f_transistor_gate_unwired")
+	# lighting the lamp without the transistor doesn't pass
+	var bare: CircuitGraph = pp.level.new_graph()
+	bare.add_block("switch", "sw=A", Vector2(-58, 110), "s1")
+	bare.add_block("led", "L1", Vector2(-58, 260), "l1")
+	for w in [["src", 0, "s1", 0], ["s1", 0, "l1", 0], ["l1", 0, "goal", 0]]:
+		bare.connect_ports(w[0], w[1], w[2], w[3])
+	pp.graph = bare
+	pp.stage.setup(pp.level, bare)
+	await _wait(0.3)
+	pp._on_run()
+	await _wait_finished(pp)
+	print("CHECK a required part must be used: ", pp._state != "won" and pp._failure_reason().contains("this puzzle is about the"))
+	pp = await _open_solved(p0 + 13) # Two Transistors
+	pp._on_run()
+	await _wait_finished(pp)
+	print("CHECK Two Transistors solves: ", pp._state == "won")
+	await _shot("29g_two_transistors")
 
 	# Memory: the list, an SR latch running, the counter, and an unstable loop
 	main.show_levels()

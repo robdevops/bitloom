@@ -135,18 +135,21 @@ gate_level(10, "10_full_adder.json", "Full Adder", "Adding with a carry",
   table={"heads": ["A", "B", "Ci", "Co", "S", "total"], "outs": [3, 4], "rows": [[0, 0, 0, 0, 0, "0"], [0, 0, 1, 0, 1, "1"], [0, 1, 0, 0, 1, "1"], [0, 1, 1, 1, 0, "2"], [1, 0, 0, 0, 1, "1"], [1, 0, 1, 1, 0, "2"], [1, 1, 0, 1, 0, "2"], [1, 1, 1, 1, 1, "3"]], "caption": "This is one column of a longer sum. Ci is the carry coming in from the column to its right; Co carries out to the column on its left. Co S is that column's total in binary (3 = 11)."})
 
 # ------------------------------------------------------------ power
-def power_level(n, fname, title, concept, brief, hint, inputs, outputs, moments, goal, tools, stars, new, blocks, wires, options=None):
+def power_level(n, fname, title, concept, brief, hint, inputs, outputs, moments, goal, tools, stars, new, blocks, wires, options=None,
+                pack="power", require=None, table=None):
     opts = {}
     if "bulb" in tools:
         opts["bulb"] = outputs
+    if "led" in tools:
+        opts["led"] = outputs
     if "switch" in tools:
         opts["switch"] = ["sw=" + i for i in inputs]
     if options:
         opts.update(options)
-    write("power", fname, {
-        "id": n, "pack": "power", "title": title, "concept": concept, "brief": brief, "hint": hint,
+    write(pack, fname, {
+        "id": n, "pack": pack, "title": title, "concept": concept, "brief": brief, **({"table": table} if table else {}), "hint": hint,
         "battery": 6, "inputs": inputs, "outputs": outputs, "source": moments, "goal": goal,
-        "tools": tools, "options": opts, "stars": stars, "new_blocks": new,
+        "tools": tools, "options": opts, **({"require": require} if require else {}), "stars": stars, "new_blocks": new,
         "solution": {"blocks": blocks, "wires": wires}})
 
 power_level(1, "01_first_light.json", "First Light", "A complete loop",
@@ -224,4 +227,43 @@ power_level(10, "10_changeover.json", "Changeover", "One switch, two outcomes",
    blk("b4", "bulb", "L1", 120, 340)],
   [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0], ["b1", 0, "b3", 0], ["b3", 0, "goal", 0],
    ["src", 0, "b3", 1], ["b3", 1, "b4", 0], ["b4", 0, "goal", 0]])
+power_level(11, "11_one_way.json", "One Way", "Diodes",
+  "Switch A must light only L1. Switch B must light both L1 and L2. If you simply join the two lines with a wire, A's current sneaks back along it and lights L2 as well. A {diode} fixes that: it is a one-way street. Current passes from its top socket to its bottom socket, and nothing gets back the other way.",
+  "+ to {switch} A, A to {bulb} L1, L1 to −. + to {switch} B, B to {bulb} L2, L2 to −. Then B's line through the {diode} into L1: current can cross from B to L1, but not from A to L2.",
+  ["A", "B"], ["L1", "L2"], T2, [["X", "X"], ["L", "L"], ["L", "X"], ["L", "L"]],
+  {"bulb": 2, "switch": 2, "diode": 1}, [5, 5], ["diode"],
+  [blk("b1", "switch", "sw=A", -260, 70), blk("b2", "switch", "sw=B", 80, 70), blk("b3", "diode", "", -90, 190),
+   blk("b4", "bulb", "L1", -260, 320), blk("b5", "bulb", "L2", 80, 320)],
+  [["src", 0, "b1", 0], ["src", 0, "b2", 0], ["b1", 0, "b4", 0], ["b2", 0, "b5", 0], ["b2", 0, "b3", 0], ["b3", 0, "b4", 0],
+   ["b4", 0, "goal", 0], ["b5", 0, "goal", 0]],
+  {"switch": ["sw=A", "sw=B"]})
+
+power_level(12, "12_either_lamp.json", "Either Lamp", "LEDs and diode logic",
+  "An {led} (light-emitting diode) is a lamp and a diode in one: it lights when current flows down through it, and blocks current the other way. LEDs are the little lights on every gadget. Here A lights L1, B lights L2, and L3 must light when either switch is on. Feed L3 from both lines through a {diode} each, so the two lines can't light each other's lamp.",
+  "+ to {switch} A, A to {led} L1, L1 to −. The same for B and L2. Then A's line through one {diode} and B's line through the other {diode}, both into {led} L3, and L3 to −.",
+  ["A", "B"], ["L1", "L2", "L3"], T2, [["X", "X", "X"], ["X", "L", "L"], ["L", "X", "L"], ["L", "L", "L"]],
+  {"led": 3, "switch": 2, "diode": 2}, [7, 7], ["led"],
+  [blk("b1", "switch", "sw=A", -300, 60), blk("b2", "switch", "sw=B", 140, 60), blk("b3", "diode", "", -190, 180), blk("b4", "diode", "", 30, 180),
+   blk("b5", "led", "L1", -380, 330), blk("b6", "led", "L3", -80, 330), blk("b7", "led", "L2", 220, 330)],
+  [["src", 0, "b1", 0], ["src", 0, "b2", 0], ["b1", 0, "b5", 0], ["b2", 0, "b7", 0], ["b1", 0, "b3", 0], ["b2", 0, "b4", 0],
+   ["b3", 0, "b6", 0], ["b4", 0, "b6", 0], ["b5", 0, "goal", 0], ["b6", 0, "goal", 0], ["b7", 0, "goal", 0]],
+  {"switch": ["sw=A", "sw=B"]})
+
+power_level(13, "13_no_moving_parts.json", "No Moving Parts", "The transistor",
+  "A relay is a switch worked by a magnet. A {transistor} is a switch worked by voltage alone, with nothing that moves. It has three sockets: gate, in and out. While the gate is joined to +, current can flow from 'in' to 'out'. The gate takes no current of its own. Let switch A work the gate, and let the transistor switch the lamp.",
+  "The signal: + to {switch} A, and A to the {transistor}'s gate. The lamp's loop: + to the transistor's 'in', its 'out' to the {led}, and the LED to −.",
+  ["A"], ["L1"], ["0", "1", "0", "1"], ["X", "L", "X", "L"], {"led": 1, "switch": 1, "transistor": 1}, [3, 3], ["transistor"],
+  [blk("b1", "switch", "sw=A", -220, 80), blk("b2", "transistor", "", -58, 210), blk("b3", "led", "L1", -20, 350)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["src", 0, "b2", 1], ["b2", 0, "b3", 0], ["b3", 0, "goal", 0]],
+  require={"transistor": 1})
+
+power_level(14, "14_two_transistors.json", "Two Transistors", "Switches in a row, again",
+  "Two transistors one after the other: current only gets through if both are on. Switch A works one gate and switch B works the other. Light L1 only when A and B are both on. You have seen this shape before with two switches in a row. The difference is that a transistor can be worked by any voltage, even one that comes out of another transistor. That is how gates are built, in the next subject.",
+  "+ to {switch} A, A to the first {transistor}'s gate. + to {switch} B, B to the second gate. Then + into the first transistor's 'in', its 'out' into the second one's 'in', that 'out' to the {led}, and the LED to −.",
+  ["A", "B"], ["L1"], T2, ["X", "X", "X", "L"], {"led": 1, "switch": 2, "transistor": 2}, [5, 5], [],
+  [blk("b1", "switch", "sw=A", -300, 60), blk("b2", "switch", "sw=B", -300, 200), blk("b3", "transistor", "", -40, 130),
+   blk("b4", "transistor", "", -40, 270), blk("b5", "led", "L1", 0, 400)],
+  [["src", 0, "b1", 0], ["src", 0, "b2", 0], ["b1", 0, "b3", 0], ["b2", 0, "b4", 0], ["src", 0, "b3", 1], ["b3", 0, "b4", 1],
+   ["b4", 0, "b5", 0], ["b5", 0, "goal", 0]],
+  {"switch": ["sw=A", "sw=B"]}, require={"transistor": 2})
 print("ok")

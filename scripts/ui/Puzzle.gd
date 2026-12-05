@@ -343,6 +343,10 @@ func _on_finished() -> void:
 func _failure_reason() -> String:
 	var out: Array = _result["output"]
 	var goal := level.goal
+	if _result.has("missing"):
+		var mt: String = _result["missing"]
+		var need := int(level.require[mt])
+		return "The lamps are right, but this puzzle is about the {%s}: build it with %s." % [mt, "one" if need == 1 else "%d of them" % need]
 	if level.is_power():
 		return _power_reason()
 	if level.is_memory() and _result.get("unstable", false):
@@ -378,6 +382,8 @@ func _power_reason() -> String:
 	_bad_bulbs.clear()
 	_relay_mark.clear()
 	var relay := _relay_problem()
+	if relay.is_empty():
+		relay = _transistor_problem()
 	if not relay.is_empty():
 		_relay_mark[relay["id"]] = relay["label"]
 		var right := _count_right(_result["output"], level.goal)
@@ -457,7 +463,7 @@ func _flag_board() -> void:
 	if marks.is_empty():
 		for id in graph.user_blocks():
 			var b: Dictionary = graph.blocks[id]
-			if b["type"] == "bulb" and _bad_bulbs.has(b["param"]):
+			if b["type"] in BlockDefs.LAMPS and _bad_bulbs.has(b["param"]):
 				marks[id] = "%s %s" % [b["param"], _bad_bulbs[b["param"]]]
 	stage.flag_blocks(marks)
 
@@ -486,6 +492,29 @@ func _relay_problem() -> Dictionary:
 		if graph.wire_to(id, 1) < 0 or graph.wire_from(id, 1) < 0:
 			return {"id": id, "label": "switch side not in a loop",
 				"text": "The relay's switch side isn't in a loop. The coil only works the switch; it doesn't power the bulb. The bulb needs its own loop through the right sockets: + \u2192 relay switch \u2192 bulb \u2192 \u2212."}
+	return {}
+
+
+## A transistor is a switch worked by the voltage on its gate. If its gate is
+## left unwired or never gets a voltage, or its switched side isn't in a loop,
+## say so before anything else.
+func _transistor_problem() -> Dictionary:
+	var via := " through switch %s" % level.inputs[0] if not level.inputs.is_empty() else ""
+	for id in graph.user_blocks():
+		if graph.blocks[id]["type"] != "transistor":
+			continue
+		if graph.wire_to(id, 0) < 0:
+			return {"id": id, "label": "gate not wired",
+				"text": "The transistor's gate isn't wired. A transistor is a switch worked by voltage: while its gate (left socket) is joined to +, current can flow from 'in' to 'out'. Wire the gate to +%s." % via}
+		if graph.wire_to(id, 1) < 0 or graph.wire_from(id, 0) < 0:
+			return {"id": id, "label": "in and out not in a loop",
+				"text": "The transistor's 'in' and 'out' aren't in a loop. The gate only works the switch; the lamp's current runs from + into 'in', out of 'out', and on to \u2212."}
+		var on := false
+		for m in _result["moments"]:
+			on = on or bool((m["closed"] as Dictionary).get(id, false))
+		if not on:
+			return {"id": id, "label": "gate never on",
+				"text": "The transistor never switches on: its gate never gets more than half the battery's voltage. Join the gate to +%s." % via}
 	return {}
 
 
