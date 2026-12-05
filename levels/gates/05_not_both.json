@@ -40,7 +40,10 @@
     "and": 1,
     "not": 1
   },
-  "stars": [2, 3],
+  "stars": [
+    2,
+    3
+  ],
   "new_blocks": [],
   "solution": {
     "blocks": [

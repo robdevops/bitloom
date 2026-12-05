@@ -29,7 +29,10 @@
       "L2"
     ]
   },
-  "stars": [2, 3],
+  "stars": [
+    2,
+    3
+  ],
   "new_blocks": [],
   "solution": {
     "blocks": [

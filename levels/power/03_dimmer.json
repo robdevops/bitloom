@@ -25,7 +25,10 @@
       "L1"
     ]
   },
-  "stars": [2, 3],
+  "stars": [
+    2,
+    3
+  ],
   "new_blocks": [
     "resistor"
   ],

@@ -28,7 +28,10 @@
   "tools": {
     "not": 1
   },
-  "stars": [1, 2],
+  "stars": [
+    1,
+    2
+  ],
   "new_blocks": [
     "not"
   ],

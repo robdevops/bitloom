@@ -1,0 +1,227 @@
+import json, itertools, os
+ROOT = os.environ.get("LEVELS_OUT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "levels")
+
+def table(n):
+    return [list(bits) for bits in itertools.product("01", repeat=n)]
+
+def blk(id, type, param, x, y):
+    return {"id": id, "type": type, "param": param, "x": x, "y": y}
+
+def write(pack, fname, d):
+    os.makedirs(os.path.join(ROOT, pack), exist_ok=True)
+    if d["stars"][0] == d["stars"][1]:
+        d["stars"] = [d["stars"][0], d["stars"][0] + 1]  # one extra block still earns 2 stars
+    with open(os.path.join(ROOT, pack, fname), "w") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+def gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=None):
+    src = [r if len(inputs) > 1 else r[0] for r in rows]
+    goal = []
+    for r in rows:
+        bits = [int(c) for c in r]
+        out = fn(*bits)
+        if not isinstance(out, tuple):
+            out = (out,)
+        cells = [str(v) for v in out]
+        goal.append(cells if len(outputs) > 1 else cells[0])
+    write("gates", fname, {
+        "id": n, "pack": "gates", "title": title, "concept": concept, "brief": brief, **({"table": table} if table else {}), "hint": hint,
+        "inputs": inputs, "outputs": outputs, "source": src, "goal": goal, "tools": tools,
+        "stars": stars, "new_blocks": new, "solution": {"blocks": blocks, "wires": wires}})
+
+T2 = table(2)
+T3 = table(3)
+
+gate_level(1, "01_flip_it.json", "Flip It", "NOT: the inverter",
+  "Welcome to the Gate House. Here every bead is a bit: 1 means on and 0 means off. Everything a computer does is built from bits and tiny switches called gates. {not} flips a bit, so 0 becomes 1 and 1 becomes 0. Flip every bit on its way to the GOAL.",
+  "One {not}, from A to the GOAL.",
+  ["A"], ["Q"], [["0"], ["1"], ["1"], ["0"], ["1"]], lambda a: 1 - a,
+  {"not": 1}, [1, 1], ["not"],
+  [blk("b1", "not", "", -58, 150)],
+  [["src", 0, "b1", 0], ["b1", 0, "goal", 0]])
+
+gate_level(2, "02_both_keys.json", "Both Keys", "AND and truth tables",
+  "A vault opens only when both keys are turned. That's {and}: it gives 1 only when A and B are both 1. The INPUT strip lists every combination of A and B, one row each. A list of every input and the answer for each is called a truth table.",
+  "One {and}: A into its A, B into its B, and its output to the GOAL.",
+  ["A", "B"], ["Q"], T2, lambda a, b: a & b,
+  {"and": 1}, [1, 1], ["and"],
+  [blk("b1", "and", "", -58, 150)],
+  [["src", 0, "b1", 0], ["src", 1, "b1", 1], ["b1", 0, "goal", 0]])
+
+gate_level(3, "03_either_way.json", "Either Way", "OR",
+  "A doorbell with a button at the front and one at the back rings if either is pressed, or both. That's {or}: it gives 0 only when A and B are both 0. Check the truth table on the GOAL strip.",
+  "One {or}, with A and B as its inputs.",
+  ["A", "B"], ["Q"], T2, lambda a, b: a | b,
+  {"or": 1}, [1, 1], ["or"],
+  [blk("b1", "or", "", -58, 150)],
+  [["src", 0, "b1", 0], ["src", 1, "b1", 1], ["b1", 0, "goal", 0]])
+
+gate_level(4, "04_three_keys.json", "Three Keys", "Chaining gates",
+  "Now the vault has three keys. A gate only takes two inputs, but you can chain them: (A AND B) AND C. Eight rows this time, because three bits can be set eight ways.",
+  "One {and} for A and B, then a second {and} for its answer and C.",
+  ["A", "B", "C"], ["Q"], T3, lambda a, b, c: a & b & c,
+  {"and": 2}, [2, 2], [],
+  [blk("b1", "and", "", -120, 110), blk("b2", "and", "", -20, 250)],
+  [["src", 0, "b1", 0], ["src", 1, "b1", 1], ["b1", 0, "b2", 0], ["src", 2, "b2", 1], ["b2", 0, "goal", 0]])
+
+gate_level(5, "05_not_both.json", "Not Both", "NAND = NOT AND",
+  "Flip the answer of an AND and you get NAND: 0 only when both inputs are 1. Build it from an {and} followed by a {not}.",
+  "{and} with A and B, then its output through a {not}.",
+  ["A", "B"], ["Q"], T2, lambda a, b: 1 - (a & b),
+  {"and": 1, "not": 1}, [2, 2], [],
+  [blk("b1", "and", "", -58, 100), blk("b2", "not", "", -58, 250)],
+  [["src", 0, "b1", 0], ["src", 1, "b1", 1], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0]])
+
+gate_level(6, "06_odd_one_out.json", "Odd One Out", "XOR: exclusive or",
+  "{xor} gives 1 when its inputs are different, and 0 when they're the same. It's like a light on a staircase with a switch at the top and the bottom: flipping either one changes the light.",
+  "One {xor}.",
+  ["A", "B"], ["Q"], T2, lambda a, b: a ^ b,
+  {"xor": 1}, [1, 1], ["xor"],
+  [blk("b1", "xor", "", -58, 150)],
+  [["src", 0, "b1", 0], ["src", 1, "b1", 1], ["b1", 0, "goal", 0]])
+
+gate_level(7, "07_build_xor.json", "Build an XOR", "Gates from other gates",
+  "No {xor} this time: build one. XOR means 'A or B, but not both': (A OR B) AND NOT (A AND B). Each input is needed twice, so use a {branch} to copy it.",
+  "{branch} A and B. One copy of each goes into an {or}, the other copies into an {and} then a {not}. A final {and} joins the OR and the NOT.",
+  ["A", "B"], ["Q"], T2, lambda a, b: a ^ b,
+  {"and": 2, "or": 1, "not": 1, "branch": 2}, [6, 7], ["branch"],
+  [blk("b1", "branch", "", -200, 40), blk("b2", "branch", "", 80, 40),
+   blk("b3", "or", "", -200, 170), blk("b4", "and", "", 80, 150),
+   blk("b5", "not", "", 80, 260), blk("b6", "and", "", -60, 360)],
+  [["src", 0, "b1", 0], ["src", 1, "b2", 0],
+   ["b1", 0, "b3", 0], ["b2", 0, "b3", 1], ["b1", 1, "b4", 0], ["b2", 1, "b4", 1],
+   ["b4", 0, "b5", 0], ["b3", 0, "b6", 0], ["b5", 0, "b6", 1], ["b6", 0, "goal", 0]])
+
+gate_level(8, "08_nand_magic.json", "NAND Magic", "One gate to build them all",
+  "{nand} is special: any other gate can be built from NANDs alone, and real chips are full of them. Feed the same bit into both inputs and NAND acts as a NOT. Then NAND(NOT A, NOT B) is the same as A OR B. Make an OR from NANDs.",
+  "{branch} A into both inputs of a {nand} (that's NOT A). Do the same for B. A third {nand} joins them.",
+  ["A", "B"], ["Q"], T2, lambda a, b: a | b,
+  {"nand": 3, "branch": 2}, [5, 5], ["nand"],
+  [blk("b1", "branch", "", -200, 40), blk("b2", "branch", "", 80, 40),
+   blk("b3", "nand", "", -200, 170), blk("b4", "nand", "", 80, 170),
+   blk("b5", "nand", "", -60, 310)],
+  [["src", 0, "b1", 0], ["src", 1, "b2", 0],
+   ["b1", 0, "b3", 0], ["b1", 1, "b3", 1], ["b2", 0, "b4", 0], ["b2", 1, "b4", 1],
+   ["b3", 0, "b5", 0], ["b4", 0, "b5", 1], ["b5", 0, "goal", 0]])
+
+gate_level(9, "09_half_adder.json", "Half Adder", "Adding two bits",
+  "Computers add with gates. In binary, 1 + 1 = 10 (that's binary for two, not ten): the sum (S) digit is 0 and a 1 carries (C) to the next column. S is 1 when exactly one input is 1 (an {xor}), and C is 1 when both are (an {and}). The GOAL has two sockets, C and S, in the order you'd write the answer.",
+  "{branch} A and B. One copy of each into an {xor} for S, the other copies into an {and} for C.",
+  ["A", "B"], ["C", "S"], T2, lambda a, b: (a & b, a ^ b),
+  {"xor": 1, "and": 1, "branch": 2}, [4, 4], [],
+  [blk("b1", "branch", "", -200, 60), blk("b2", "branch", "", 80, 60),
+   blk("b3", "xor", "", -200, 260), blk("b4", "and", "", 80, 260)],
+  [["src", 0, "b1", 0], ["src", 1, "b2", 0],
+   ["b1", 0, "b3", 0], ["b2", 0, "b3", 1], ["b1", 1, "b4", 0], ["b2", 1, "b4", 1],
+   ["b3", 0, "goal", 1], ["b4", 0, "goal", 0]],
+  table={"heads": ["A", "B", "C", "S", "A+B"], "outs": [2, 3], "rows": [[0, 0, 0, 0, "0"], [0, 1, 0, 1, "1"], [1, 0, 0, 1, "1"], [1, 1, 1, 0, "2"]], "caption": "Read C then S as one binary number: the answer to A + B. 1 + 1 gives C=1, S=0, which is 10, binary for 2."})
+
+gate_level(10, "10_full_adder.json", "Full Adder", "Adding with a carry",
+  "To add longer numbers, each column adds three bits: A, B and the carry from the column before (Ci, \"carry in\"). The sum S is A XOR B XOR Ci. The carry out (Co, passed on to the next column) is 1 when at least two of them are 1: (A AND B) OR (Ci AND (A XOR B)). Chain these and you can add numbers of any size: this is the heart of a computer's arithmetic.",
+  "{xor} A and B, then {xor} that with Ci for S. For Co, {or} together (A {and} B) and (Ci {and} the first XOR). Use a {branch} for each signal that's needed twice: A, B, Ci and the first XOR.",
+  ["A", "B", "Ci"], ["Co", "S"], T3, lambda a, b, c: ((a & b) | (c & (a ^ b)), a ^ b ^ c),
+  {"xor": 2, "and": 2, "or": 1, "branch": 4}, [9, 10], [],
+  [blk("b1", "branch", "", -260, 20), blk("b2", "branch", "", -120, 20), blk("b3", "branch", "", 160, 20),
+   blk("b4", "xor", "", -260, 120), blk("b5", "branch", "", -260, 220),
+   blk("b6", "xor", "", -120, 330), blk("b7", "and", "", 20, 160), blk("b8", "and", "", 160, 250),
+   blk("b9", "or", "", 160, 370)],
+  [["src", 0, "b1", 0], ["src", 1, "b2", 0], ["src", 2, "b3", 0],
+   ["b1", 0, "b4", 0], ["b2", 0, "b4", 1], ["b4", 0, "b5", 0],
+   ["b5", 0, "b6", 0], ["b3", 0, "b6", 1], ["b6", 0, "goal", 1],
+   ["b1", 1, "b7", 0], ["b2", 1, "b7", 1],
+   ["b5", 1, "b8", 0], ["b3", 1, "b8", 1],
+   ["b7", 0, "b9", 0], ["b8", 0, "b9", 1], ["b9", 0, "goal", 0]],
+  table={"heads": ["A", "B", "Ci", "Co", "S", "total"], "outs": [3, 4], "rows": [[0, 0, 0, 0, 0, "0"], [0, 0, 1, 0, 1, "1"], [0, 1, 0, 0, 1, "1"], [0, 1, 1, 1, 0, "2"], [1, 0, 0, 0, 1, "1"], [1, 0, 1, 1, 0, "2"], [1, 1, 0, 1, 0, "2"], [1, 1, 1, 1, 1, "3"]], "caption": "This is one column of a longer sum. Ci is the carry coming in from the column to its right; Co carries out to the column on its left. Co S is that column's total in binary (3 = 11)."})
+
+# ------------------------------------------------------------ power
+def power_level(n, fname, title, concept, brief, hint, inputs, outputs, moments, goal, tools, stars, new, blocks, wires, options=None):
+    opts = {}
+    if "bulb" in tools:
+        opts["bulb"] = outputs
+    if "switch" in tools:
+        opts["switch"] = ["sw=" + i for i in inputs]
+    if options:
+        opts.update(options)
+    write("power", fname, {
+        "id": n, "pack": "power", "title": title, "concept": concept, "brief": brief, "hint": hint,
+        "battery": 6, "inputs": inputs, "outputs": outputs, "source": moments, "goal": goal,
+        "tools": tools, "options": opts, "stars": stars, "new_blocks": new,
+        "solution": {"blocks": blocks, "wires": wires}})
+
+power_level(1, "01_first_light.json", "First Light", "A complete loop",
+  "Welcome to the Power Plant. The INPUT socket is the battery's + side and the GOAL socket is its − side. Current only flows around a complete loop: out of +, through the parts, and back into −. Make a loop through the {bulb} to light it. The tags on the wires show volts: how hard the battery pushes. The tag on each part shows its resistance in ohms (Ω).",
+  "+ into the {bulb}, and the bulb out to −.",
+  [], ["L1"], ["1"], ["L"], {"bulb": 1}, [1, 1], ["bulb"],
+  [blk("b1", "bulb", "L1", -58, 180)],
+  [["src", 0, "b1", 0], ["b1", 0, "goal", 0]])
+
+power_level(2, "02_switch_on.json", "Switch On", "Opening and closing a loop",
+  "A {switch} opens and closes the loop. When it's open there's a gap, so no current can flow anywhere in that loop. The SWITCH SEQUENCE strip shows when switch A is closed (on) and open (off). Make the bulb follow the switch.",
+  "+ to the {switch}, the switch to the {bulb}, the bulb to −. All in one loop.",
+  ["A"], ["L1"], ["0", "1", "0", "1"], ["X", "L", "X", "L"], {"bulb": 1, "switch": 1}, [2, 2], ["switch"],
+  [blk("b1", "switch", "sw=A", -58, 110), blk("b2", "bulb", "L1", -58, 260)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0]])
+
+power_level(3, "03_dimmer.json", "Dimmer", "Ohm's law: amps = volts ÷ ohms",
+  "The bulb alone is 6 Ω, so the battery's 6 volts push 1 amp (1000 mA) through it: fully lit. Add a {resistor} to the same loop and there are more ohms to push through, so less current flows and the bulb only glows. Amps = volts ÷ ohms. Make the bulb dim.",
+  "+ to the {resistor}, the resistor to the {bulb}, the bulb to −.",
+  [], ["L1"], ["1"], ["D"], {"bulb": 1, "resistor": 1}, [2, 2], ["resistor"],
+  [blk("b1", "resistor", "r=6", -58, 110), blk("b2", "bulb", "L1", -58, 260)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0]])
+
+power_level(4, "04_in_a_row.json", "In a Row", "Series circuits",
+  "Two bulbs one after the other are in series. The same current goes through both, and they share the battery's 6 volts: 3 volts each. Watch the volts drop along the wires. Both bulbs glow dimly. Tap a bulb to name it L1 or L2.",
+  "+ to {bulb} L1, L1 to {bulb} L2, L2 to −.",
+  [], ["L1", "L2"], ["1"], [["D", "D"]], {"bulb": 2}, [2, 2], [],
+  [blk("b1", "bulb", "L1", -58, 110), blk("b2", "bulb", "L2", -58, 260)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0]])
+
+power_level(5, "05_side_by_side.json", "Side by Side", "Parallel circuits",
+  "Give each bulb its own path from + to − and they are in parallel. Each gets the full 6 volts, so both shine brightly. The battery works twice as hard: the top strip shows it giving 2 A instead of 1 A. Power is volts × amps, measured in watts, so 6 V × 2 A = 12 W. In circuits a socket can take several wires: drag a second wire from the same socket to branch.",
+  "Two wires from +, one to each {bulb}. Both bulbs to −.",
+  [], ["L1", "L2"], ["1"], [["L", "L"]], {"bulb": 2}, [2, 2], [],
+  [blk("b1", "bulb", "L1", -160, 180), blk("b2", "bulb", "L2", 60, 180)],
+  [["src", 0, "b1", 0], ["src", 0, "b2", 0], ["b1", 0, "goal", 0], ["b2", 0, "goal", 0]])
+
+power_level(6, "06_shortcut.json", "Shortcut", "Current takes the easy path",
+  "Current takes the easiest path. Put two bulbs in series, then add a {switch} across L2: from where L2 starts to where it ends. Closed, the switch is a shortcut around L2, so L2 goes dark and L1 gets the whole 6 volts. But never put a switch straight across the battery: that's a short circuit, and real batteries get dangerously hot.",
+  "+ to {bulb} L1, L1 to {bulb} L2, L2 to −. Then a {switch} from L1's output to −.",
+  ["A"], ["L1", "L2"], ["0", "1"], [["D", "D"], ["L", "X"]], {"bulb": 2, "switch": 1}, [3, 3], [],
+  [blk("b1", "bulb", "L1", -58, 90), blk("b2", "bulb", "L2", -160, 260), blk("b3", "switch", "sw=A", 60, 260)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0], ["b1", 0, "b3", 0], ["b3", 0, "goal", 0]])
+
+power_level(7, "07_both_switches.json", "Both Switches", "Switches in series make AND",
+  "Two switches in series: current has to get through A and then B, so the bulb lights only when both are on. That's an AND gate made of switches. Early computers worked exactly like this.",
+  "+ to {switch} A, A to {switch} B, B to the {bulb}, the bulb to −.",
+  ["A", "B"], ["L1"], T2, ["X", "X", "X", "L"], {"bulb": 1, "switch": 2}, [3, 3], [],
+  [blk("b1", "switch", "sw=A", -58, 60), blk("b2", "switch", "sw=B", -58, 180), blk("b3", "bulb", "L1", -58, 300)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "b3", 0], ["b3", 0, "goal", 0]],
+  {"switch": ["sw=A", "sw=B"]})
+
+power_level(8, "08_either_switch.json", "Either Switch", "Switches in parallel make OR",
+  "Two switches side by side, in parallel: current can get through A or through B, so the bulb lights when either is on. That's OR, made of switches.",
+  "A wire from + to each {switch}. Both switches to the {bulb}, the bulb to −.",
+  ["A", "B"], ["L1"], T2, ["X", "L", "L", "L"], {"bulb": 1, "switch": 2}, [3, 3], [],
+  [blk("b1", "switch", "sw=A", -160, 100), blk("b2", "switch", "sw=B", 60, 100), blk("b3", "bulb", "L1", -58, 280)],
+  [["src", 0, "b1", 0], ["src", 0, "b2", 0], ["b1", 0, "b3", 0], ["b2", 0, "b3", 0], ["b3", 0, "goal", 0]],
+  {"switch": ["sw=A", "sw=B"]})
+
+power_level(9, "09_inverter.json", "Inverter", "Relays make NOT",
+  "A {switch} follows its letter: A on, light on. Here the light must do the opposite of A, so you need a {relay}. Put its coil in A's loop, and the bulb in a second loop through its switch side. Tap the relay to set it to 'power opens': now when A comes on, the light goes off. That's a NOT gate.",
+  "Loop 1, the signal: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2, the light: + to the relay's switch side (set to 'power opens'), then to the {bulb}, bulb to −.",
+  ["A"], ["L1"], ["0", "1", "1", "0"], ["L", "X", "X", "L"], {"bulb": 1, "switch": 1, "relay": 1}, [3, 3], ["relay"],
+  [blk("b1", "switch", "sw=A", -200, 90), blk("b2", "relay", "relay=NC", -58, 220), blk("b3", "bulb", "L1", 100, 350)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0],
+   ["src", 0, "b2", 1], ["b2", 1, "b3", 0], ["b3", 0, "goal", 0]])
+
+power_level(10, "10_changeover.json", "Changeover", "One switch, two outcomes",
+  "Railway signals and two-way lights use a changeover: when A is off, L1 shines; when A is on, L1 goes out and L2 shines. One switch drives both a bulb and a {relay}'s coil, and the relay's switch side, in a loop of its own, flips the other bulb.",
+  "+ to {switch} A. From A, one wire to {bulb} L2 and one to the {relay}'s coil, both back to −. Then + through the relay's switch side ('power opens') to {bulb} L1 and on to −.",
+  ["A"], ["L1", "L2"], ["0", "1", "0", "1"], [["L", "X"], ["X", "L"], ["L", "X"], ["X", "L"]],
+  {"bulb": 2, "switch": 1, "relay": 1}, [4, 4], [],
+  [blk("b1", "switch", "sw=A", -200, 60), blk("b2", "bulb", "L2", -260, 240), blk("b3", "relay", "relay=NC", -58, 200),
+   blk("b4", "bulb", "L1", 120, 340)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0], ["b1", 0, "b3", 0], ["b3", 0, "goal", 0],
+   ["src", 0, "b3", 1], ["b3", 1, "b4", 0], ["b4", 0, "goal", 0]])
+print("ok")

@@ -12,4 +12,5 @@ if grep -q "SCRIPT ERROR" "$out"; then
 	grep -A2 "SCRIPT ERROR" "$out" | sort | uniq -c | sort -rn | head -20
 	echo "STRESS FAILED"; exit 1
 fi
+tools/levelgen/check.sh || { echo "STRESS FAILED"; exit 1; }
 echo "STRESS OK: no script errors"

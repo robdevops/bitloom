@@ -37,7 +37,10 @@
       "sw=A"
     ]
   },
-  "stars": [3, 4],
+  "stars": [
+    3,
+    4
+  ],
   "new_blocks": [
     "relay"
   ],
