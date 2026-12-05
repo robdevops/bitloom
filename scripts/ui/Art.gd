@@ -309,14 +309,13 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 		# leads line up with the sockets: current comes in at the top and
 		# leaves at the bottom.
 		"bulb":
-			# a lamp: a circle with a cross in it
-			var r := h * 0.52
-			ci.draw_line(c + Vector2(0, -h * 0.98), c + Vector2(0, -r), col, w, true)
-			ci.draw_line(c + Vector2(0, r), c + Vector2(0, h * 0.98), col, w, true)
-			ci.draw_arc(c, r, 0, TAU, 40, col, w, true)
-			var d := r * 0.707
-			ci.draw_line(c + Vector2(-d, -d), c + Vector2(d, d), col, w * 0.9, true)
-			ci.draw_line(c + Vector2(d, -d), c + Vector2(-d, d), col, w * 0.9, true)
+			# a light globe: glass, filament and screw base
+			ci.draw_arc(c + Vector2(0, -h * 0.2), h * 0.55, PI * 0.72, PI * 2.28, 32, col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.3, h * 0.28), c + Vector2(-h * 0.3, h * 0.6), col, w, true)
+			ci.draw_line(c + Vector2(h * 0.3, h * 0.28), c + Vector2(h * 0.3, h * 0.6), col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.3, h * 0.6), c + Vector2(h * 0.3, h * 0.6), col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.2, h * 0.85), c + Vector2(h * 0.2, h * 0.85), col, w, true)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-h * 0.22, h * 0.25), c + Vector2(-h * 0.1, -h * 0.25), c + Vector2(0, h * 0.05), c + Vector2(h * 0.1, -h * 0.25), c + Vector2(h * 0.22, h * 0.25)]), col, w * 0.6, true)
 		"resistor":
 			# a resistor: the zigzag
 			var zz := PackedVector2Array([c + Vector2(0, -h * 0.98), c + Vector2(0, -h * 0.6)])
@@ -330,14 +329,21 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 		"relay", "relay_closed":
 			# a relay, as drawn in textbooks: a coil, a bar, and the switch the
 			# coil's magnet works. The bar keeps the two circuits apart.
-			var cx := c.x - h * 0.72
+			# the coil: a wire wound in overlapping loops
+			var cx := c.x - h * 0.78
+			var ya := c.y - h * 0.62
+			var yb := c.y + h * 0.62
 			var turns := 4
-			var tr := h * 0.15
-			var y0 := c.y - turns * tr
-			ci.draw_line(Vector2(cx, c.y - h * 0.98), Vector2(cx, y0), col, w, true)
-			ci.draw_line(Vector2(cx, y0 + turns * tr * 2), Vector2(cx, c.y + h * 0.98), col, w, true)
-			for i in turns:
-				ci.draw_arc(Vector2(cx, y0 + tr + i * tr * 2), tr, PI * 0.5, PI * 1.5, 14, col, w, true)
+			var pitch := (yb - ya) / turns
+			var lr := pitch * 0.36 # loop height: bigger than the pitch / 2pi, so it loops
+			var cw := h * 0.3 # loop width
+			var coil := PackedVector2Array([Vector2(cx, c.y - h * 0.98)])
+			var steps := turns * 16
+			for i in steps + 1:
+				var t := TAU * turns * i / float(steps)
+				coil.append(Vector2(cx - cw * sin(t), ya + pitch * t / TAU + lr * (1.0 - cos(t))))
+			coil.append(Vector2(cx, c.y + h * 0.98))
+			ci.draw_polyline(coil, col, w * 0.7, true)
 			ci.draw_line(c + Vector2(-h * 0.22, -h * 0.75), c + Vector2(-h * 0.22, h * 0.75), col, w * 1.1, true)
 			_switch_symbol(ci, c + Vector2(h * 0.42, 0), h, col, w, type == "relay_closed", -0.85)
 		"if":

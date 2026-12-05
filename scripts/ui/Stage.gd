@@ -42,6 +42,10 @@ var _tap_told := false
 var _tap_pos := Vector2.ZERO # the loose end of a held wire: follows the pointer
 var _press_done := false # this press already did its job; ignore its release
 var _drag_block = null
+## Tap-to-move: a block tapped once (not on its setting) is held and follows
+## the pointer until the next tap puts it down.
+var _held_block = null
+var _held_told := false
 var _new_drag = null
 var _hover_port = null
 var _fx: Array = []
@@ -64,6 +68,7 @@ func setup(lvl: LevelData, g: CircuitGraph) -> void:
 	level = lvl
 	graph = g
 	_tap_wire = null
+	_held_block = null
 	graph.set_io(level)
 	if not edited.is_connected(_refresh_power):
 		edited.connect(_refresh_power)
@@ -436,6 +441,16 @@ func _remove_wire(wi: int, at: Vector2) -> void:
 
 func _press(p: Vector2) -> void:
 	_reset_if_running()
+	if _held_block != null:
+		var hid: String = _held_block["id"]
+		_held_block = null
+		_press_done = true
+		var hn: BlockNode = nodes.get(hid)
+		if hn != null:
+			hn.position = p + Vector2(-hn.size.x * 0.5, -hn.size.y * 0.5)
+			hn.lifted = false
+			_place_block(hid)
+		return
 	if _tap_wire != null:
 		var end: Dictionary = _tap_wire
 		_tap_wire = null
@@ -477,7 +492,8 @@ func _press(p: Vector2) -> void:
 	var id := _node_at(p)
 	if id != "":
 		var n: BlockNode = nodes[id]
-		var on_chip := BlockDefs.has_params(n.type) # tap anywhere on the block: a bigger target
+		# a tap on the setting changes it; a tap anywhere else picks the block up
+		var on_chip := BlockDefs.has_params(n.type) and n.chip_rect().grow(6).has_point(p - n.position)
 		_drag_block = {"id": id, "offset": n.position - p, "start": p, "held": 0.0, "moved": false, "chip": on_chip}
 		move_child(n, get_child_count() - 2)
 		return
@@ -504,6 +520,11 @@ func _motion(p: Vector2) -> void:
 			trash_hover = p.x < 0.0
 			n.doomed = trash_hover
 			n.queue_redraw()
+	elif _held_block != null:
+		var hn: BlockNode = nodes.get(_held_block["id"])
+		if hn != null:
+			hn.position = p - hn.size * 0.5
+			hn.queue_redraw()
 	elif _tap_wire != null:
 		_tap_pos = p
 		_hover_port = _port_at(p, "in" if _tap_wire.has("from") else "out")
@@ -541,18 +562,18 @@ func _release(p: Vector2) -> void:
 				if _drag_block["chip"]:
 					_cycle_param(id)
 				else:
-					n.bump(1.05)
-					Sfx.play("tap", 0.8)
+					# a tap: hold it until the next tap puts it down
+					_held_block = {"id": id}
+					n.lifted = true
+					move_child(n, get_child_count() - 2)
+					Sfx.play("pickup")
+					if not _held_told:
+						_held_told = true
+						message.emit("Now tap where it should go.")
 			elif p.x < 0.0:
 				delete_block(id)
 			else:
-				var target := _snap(n.position, n.size)
-				graph.blocks[id]["pos"] = to_board(target)
-				var tw := n.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-				tw.tween_property(n, "position", target, 0.12)
-				n.land()
-				Sfx.play("snap")
-				edited.emit()
+				_place_block(id)
 			n.queue_redraw()
 		trash_hover = false
 		_drag_block = null
@@ -586,6 +607,19 @@ func _join(end: Dictionary, port: Dictionary) -> void:
 	var at := port_pos(port["id"], port["io"] == "in", port["idx"])
 	ring(at, Art.ACCENT)
 	burst(at, Art.WIRE_HOT, 6)
+	edited.emit()
+
+
+## Settles a moved block onto the grid where it was put down.
+func _place_block(id: String) -> void:
+	var n: BlockNode = nodes[id]
+	var target := _snap(n.position, n.size)
+	graph.blocks[id]["pos"] = to_board(target)
+	var tw := n.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "position", target, 0.12)
+	n.land()
+	n.queue_redraw()
+	Sfx.play("snap")
 	edited.emit()
 
 

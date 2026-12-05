@@ -452,6 +452,23 @@ func _ready() -> void:
 	pp.stage._press(Vector2(pp.stage.size.x - 30, pp.stage.size.y * 0.5))
 	pp.stage._release(Vector2(pp.stage.size.x - 30, pp.stage.size.y * 0.5))
 	print("CHECK tap elsewhere drops a held wire: ", pp.stage._tap_wire == null and bg.wire_from(b1, 0) < 0)
+	# tap a block (not its setting) to pick it up, tap again to put it down
+	var bn: BlockNode = pp.stage.nodes[b1]
+	var grab: Vector2 = bn.position + Vector2(20, bn.size.y * 0.5)
+	pp.stage._press(grab)
+	pp.stage._release(grab)
+	var was_held: bool = pp.stage._held_block != null
+	var dest: Vector2 = grab + Vector2(240, 160)
+	pp.stage._motion(dest)
+	pp.stage._press(dest)
+	pp.stage._release(dest)
+	await _wait(0.3)
+	print("CHECK tap, tap moves a block: ", was_held and pp.stage._held_block == null and bn.position.distance_to(dest - bn.size * 0.5) < 40.0)
+	var chip_p: Vector2 = bn.position + bn.chip_rect().get_center()
+	var before: String = bg.blocks[b1]["param"]
+	pp.stage._press(chip_p)
+	pp.stage._release(chip_p)
+	print("CHECK tap on a setting still changes it: ", bg.blocks[b1]["param"] != before and pp.stage._held_block == null)
 	# a short circuit is caught, explained, and never crashes
 	main.show_puzzle(p0 + 1)
 	await _wait(0.6)
