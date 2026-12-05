@@ -50,9 +50,11 @@ func update(dt: float) -> void:
 		if m["short"]:
 			Sfx.play("error")
 			Sfx.play("spill", 1.4, -2.0)
-			stage.burst(stage.src_port(), Art.BAD, 24)
-			stage.burst(stage.goal_port(), Art.BAD, 24)
-			stage.shake(8.0)
+			stage.burst(stage.src_port(), Art.BAD, 50)
+			stage.burst(stage.goal_port(), Art.BAD, 50)
+			stage.burst(stage.src_port(), Color.WHITE, 30)
+			stage.burst(stage.goal_port(), Art.BEADS["on"], 30)
+			stage.shake(14.0)
 		elif (m["bright"] as Dictionary).values().has("lit") or (m["bright"] as Dictionary).values().has("dim"):
 			Sfx.play("plug", 1.4, -6.0)
 	while _landed_n < moments.size() and t >= START + _landed_n * STEP + LAND_AT:

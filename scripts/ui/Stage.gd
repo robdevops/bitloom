@@ -805,6 +805,34 @@ func _draw_flags(ci: CanvasItem) -> void:
 		_tag(ci, Vector2(r.get_center().x, r.end.y + 24), t.to_upper(), Art.BAD.lightened(0.15), 0)
 
 
+## A short circuit while powered: hot sparks fly off the shorted wires and
+## smoke curls up, for as long as the short lasts.
+var _short_smoke_t := 0.0
+
+func _short_fx(delta: float) -> void:
+	if runner == null or not level.is_power() or not power_view.get("short", false) or _fx.size() > 700:
+		return
+	var hot: Array = []
+	for i in graph.wires.size():
+		var w: Dictionary = graph.wires[i]
+		if w["from"] == CircuitGraph.SRC or w["to"] == CircuitGraph.GOAL:
+			hot.append(i)
+	if hot.is_empty():
+		return
+	for k in 9:
+		var pts := wire_pts(hot[randi() % hot.size()])
+		var at := pts[randi() % pts.size()]
+		var v := Vector2.from_angle(randf() * TAU) * randf_range(120.0, 420.0) + Vector2(0, -120)
+		_fx.append({"kind": "zap", "pos": at, "vel": v, "life": 0.0, "max": randf_range(0.25, 0.6),
+			"col": [Color.WHITE, Art.BEADS["on"], Color("ffb347")].pick_random(), "size": randf_range(2.5, 4.5)})
+	_short_smoke_t -= delta
+	if _short_smoke_t <= 0.0:
+		_short_smoke_t = 0.03
+		var pts := wire_pts(hot[randi() % hot.size()])
+		_fx.append({"kind": "smoke", "pos": pts[randi() % pts.size()], "vel": Vector2(randf_range(-20, 20), randf_range(-70, -40)),
+			"life": 0.0, "max": randf_range(1.4, 2.4), "size": randf_range(14.0, 26.0), "col": Color(0.72, 0.72, 0.76)})
+
+
 func ring(at: Vector2, col: Color) -> void:
 	_fx.append({"kind": "ring", "pos": at, "life": 0.0, "max": 0.45, "col": col})
 
@@ -830,11 +858,18 @@ func _process(delta: float) -> void:
 		if f["kind"] == "spark":
 			f["pos"] += f["vel"] * delta
 			f["vel"] *= 0.9
+		elif f["kind"] == "zap":
+			f["pos"] += f["vel"] * delta
+			f["vel"].y += 600.0 * delta # hot metal falls
+		elif f["kind"] == "smoke":
+			f["pos"] += f["vel"] * delta
+			f["vel"].x += sin(f["life"] * 2.5 + f["size"]) * 30.0 * delta
 		elif f["kind"] == "confetti":
 			f["pos"] += f["vel"] * delta
 			f["vel"].y += 120.0 * delta
 			f["vel"].x = sin(f["life"] * 3.0 + f["rot"]) * 60.0
 			f["rot"] += f["spin"] * delta
+	_short_fx(delta)
 	_fx = _fx.filter(func(f): return f["life"] < f["max"])
 	_src_pulse = maxf(0.0, _src_pulse - delta * 3.0)
 	_shake = maxf(0.0, _shake - delta * 30.0)
@@ -926,7 +961,7 @@ func _draw_strip(top: bool) -> void:
 		if power_view.get("short", false):
 			draw += "  \u00b7  SHORT!"
 		elif not power_view.is_empty():
-			draw += "  \u00b7  giving %s  \u00b7  %s W" % [_amps(bi), _num(bi * level.battery)]
+			draw += "  \u00b7  %s drawn  \u00b7  %s W" % [_amps(bi), _num(bi * level.battery)]
 		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), draw, 13, Art.BAD if power_view.get("short", false) else (Art.GOLD if bi > 0.0005 else Art.MUTED), 1, Art.bold())
 	if top and not level.is_power() and level.can_peek():
 		var hint := ("tick %d" if level.is_memory() else "step %d") % (peek + 1) if peek >= 0 \
@@ -1051,7 +1086,10 @@ func _draw_power_tags(ci: CanvasItem) -> void:
 					lines.append("%s Ω" % _num(ohms))
 		if not is_nan(across) and not short:
 			var i: float = coil.get(id, 0.0) if n.type == "relay" else amps.get(id, 0.0)
-			lines.append("%s V across · %s" % [_num(absf(across)), _amps(absf(i))])
+			var reading := "%s V across · %s" % [_num(absf(across)), _amps(absf(i))]
+			if n.type == "bulb":
+				reading += " · %s W" % _num(absf(across * i)) # power = volts x amps
+			lines.append(reading)
 		var y0: float = n.size.y * 0.5 - (lines.size() - 1) * 10.0
 		for k in lines.size():
 			_tag(ci, n.position + Vector2(n.size.x + 4, y0 + k * 20.0), lines[k], Art.MUTED if k == 0 else Art.TEXT, -1)
@@ -1238,6 +1276,15 @@ func _draw_overlay() -> void:
 		match f["kind"]:
 			"spark":
 				ci.draw_circle(f["pos"], f["size"] * (1.0 - k), Color(f["col"], 1.0 - k), true, -1.0, true)
+			"zap":
+				var tail: Vector2 = f["pos"] - (f["vel"] as Vector2) * 0.05
+				ci.draw_line(tail, f["pos"], Color(f["col"], 1.0 - k), f["size"], true)
+			"smoke":
+				# a soft puff: layered circles, densest in the middle
+				var sr: float = f["size"] * (1.0 + 2.2 * k)
+				var sa: float = 0.2 * (1.0 - k) * minf(1.0, k * 6.0)
+				for q in 4:
+					ci.draw_circle(f["pos"], sr * (1.0 - q * 0.22), Color(f["col"], sa), true, -1.0, true)
 			"ring":
 				ci.draw_arc(f["pos"], 14.0 + 34.0 * ease(k, 0.4), 0, TAU, 36, Color(f["col"], 1.0 - k), 4.0 * (1.0 - k) + 1.0, true)
 			"confetti":
