@@ -3,7 +3,7 @@
   "pack": "power",
   "title": "Side by Side",
   "concept": "Parallel circuits",
-  "brief": "Give each bulb its own path from + to − and they are in parallel. Each gets the full 6 volts, so both shine brightly (the battery works twice as hard). In circuits a socket can take several wires: drag a second wire from the same socket to branch.",
+  "brief": "Give each bulb its own path from + to − and they are in parallel. Each gets the full 6 volts, so both shine brightly. The battery works twice as hard: the top strip shows it giving 2 A instead of 1 A. Power is volts × amps, measured in watts, so 6 V × 2 A = 12 W. In circuits a socket can take several wires: drag a second wire from the same socket to branch.",
   "hint": "Two wires from +, one to each {bulb}. Both bulbs to −.",
   "battery": 6,
   "inputs": [],

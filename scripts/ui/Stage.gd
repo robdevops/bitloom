@@ -744,7 +744,14 @@ func _draw_strip(top: bool) -> void:
 		label += ":  " + str(names[0]) # say which letter the beads are
 	Art.text(self, Vector2(rect.position.x + 14, rect.get_center().y), label, 13, Art.ACCENT if top else Art.GOLD, -1, Art.bold())
 	if top and level.is_power():
-		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), "%d V battery" % int(level.battery), 13, Art.MUTED, 1, Art.bold())
+		# what the battery is giving right now: its current and power (V x A)
+		var draw := "%d V battery" % int(level.battery)
+		var bi: float = absf(power_view.get("battery_i", 0.0))
+		if power_view.get("short", false):
+			draw += "  \u00b7  SHORT!"
+		elif not power_view.is_empty():
+			draw += "  \u00b7  giving %s  \u00b7  %s W" % [_amps(bi), _num(bi * level.battery)]
+		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), draw, 13, Art.BAD if power_view.get("short", false) else (Art.GOLD if bi > 0.0005 else Art.MUTED), 1, Art.bold())
 	if top and level.is_memory():
 		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), "each bead = one tick", 13, Art.MUTED, 1, Art.bold())
 	var r := _bead_r()
