@@ -13,6 +13,7 @@ func _init() -> void:
 	_test_levels()
 	_test_progress_and_sound()
 	_test_power()
+	_test_scoring()
 	_test_gates()
 	print("\n%d passed, %d failed" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
@@ -24,6 +25,28 @@ func _near(a: float, b: float) -> bool:
 
 func _power_level(n: int) -> LevelData:
 	return LevelData.load_file(LevelData.POWER_PACK[n - 1])
+
+
+func _test_scoring() -> void:
+	var lvl := LevelData.load_file(LevelData.ALL[2])
+	var g := CircuitGraph.from_dict(lvl.solution)
+	var n := g.scored_blocks().size()
+	# a block lying on the board, unwired: free
+	g.add_block("reverse", "", Vector2(900, 900), "loose")
+	_check(g.scored_blocks().size() == n, "scoring: unwired block is free")
+	# wired from IN but going nowhere: free
+	g.multi = true # a second wire from IN, keeping the solution's own
+	g.connect_ports(CircuitGraph.SRC, 0, "loose", 0)
+	_check(g.scored_blocks().size() == n, "scoring: dead-end block is free")
+	_check(lvl.star_rating(g.scored_blocks().size()) == 3, "scoring: still 3 stars with loose blocks")
+	# wired into the working circuit: counts
+	var g2 := CircuitGraph.new()
+	g2.add_block("reverse", "", Vector2.ZERO, "r1")
+	g2.add_block("reverse", "", Vector2.ZERO, "r2")
+	g2.connect_ports(CircuitGraph.SRC, 0, "r1", 0)
+	g2.connect_ports("r1", 0, "r2", 0)
+	g2.connect_ports("r2", 0, CircuitGraph.GOAL, 0)
+	_check(g2.scored_blocks().size() == 2, "scoring: connected but unneeded blocks count")
 
 
 func _test_power() -> void:
@@ -218,6 +241,7 @@ func _test_levels() -> void:
 		var r := lvl.run(g)
 		_check(not r.has("error") and r["success"], name + ": reference solution solves it")
 		_check(lvl.star_rating(g.user_blocks().size()) == 3, name + ": solution earns 3 stars")
+		_check(g.scored_blocks().size() == g.user_blocks().size(), name + ": every solution block counts")
 		for id in g.user_blocks():
 			var t: String = g.blocks[id]["type"]
 			_check(lvl.tools.has(t), name + ": solution uses allowed block " + t)

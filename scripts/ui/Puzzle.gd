@@ -166,10 +166,13 @@ func _draw() -> void:
 	Art.text(self, Vector2(66, 19), "%d  %s" % [level.id, level.title], 18, Art.TEXT, -1, Art.bold())
 	Art.text(self, Vector2(66, 39), level.concept, 12, Art.ACCENT, -1)
 	# block count and star target, placed left of the buttons
-	var used := graph.user_blocks().size()
+	var used := graph.scored_blocks().size()
+	var loose := graph.user_blocks().size() - used
 	var right := _btn_sound.position.x - 16.0
 	var stars := level.star_rating(used) if level.stars[0] < 99 else 3
 	var info := "Blocks: %d" % used
+	if loose > 0:
+		info += "  (+%d not wired in)" % loose
 	Art.text(self, Vector2(right, 18), info, 13, Art.MUTED, 1, Art.bold())
 	for k in 3:
 		Art.draw_star(self, Vector2(right - 46 + k * 17, 38), 7, k < stars)
@@ -292,7 +295,7 @@ func _set_state(s: String) -> void:
 func _on_finished() -> void:
 	_set_state("done")
 	if _result["success"]:
-		var n := graph.user_blocks().size()
+		var n := graph.scored_blocks().size()
 		var stars := level.star_rating(n)
 		Game.set_stars(index, stars)
 		Sfx.play("win")

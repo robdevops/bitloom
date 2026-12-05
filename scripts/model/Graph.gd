@@ -80,6 +80,29 @@ func user_blocks() -> Array:
 	return out
 
 
+## The blocks that count towards the score: those on a wired path from IN to
+## GOAL. Blocks left lying about, or wired up but going nowhere, change nothing,
+## so they cost nothing; every block in the working circuit counts.
+func scored_blocks() -> Array:
+	var fwd := {SRC: true}
+	var back := {GOAL: true}
+	var grew := true
+	while grew:
+		grew = false
+		for w in wires:
+			if fwd.has(w["from"]) and not fwd.has(w["to"]):
+				fwd[w["to"]] = true
+				grew = true
+			if back.has(w["to"]) and not back.has(w["from"]):
+				back[w["from"]] = true
+				grew = true
+	var out: Array = []
+	for id in user_blocks():
+		if fwd.has(id) and back.has(id):
+			out.append(id)
+	return out
+
+
 func count_type(t: String) -> int:
 	var n := 0
 	for id in blocks:
