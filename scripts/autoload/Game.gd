@@ -7,6 +7,11 @@ var levels: Array = [] # Array[LevelData]
 var _stars := {} # level index -> best stars
 var _boards := {} # level index -> CircuitGraph dictionary
 var speed := 1.0
+var tutorial_done := false
+var _fails := {} # level index -> runs that did not solve it
+var _briefs := {} # level index -> true once its help card was opened
+
+const HINT_AFTER := 3 ## failed runs before the hint unlocks
 
 
 func _ready() -> void:
@@ -41,6 +46,33 @@ func is_unlocked(i: int) -> bool:
 	return i == 0 or get_stars(i - 1) > 0
 
 
+func fails(i: int) -> int:
+	return _fails.get(i, 0)
+
+
+func add_fail(i: int) -> void:
+	_fails[i] = fails(i) + 1
+	_save()
+
+
+func hint_unlocked(i: int) -> bool:
+	return fails(i) >= HINT_AFTER
+
+
+func brief_seen(i: int) -> bool:
+	return _briefs.has(i)
+
+
+func mark_brief_seen(i: int) -> void:
+	_briefs[i] = true
+	_save()
+
+
+func finish_tutorial() -> void:
+	tutorial_done = true
+	_save()
+
+
 func save_board(i: int, g: CircuitGraph) -> void:
 	_boards[i] = g.to_dict()
 	_save()
@@ -59,7 +91,11 @@ func _save() -> void:
 	for i in _boards:
 		cfg.set_value("boards", str(i), JSON.stringify(_boards[i]))
 	cfg.set_value("settings", "sound", Sfx.enabled)
-	cfg.set_value("settings", "speed", speed)
+	for i in _fails:
+		cfg.set_value("fails", str(i), _fails[i])
+	for i in _briefs:
+		cfg.set_value("briefs", str(i), true)
+	cfg.set_value("settings", "tutorial_done", tutorial_done)
 	cfg.save(SAVE_PATH)
 
 
@@ -76,7 +112,14 @@ func _load() -> void:
 			if d is Dictionary:
 				_boards[int(k)] = d
 	Sfx.enabled = cfg.get_value("settings", "sound", true)
-	speed = cfg.get_value("settings", "speed", 1.0)
+	for sec in ["fails", "briefs"]:
+		if cfg.has_section(sec):
+			for k in cfg.get_section_keys(sec):
+				if sec == "fails":
+					_fails[int(k)] = int(cfg.get_value(sec, k))
+				else:
+					_briefs[int(k)] = true
+	tutorial_done = cfg.get_value("settings", "tutorial_done", false)
 
 
 func save_settings() -> void:

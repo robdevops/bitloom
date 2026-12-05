@@ -23,15 +23,17 @@ godot --path .
 The game controls:
 - **Drag from a block in the toolbar** to place it. **Tap** a block in the toolbar to drop it in a free spot.
 - **Drag from socket to socket** to wire. **Tap a wire** to remove it.
-- **Tap a block's label** to change its question or setting.
+- **Tap a block** that has a setting to change its question or setting.
 - **Long-press** a block, or drag it back onto the toolbar, to delete it.
-- **Run** plays the circuit. **1x / 2x / 4x** sets the playback speed.
+- **Run** plays the circuit.
+- **?** opens the puzzle's instructions. The first puzzle you open shows a one-screen tour of the controls, which you can see again from the instructions card.
+- **Hint** unlocks after 3 runs that don't solve the puzzle. The dots under it count those runs.
 
 Progress (stars) and each level's circuit are saved to `user://progress.cfg`.
 
 ## What's in this build
 
-- **Logic Lab pack (coding layer):** 10 levels that cover filtering, partitioning, chained conditions, stacks, loops, interleaving, indexing, pipelines and sorting tabular data. See [docs/DESIGN.md](docs/DESIGN.md) for the level table, block reference, and the planned **Logic Gates** and **Electrics** packs. Each layer is a separate pack, and layers never mix within a level.
+- **Logic Lab pack (coding layer):** 10 levels that cover filtering, partitioning, chained conditions, stacks, loops, interleaving, indexing, pipelines and sorting tabular data. See [docs/DESIGN.md](docs/DESIGN.md) for the level table, block reference, and the planned **Logic Gates** and **Electronics** packs. Each layer is a separate pack, and layers never mix within a level.
 - **Look:** crisp vector graphics throughout, with no bitmaps. Spring and squash tweens, particles and confetti.
 - **Sound:** all sound effects are synthesised at runtime, so the game ships no audio assets.
 - **Mobile-ready controls:** large touch targets, and no interaction needs hover.

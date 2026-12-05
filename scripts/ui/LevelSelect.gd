@@ -56,7 +56,7 @@ func _draw() -> void:
 	Art.text(self, Vector2(size.x - 40, 48), "%d / %d" % [Game.total_stars(), Game.levels.size() * 3], 24, Art.GOLD, 1, Art.bold())
 	Art.draw_star(self, Vector2(size.x - 40 - Art.text_width("%d / %d" % [Game.total_stars(), Game.levels.size() * 3], 24, Art.bold()) - 24, 48), 14, true)
 	# the three layers: one pack per layer, never mixed in one puzzle
-	var tabs := [["Coding", true], ["Logic Gates", false], ["Electrics", false]]
+	var tabs := [["Coding", true], ["Logic Gates", false], ["Electronics", false]]
 	var x := 104.0
 	for tab in tabs:
 		var label: String = tab[0]

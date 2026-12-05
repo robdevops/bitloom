@@ -2,8 +2,8 @@ class_name Puzzle
 extends Control
 ## One puzzle screen: top bar, toolbar of blocks, the Stage, and dialogs.
 
-const TOP := 80.0
-const TOOL_W := 132.0
+const TOP := 54.0
+const TOOL_W := 90.0
 
 var main # Main
 var index := 0
@@ -14,7 +14,6 @@ var stage: Stage
 var _tools: Array = [] # ToolButton
 var _btn_back: PillButton
 var _btn_run: PillButton
-var _btn_speed: PillButton
 var _btn_clear: PillButton
 var _btn_hint: PillButton
 var _btn_info: PillButton
@@ -25,6 +24,8 @@ var _toast_label: RichTextLabel
 var _toast_tween: Tween
 var _dialog: Control = null
 var _result: Dictionary = {}
+var _info_new := false # the ? button glows until a level's new blocks have been read about
+var _tutorial: Tutorial = null
 
 
 func setup(m, i: int) -> void:
@@ -50,23 +51,23 @@ func _ready() -> void:
 		add_child(tb)
 		_tools.append(tb)
 
-	_btn_back = PillButton.make("", "back", Vector2(64, 60))
+	_btn_back = PillButton.make("", "back", Vector2(44, 40))
 	_btn_back.pressed.connect(_go_back)
-	_btn_info = PillButton.make("", "info", Vector2(64, 60))
+	_btn_info = PillButton.make("", "info", Vector2(44, 40))
 	_btn_info.pressed.connect(func(): _show_brief())
-	_btn_hint = PillButton.make("Hint", "hint", Vector2(120, 60))
-	_btn_hint.pressed.connect(func(): toast(level.hint, 7.0))
-	_btn_clear = PillButton.make("Clear", "clear", Vector2(124, 60))
+	_btn_hint = PillButton.make("Hint", "hint", Vector2(84, 40))
+	_btn_hint.pressed.connect(_on_hint)
+	_btn_clear = PillButton.make("Clear", "clear", Vector2(88, 40))
 	_btn_clear.pressed.connect(_on_clear)
-	_btn_speed = PillButton.make("1x", "speed", Vector2(100, 60))
-	_btn_speed.pressed.connect(_on_speed)
-	_btn_run = PillButton.make("Run", "play", Vector2(150, 60), Art.ACCENT)
+	_btn_run = PillButton.make("Run", "play", Vector2(104, 40), Art.ACCENT)
 	_btn_run.text_color = Art.INK
-	_btn_run.font_size = 24
+	_btn_run.font_size = 17
 	_btn_run.pressed.connect(_on_run)
-	for b in [_btn_back, _btn_info, _btn_hint, _btn_clear, _btn_speed, _btn_run]:
+	for b in [_btn_back, _btn_info, _btn_hint, _btn_clear, _btn_run]:
+		if b != _btn_run:
+			b.font_size = 15
 		add_child(b)
-	_update_speed_label()
+	_update_hint()
 
 	_toast = PanelContainer.new()
 	_toast.add_theme_stylebox_override("panel", _pad(Art.stylebox(Color("232d42"), 16, Art.ACCENT, 2, 10), 22, 14))
@@ -79,7 +80,9 @@ func _ready() -> void:
 	resized.connect(_layout)
 	_layout()
 	_refresh_tools()
-	_show_brief()
+	_info_new = not level.new_blocks.is_empty() and not Game.brief_seen(index)
+	if not Game.tutorial_done:
+		show_tutorial.call_deferred()
 
 
 func _pad(sb: StyleBoxFlat, h: float, v: float) -> StyleBoxFlat:
@@ -96,17 +99,17 @@ func _layout() -> void:
 	stage.position = Vector2(TOOL_W, TOP)
 	stage.size = Vector2(w - TOOL_W, h - TOP)
 	stage.set_meta("base_x", TOOL_W)
-	var y := TOP + 16.0
+	var y := TOP + 10.0
 	for tb in _tools:
 		tb.position = Vector2((TOOL_W - tb.size.x) * 0.5, y)
-		y += tb.size.y + 14.0
-	_btn_back.position = Vector2(14, 10)
-	var x := w - 14.0
-	for b in [_btn_run, _btn_speed, _btn_clear, _btn_hint, _btn_info]:
+		y += tb.size.y + 9.0
+	_btn_back.position = Vector2(10, 7)
+	var x := w - 10.0
+	for b in [_btn_run, _btn_clear, _btn_hint, _btn_info]:
 		x -= b.size.x
-		b.position = Vector2(x, 10)
-		x -= 10.0
-	_toast.position = Vector2(TOOL_W + (w - TOOL_W) * 0.5 - _toast.size.x * 0.5, TOP + Stage.STRIP_H + 14)
+		b.position = Vector2(x, 7)
+		x -= 8.0
+	_toast.position = Vector2(TOOL_W + (w - TOOL_W) * 0.5 - _toast.size.x * 0.5, TOP + Stage.STRIP_H + 10)
 
 
 func _process(delta: float) -> void:
@@ -124,30 +127,36 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, w, TOP), Art.BG)
 	draw_rect(Rect2(0, TOP, TOOL_W, size.y - TOP), Art.BG)
 	# title
-	Art.text(self, Vector2(96, 30), "%d  %s" % [level.id, level.title], 26, Art.TEXT, -1, Art.bold())
-	Art.text(self, Vector2(96, 58), level.concept, 16, Art.ACCENT, -1)
+	Art.text(self, Vector2(66, 19), "%d  %s" % [level.id, level.title], 18, Art.TEXT, -1, Art.bold())
+	Art.text(self, Vector2(66, 39), level.concept, 12, Art.ACCENT, -1)
 	# block count and star target, placed left of the buttons
 	var used := graph.user_blocks().size()
-	var right := _btn_info.position.x - 24.0
+	var right := _btn_info.position.x - 16.0
 	var stars := level.star_rating(used) if level.stars[0] < 99 else 3
 	var info := "Blocks: %d" % used
-	Art.text(self, Vector2(right, 28), info, 18, Art.MUTED, 1, Art.bold())
+	Art.text(self, Vector2(right, 18), info, 13, Art.MUTED, 1, Art.bold())
 	for k in 3:
-		Art.draw_star(self, Vector2(right - 72 + k * 26, 56), 10, k < stars)
+		Art.draw_star(self, Vector2(right - 46 + k * 17, 38), 7, k < stars)
+	if _info_new:
+		var k := fmod(Time.get_ticks_msec() / 1000.0, 1.4) / 1.4
+		var ir := Rect2(_btn_info.position, _btn_info.size)
+		Art.panel(self, ir.grow(2 + 7 * k), Color(0, 0, 0, 0), 14 + 7 * k, Color(Art.ACCENT, 1.0 - k), 3)
 	# toolbar
-	var tr := Rect2(10, TOP + 4, TOOL_W - 20, size.y - TOP - 14)
-	Art.panel(self, tr, Color(Art.BAD, 0.25) if stage.trash_hover else Art.PANEL, 20, Art.BAD if stage.trash_hover else Art.PANEL_LINE, 2)
+	var tr := Rect2(7, TOP + 3, TOOL_W - 14, size.y - TOP - 10)
+	Art.panel(self, tr, Color(Art.BAD, 0.25) if stage.trash_hover else Art.PANEL, 14, Art.BAD if stage.trash_hover else Art.PANEL_LINE, 2)
 	if _tools.is_empty():
-		Art.text(self, Vector2(TOOL_W * 0.5, TOP + 60), "no blocks", 15, Art.MUTED)
-		Art.text(self, Vector2(TOOL_W * 0.5, TOP + 82), "needed!", 15, Art.MUTED)
-	var trash_c := Vector2(TOOL_W * 0.5, size.y - 60)
-	Art.draw_icon(self, "bin", trash_c, 30, Art.BAD if stage.trash_hover else Art.PANEL_LINE, 3.0)
-	Art.text(self, trash_c + Vector2(0, 32), "drop to delete", 12, Art.BAD if stage.trash_hover else Art.MUTED)
+		Art.text(self, Vector2(TOOL_W * 0.5, TOP + 40), "no blocks", 11, Art.MUTED)
+		Art.text(self, Vector2(TOOL_W * 0.5, TOP + 55), "needed!", 11, Art.MUTED)
+	var trash_c := Vector2(TOOL_W * 0.5, size.y - 40)
+	Art.draw_icon(self, "bin", trash_c, 20, Art.BAD if stage.trash_hover else Art.PANEL_LINE, 3.0)
+	Art.text(self, trash_c + Vector2(0, 21), "drop to delete", 9, Art.BAD if stage.trash_hover else Art.MUTED)
 
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
-		if _dialog != null:
+		if _tutorial != null:
+			_tutorial.close()
+		elif _dialog != null:
 			_close_dialog()
 		else:
 			_go_back()
@@ -219,7 +228,14 @@ func _on_finished() -> void:
 		stage.confetti()
 		get_tree().create_timer(0.7).timeout.connect(func(): _show_complete(stars, n))
 	else:
-		toast(_failure_reason(), 6.0)
+		var was_locked := not Game.hint_unlocked(index)
+		Game.add_fail(index)
+		_update_hint()
+		if was_locked and Game.hint_unlocked(index):
+			toast(_failure_reason() + " The hint is now unlocked.", 7.0)
+			_btn_hint.bump()
+		else:
+			toast(_failure_reason(), 6.0)
 
 
 func _failure_reason() -> String:
@@ -237,16 +253,19 @@ func _failure_reason() -> String:
 	return "%d extra bead%s reached the goal." % [out.size() - goal.size(), "" if out.size() - goal.size() == 1 else "s"]
 
 
-func _on_speed() -> void:
-	Game.speed = {1.0: 2.0, 2.0: 4.0}.get(Game.speed, 1.0)
-	if stage.runner != null:
-		stage.runner.speed = Game.speed
-	_update_speed_label()
-	Game.save_settings()
+func _on_hint() -> void:
+	if Game.hint_unlocked(index):
+		toast(level.hint, 7.0)
+	else:
+		var left := Game.HINT_AFTER - Game.fails(index)
+		Sfx.play("error", 1.2, -6.0)
+		toast("The hint unlocks after %d runs that don't solve the puzzle. %d to go!" % [Game.HINT_AFTER, left])
 
 
-func _update_speed_label() -> void:
-	_btn_speed.set_label("%dx" % int(Game.speed))
+func _update_hint() -> void:
+	var open := Game.hint_unlocked(index)
+	_btn_hint.locked = not open
+	_btn_hint.pips = Vector2i.ZERO if open else Vector2i(Game.fails(index), Game.HINT_AFTER)
 
 
 func _on_clear() -> void:
@@ -283,6 +302,44 @@ func toast(t: String, secs := 4.0) -> void:
 	_toast_tween.tween_property(_toast, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_toast_tween.chain().tween_interval(secs)
 	_toast_tween.chain().tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+
+# ---------------------------------------------------------------- tutorial
+
+## Dims the screen and points at the main controls. Shown once, on the first
+## puzzle opened, and again from the help card's "Show tips".
+func show_tutorial() -> void:
+	if _tutorial != null:
+		return
+	_layout()
+	var w := size.x
+	var h := size.y
+	var cx := TOOL_W + (w - TOOL_W) * 0.5
+	var src := stage.position + stage.src_port()
+	var goal := stage.position + stage.goal_port()
+	var goal_strip := Rect2(stage.position + Vector2(10, stage.size.y - Stage.STRIP_H), Vector2(stage.size.x - 20, Stage.STRIP_H - 6))
+	var tool_r := Rect2(7, TOP + 3, TOOL_W - 14, minf(h - TOP - 10, 300))
+	var run_r := Rect2(_btn_run.position, _btn_run.size)
+	var info_r := Rect2(_btn_info.position, _btn_info.size)
+	var mid_y := TOP + (h - TOP) * 0.5
+	var tips := [
+		{"holes": [[tool_r, 20]], "text": "Drag blocks from here onto the board",
+			"box": Vector2(TOOL_W + 180, TOP + 150), "to": [Vector2(tool_r.end.x + 4, TOP + 80)]},
+		{"holes": [[Rect2(src - Vector2(18, 18), Vector2(36, 36)), 18], [Rect2(goal - Vector2(18, 18), Vector2(36, 36)), 18]],
+			"text": "Drag from one connector circle to another to lay a wire", "rings": [src, goal],
+			"box": Vector2(cx + 200, mid_y + 40), "to": [src + Vector2(14, 14), goal + Vector2(14, -14)]},
+		{"holes": [[goal_strip, 14]], "text": "Make the beads arrive in this order",
+			"box": Vector2(cx - 300, goal_strip.position.y - 70), "to": [Vector2(cx - 300, goal_strip.position.y - 4)]},
+		{"holes": [[run_r, 18]], "text": "Run to start the beads",
+			"box": Vector2(run_r.get_center().x - 40, TOP + 110), "to": [Vector2(run_r.get_center().x, run_r.end.y + 4)]},
+		{"holes": [[info_r, 18]], "text": "? for instructions",
+			"box": Vector2(info_r.get_center().x - 60, TOP + 110), "to": [Vector2(info_r.get_center().x, info_r.end.y + 4)]},
+	]
+	_tutorial = Tutorial.new()
+	add_child(_tutorial)
+	_tutorial.size = size
+	_tutorial.show_tips(tips, Vector2(cx - 260, mid_y + 40))
+	_tutorial.closed.connect(func(): _tutorial = null; Game.finish_tutorial())
 
 
 # ---------------------------------------------------------------- dialogs
@@ -338,6 +395,9 @@ func _label(t: String, sz: int, col := Art.TEXT, bold := false, wrap := 0.0) -> 
 
 
 func _show_brief() -> void:
+	if _info_new:
+		_info_new = false
+		Game.mark_brief_seen(index)
 	var vb := _open_dialog(720)
 	vb.add_child(_label("PUZZLE %d  /  %s" % [level.id, level.concept.to_upper()], 16, Art.ACCENT, true))
 	vb.add_child(_label(level.title, 38, Art.TEXT, true))
@@ -358,8 +418,12 @@ func _show_brief() -> void:
 	var go := PillButton.make("Let's build", "next", Vector2(240, 68), Art.ACCENT)
 	go.text_color = Art.INK
 	go.pressed.connect(_close_dialog)
+	var tips := PillButton.make("Show tips", "info", Vector2(200, 68))
+	tips.pressed.connect(func(): _close_dialog(); show_tutorial())
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_END
+	hb.add_theme_constant_override("separation", 14)
+	hb.add_child(tips)
 	hb.add_child(go)
 	vb.add_child(hb)
 
@@ -395,7 +459,7 @@ func _show_complete(stars: int, used: int) -> void:
 		nx.pressed.connect(func(): main.show_puzzle(index + 1))
 		hb.add_child(nx)
 	else:
-		var fin := _label("That's the whole logic pack! Gates and Electrics are coming next.", 18, Art.GOLD, true, 548)
+		var fin := _label("That's the whole logic pack! Gates and Electronics are coming next.", 18, Art.GOLD, true, 548)
 		fin.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(fin)
 	vb.add_child(hb)

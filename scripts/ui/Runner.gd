@@ -149,7 +149,7 @@ func _compute_states() -> void:
 		var ext: Vector2 = Art.bead_extent(insts[q[0]["i"]]["bead"], stage._bead_r())
 		var qs := minf(0.62, 22.0 / ext.y)
 		var bead_w := ext.x * qs
-		var lane := node.size.x - 44.0 # right of the icon tile
+		var lane: float = node.size.x - 44.0 # right of the icon tile
 		var step := minf(bead_w + 3.0, (lane - bead_w) / maxf(1.0, m - 1))
 		for j in m:
 			var s: Dictionary = q[j]

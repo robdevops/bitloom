@@ -15,6 +15,17 @@ var disabled := false:
 		disabled = v
 		queue_redraw()
 
+## Looks greyed out but still takes taps (to explain why it's locked).
+var locked := false:
+	set(v):
+		locked = v
+		queue_redraw()
+## Small progress dots along the bottom edge: x filled out of y. Hidden when y is 0.
+var pips := Vector2i.ZERO:
+	set(v):
+		pips = v
+		queue_redraw()
+
 var _down := false
 var _hover := false
 var _tween: Tween
@@ -73,7 +84,7 @@ func _squash(target: float) -> void:
 
 func _draw() -> void:
 	var col := color
-	if disabled:
+	if disabled or locked:
 		col = Color(col, 0.45)
 	elif _down:
 		col = col.darkened(0.12)
@@ -81,7 +92,7 @@ func _draw() -> void:
 		col = col.lightened(0.08)
 	var r := Rect2(Vector2.ZERO, size)
 	Art.panel(self, r, col, minf(18.0, size.y * 0.5), Color(1, 1, 1, 0.07), 1, 6)
-	var tc := Color(text_color, 0.45 if disabled else 1.0)
+	var tc := Color(text_color, 0.45 if (disabled or locked) else 1.0)
 	var isz := minf(size.y * 0.42, 30.0)
 	var tw := Art.text_width(text, font_size, Art.bold()) if text != "" else 0.0
 	var gap := 10.0 if (text != "" and icon != "") else 0.0
@@ -92,3 +103,12 @@ func _draw() -> void:
 		x += isz + gap
 	if text != "":
 		Art.text(self, Vector2(x, size.y * 0.5), text, font_size, tc, -1, Art.bold())
+	if pips.y > 0:
+		var step := 9.0
+		var x0 := size.x * 0.5 - (pips.y - 1) * step * 0.5
+		for k in pips.y:
+			var c := Vector2(x0 + k * step, size.y - 5)
+			if k < pips.x:
+				draw_circle(c, 2.5, Art.GOLD, true, -1.0, true)
+			else:
+				draw_arc(c, 2.5, 0, TAU, 16, Color(Art.TEXT, 0.4), 1.5, true)

@@ -73,4 +73,4 @@ func _draw() -> void:
 	Art.panel(self, Rect2(c - Vector2(380, 92), Vector2(760, 184)), Color(Art.PANEL, 0.92), 32, Art.PANEL_LINE, 2, 22)
 	Art.text(self, c + Vector2(0, -16), Art.GAME_TITLE, 84, Art.TEXT, 0, Art.bold())
 	Art.text(self, c + Vector2(0, 52), "Snap blocks.  Wire circuits.  Sort the beads.", 24, Art.ACCENT)
-	Art.text(self, Vector2(size.x * 0.5, size.y - 36), "Building blocks for the digital age: coding, logic gates and electrics.", 17, Art.MUTED)
+	Art.text(self, Vector2(size.x * 0.5, size.y - 36), "Building blocks for the digital age: coding, logic gates and electronics.", 17, Art.MUTED)

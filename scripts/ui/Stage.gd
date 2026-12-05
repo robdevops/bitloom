@@ -14,12 +14,12 @@ signal edited
 signal message(text: String)
 signal run_reset
 
-const STRIP_H := 100.0
+const STRIP_H := 68.0
 const GRID := 24.0
 const SNAP := 12.0
 const PORT_R := 9.0
 const PORT_HIT := 30.0
-const BEAD_R := 21.0
+const BEAD_R := 14.0
 
 var level: LevelData
 var graph: CircuitGraph
@@ -74,11 +74,11 @@ func to_board(p: Vector2) -> Vector2:
 
 
 func src_port() -> Vector2:
-	return Vector2(size.x * 0.5, STRIP_H - 8)
+	return Vector2(size.x * 0.5, STRIP_H - 6)
 
 
 func goal_port() -> Vector2:
-	return Vector2(size.x * 0.5, size.y - STRIP_H + 8)
+	return Vector2(size.x * 0.5, size.y - STRIP_H + 6)
 
 
 func port_pos(id: String, is_input: bool, idx: int) -> Vector2:
@@ -94,10 +94,10 @@ func _slots(beads: Array, count: int, y: float) -> Array:
 	var out: Array = []
 	if count <= 0:
 		return out
-	var step := 60.0
+	var step := 40.0
 	if not beads.is_empty() and (beads[0] as Bead).is_row():
-		step = Art.row_size((beads[0] as Bead).cells.size(), BEAD_R * 0.85).x + 12.0
-	step = minf(step, (size.x - 200.0) / count)
+		step = Art.row_size((beads[0] as Bead).cells.size(), BEAD_R * 0.85).x + 8.0
+	step = minf(step, (size.x - 140.0) / count)
 	var x0 := size.x * 0.5 - step * (count - 1) * 0.5
 	for i in count:
 		out.append(Vector2(x0 + step * i, y))
@@ -106,7 +106,7 @@ func _slots(beads: Array, count: int, y: float) -> Array:
 
 func source_slot_pos(i: int) -> Vector2:
 	var src := level.source_preview()
-	var s := _slots(src, src.size(), STRIP_H * 0.5 - 4)
+	var s := _slots(src, src.size(), STRIP_H * 0.5 - 2)
 	return s[i] if i < s.size() else src_port()
 
 
@@ -118,7 +118,7 @@ func _goal_count() -> int:
 
 
 func goal_slot_pos(i: int) -> Vector2:
-	var s := _slots(level.goal, _goal_count(), size.y - STRIP_H * 0.5 + 4)
+	var s := _slots(level.goal, _goal_count(), size.y - STRIP_H * 0.5 + 2)
 	return s[i] if i < s.size() else goal_port()
 
 
@@ -591,10 +591,10 @@ func _draw() -> void:
 
 func _draw_strip(top: bool) -> void:
 	var w := size.x
-	var rect := Rect2(12, 8, w - 24, STRIP_H - 16) if top else Rect2(12, size.y - STRIP_H + 8, w - 24, STRIP_H - 16)
-	Art.panel(self, rect, Art.PANEL, 18, Art.PANEL_LINE, 2, 6)
+	var rect := Rect2(8, 5, w - 16, STRIP_H - 11) if top else Rect2(8, size.y - STRIP_H + 6, w - 16, STRIP_H - 11)
+	Art.panel(self, rect, Art.PANEL, 12, Art.PANEL_LINE, 2, 4)
 	var label := "IN" if top else "GOAL"
-	Art.text(self, Vector2(rect.position.x + 22, rect.get_center().y), label, 18, Art.ACCENT if top else Art.GOLD, -1, Art.bold())
+	Art.text(self, Vector2(rect.position.x + 14, rect.get_center().y), label, 13, Art.ACCENT if top else Art.GOLD, -1, Art.bold())
 	var r := _bead_r()
 	if top:
 		var src := level.source_preview()
@@ -676,9 +676,9 @@ func _draw_overlay() -> void:
 		var sz := BlockNode.size_for(_new_drag["type"])
 		var r := Rect2(_new_drag["pos"] - sz * 0.5, sz)
 		var cat: Color = Art.CATS[BlockDefs.get_def(_new_drag["type"])["cat"]]
-		Art.panel(ci, r, Color(Art.PANEL, 0.85), 18, cat, 3, 14)
-		Art.draw_icon(ci, _new_drag["type"], r.position + Vector2(40, sz.y * 0.5), 34, cat)
-		Art.text(ci, r.position + Vector2(80, sz.y * 0.5), BlockDefs.get_def(_new_drag["type"])["name"], 22, Art.TEXT, -1, Art.bold())
+		Art.panel(ci, r, Color(Art.PANEL, 0.85), 10, cat, 2, 10)
+		Art.draw_icon(ci, _new_drag["type"], r.position + Vector2(20, sz.y * 0.5), 19, cat, 2.2)
+		Art.text(ci, r.position + Vector2(38, sz.y * 0.5), BlockDefs.get_def(_new_drag["type"])["name"], 14, Art.TEXT, -1, Art.bold())
 
 	# beads in flight and landed
 	var br := _bead_r()

@@ -14,7 +14,7 @@ The game covers three **layers** of computing. Each layer is its own level pack,
 |---|---|---|---|
 | Coding (built) | Logic Lab | coloured / numbered beads, table rows | If, Count If, Join, Zip, Split, Reverse, For x N, Sort, Bin |
 | Digital logic (planned) | Gate House | bits: 0 / 1 beads | NOT, AND, OR, XOR, then half-adder, latch, counter |
-| Electrics (planned) | Power Plant | pulses of current | battery, switch, bulb, resistor, series / parallel, relay |
+| Electronics (planned) | Power Plant | pulses of current | battery, switch, bulb, resistor, series / parallel, relay |
 
 ## 2. Core loop
 
@@ -90,7 +90,7 @@ The difficulty rises by **one new idea per level**, with composition levels (4, 
 * Progression: single gates, then combining gates, then adders (adding two 2-bit numbers), then memory (latch), then a 2-bit counter.
 * It reuses Stage, wires, the strips and the animation unchanged. Only the block registry and the bead renderer differ. Gates take two input streams and process bit i of A with bit i of B (lock-step), unlike the coding layer's stream operators.
 
-## 7. Pack 3: Power Plant (electrics), planned
+## 7. Pack 3: Power Plant (electronics), planned
 
 * Beads become **charge pulses** moving around a closed loop. The goal strip shows a row of **bulbs** that must light in the right pattern and brightness.
 * Blocks: battery, wire junction, switch (tap to toggle), bulb, resistor (dims), diode (one-way), relay (a switch driven by another circuit, the bridge to logic gates).
@@ -128,7 +128,7 @@ The difficulty rises by **one new idea per level**, with composition levels (4, 
   "tools":  {"if": 1, "sort": 1},        // available blocks and counts
   "options": {"if": ["odd", "even"]},    // optional parameter override
   "stars":  [4, 5],                      // max blocks for 3★ and for 2★
-  "new_blocks": ["sort"],                // introduced in the briefing card
+  "new_blocks": ["sort"],                // the ? button glows until the player reads about these
   "solution": {                          // reference answer, checked by tests
     "blocks": [{"id": "b1", "type": "if", "param": "even", "x": -200, "y": 10}],
     "wires":  [["src", 0, "b1", 0], ["b1", 0, "goal", 0]]

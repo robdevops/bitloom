@@ -21,7 +21,7 @@ var _tween: Tween
 func setup(t: String, s) -> void:
 	type = t
 	stage = s
-	custom_minimum_size = Vector2(104, 104)
+	custom_minimum_size = Vector2(70, 70)
 	size = custom_minimum_size
 	pivot_offset = size * 0.5
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -68,12 +68,12 @@ func _draw() -> void:
 	var cat: Color = Art.CATS[def["cat"]]
 	var alpha := 1.0 if remaining > 0 else 0.4
 	var r := Rect2(Vector2.ZERO, size)
-	Art.panel(self, r, Color(Art.PANEL_HI, alpha), 18, Color(cat, 0.5 * alpha), 2, 6)
-	var tile := Rect2(size.x * 0.5 - 28, 12, 56, 52)
-	Art.panel(self, tile, Color(cat, alpha), 13)
-	Art.draw_icon(self, type, tile.get_center(), 30, Color(1, 1, 1, alpha))
-	Art.text(self, Vector2(size.x * 0.5, 82), def["name"], 17, Color(Art.TEXT, alpha), 0, Art.bold())
+	Art.panel(self, r, Color(Art.PANEL_HI, alpha), 12, Color(cat, 0.5 * alpha), 2, 4)
+	var tile := Rect2(size.x * 0.5 - 19, 8, 38, 35)
+	Art.panel(self, tile, Color(cat, alpha), 9)
+	Art.draw_icon(self, type, tile.get_center(), 20, Color(1, 1, 1, alpha), 2.4)
+	Art.text(self, Vector2(size.x * 0.5, 56), def["name"], 12, Color(Art.TEXT, alpha), 0, Art.bold())
 	# remaining badge
-	var bc := Vector2(size.x - 14, 14)
-	draw_circle(bc, 14, Art.ACCENT if remaining > 0 else Art.PANEL_LINE, true, -1.0, true)
-	Art.text(self, bc, str(remaining), 16, Art.INK if remaining > 0 else Art.MUTED, 0, Art.bold())
+	var bc := Vector2(size.x - 9, 9)
+	draw_circle(bc, 9.5, Art.ACCENT if remaining > 0 else Art.PANEL_LINE, true, -1.0, true)
+	Art.text(self, bc, str(remaining), 11, Art.INK if remaining > 0 else Art.MUTED, 0, Art.bold())
