@@ -469,6 +469,30 @@ func _ready() -> void:
 	pp.stage._press(chip_p)
 	pp.stage._release(chip_p)
 	print("CHECK tap on a setting still changes it: ", bg.blocks[b1]["param"] != before and pp.stage._held_block == null)
+	# a held block tapped onto the toolbar is deleted (and no new block starts)
+	var n_before: int = bg.user_blocks().size()
+	var hold_at: Vector2 = bn.position + Vector2(20, bn.size.y * 0.5)
+	pp.stage._press(hold_at)
+	pp.stage._release(hold_at)
+	var tb := InputEventMouseButton.new()
+	tb.button_index = MOUSE_BUTTON_LEFT
+	tb.pressed = true
+	tb.position = Vector2(pp.tool_w * 0.5, pp.size.y * 0.35)
+	pp._input(tb)
+	await _wait(0.3)
+	print("CHECK tap on the toolbar deletes a held block: ", not bg.blocks.has(b1) and bg.user_blocks().size() == n_before - 1 and pp.stage._new_drag == null)
+	# a dragged block dropped high on the toolbar (not on the bin) is deleted
+	var b2: String = bg.user_blocks()[0]
+	var bn2: BlockNode = pp.stage.nodes[b2]
+	var d0: Vector2 = bn2.position + Vector2(20, bn2.size.y * 0.5)
+	pp.stage._press(d0)
+	pp.stage._motion(d0 + Vector2(30, 0))
+	pp.stage._motion(Vector2(-pp.tool_w * 0.5, 60))
+	pp.stage._release(Vector2(-pp.tool_w * 0.5, 60))
+	await _wait(0.3)
+	print("CHECK drag to the top of the toolbar deletes: ", not bg.blocks.has(b2))
+	var gk0: int = Game.pack_start("gates")
+	print("CHECK Both Keys and Either Way offer one gate each: ", Game.level(gk0 + 1).tool_types() == ["and"] and Game.level(gk0 + 2).tool_types() == ["or"])
 	# a short circuit is caught, explained, and never crashes
 	main.show_puzzle(p0 + 1)
 	await _wait(0.6)

@@ -446,9 +446,11 @@ func _press(p: Vector2) -> void:
 		_held_block = null
 		_press_done = true
 		var hn: BlockNode = nodes.get(hid)
+		trash_hover = false
 		if hn != null:
 			hn.position = p + Vector2(-hn.size.x * 0.5, -hn.size.y * 0.5)
 			hn.lifted = false
+			hn.doomed = false
 			_place_block(hid)
 		return
 	if _tap_wire != null:
@@ -521,10 +523,7 @@ func _motion(p: Vector2) -> void:
 			n.doomed = trash_hover
 			n.queue_redraw()
 	elif _held_block != null:
-		var hn: BlockNode = nodes.get(_held_block["id"])
-		if hn != null:
-			hn.position = p - hn.size * 0.5
-			hn.queue_redraw()
+		move_held(p)
 	elif _tap_wire != null:
 		_tap_pos = p
 		_hover_port = _port_at(p, "in" if _tap_wire.has("from") else "out")
@@ -608,6 +607,30 @@ func _join(end: Dictionary, port: Dictionary) -> void:
 	ring(at, Art.ACCENT)
 	burst(at, Art.WIRE_HOT, 6)
 	edited.emit()
+
+
+func is_holding_block() -> bool:
+	return _held_block != null
+
+
+## A held block follows the pointer, and turns red over the toolbar.
+func move_held(p: Vector2) -> void:
+	var hn: BlockNode = nodes.get(_held_block["id"])
+	if hn == null:
+		return
+	hn.position = p - hn.size * 0.5
+	trash_hover = p.x < 0.0
+	hn.doomed = trash_hover
+	hn.queue_redraw()
+
+
+## A tap on the toolbar while a block is held deletes it.
+func delete_held() -> void:
+	var hid: String = _held_block["id"]
+	_held_block = null
+	trash_hover = false
+	if nodes.has(hid):
+		delete_block(hid)
 
 
 ## Settles a moved block onto the grid where it was put down.

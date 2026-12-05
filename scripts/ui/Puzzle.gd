@@ -202,7 +202,8 @@ func _draw() -> void:
 		Art.text(self, Vector2(tool_w * 0.5, TOP + 55), "needed!", 11, Art.MUTED)
 	var trash_c := Vector2(tool_w * 0.5, size.y - 40)
 	Art.draw_icon(self, "bin", trash_c, 20, Art.BAD if stage.trash_hover else Art.PANEL_LINE, 3.0)
-	Art.text(self, trash_c + Vector2(0, 21), "drop to delete", 9, Art.BAD if stage.trash_hover else Art.MUTED)
+	Art.text(self, trash_c + Vector2(0, 21), "drop on the", 9, Art.BAD if stage.trash_hover else Art.MUTED)
+	Art.text(self, trash_c + Vector2(0, 32), "toolbar to delete", 9, Art.BAD if stage.trash_hover else Art.MUTED)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -661,6 +662,15 @@ func toast(t: String, secs := 4.0) -> void:
 
 ## Any tap dismisses a showing tip or error; the tap still goes on to do its job.
 func _input(ev: InputEvent) -> void:
+	# a block picked up with a tap follows the pointer over the toolbar too,
+	# and a tap on the toolbar deletes it
+	if stage.is_holding_block():
+		if ev is InputEventMouseMotion:
+			stage.move_held(ev.position - stage.global_position)
+		elif (ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.pressed and ev.position.x < tool_w:
+			stage.delete_held()
+			get_viewport().set_input_as_handled()
+			return
 	if not ((ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.pressed):
 		return
 	if _toast.modulate.a > 0.05:
