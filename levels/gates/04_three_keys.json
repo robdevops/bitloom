@@ -66,8 +66,7 @@
     "1"
   ],
   "tools": {
-    "and": 2,
-    "or": 1
+    "and": 2
   },
   "stars": [2, 3],
   "new_blocks": [],

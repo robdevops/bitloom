@@ -13,6 +13,7 @@ var levels: Array = [] # Array[LevelData]
 var _stars := {} # level index -> best stars
 var speed := 1.0
 var tutorial_done := false
+var tips_seen := {} ## one-off pop-up tips already shown, e.g. "tap_wire"
 var _fails := {} # level index -> runs that did not solve it
 var _briefs := {} # level index -> true once its help card was opened
 var _intros := {} # subject id -> true once its intro card was shown
@@ -108,6 +109,15 @@ func intro_seen(id: String) -> bool:
 	return _intros.has(id)
 
 
+## True the first time a one-off tip is asked for, then never again.
+func first_time(tip: String) -> bool:
+	if tips_seen.has(tip):
+		return false
+	tips_seen[tip] = true
+	_save()
+	return true
+
+
 func mark_intro_seen(id: String) -> void:
 	_intros[id] = true
 	_save()
@@ -125,6 +135,7 @@ func reset_progress() -> void:
 	_briefs.clear()
 	_intros.clear()
 	tutorial_done = false
+	tips_seen.clear()
 	_save()
 
 
@@ -140,6 +151,7 @@ func _save() -> void:
 	for id in _intros:
 		cfg.set_value("intros", id, true)
 	cfg.set_value("settings", "tutorial_done", tutorial_done)
+	cfg.set_value("settings", "tips_seen", tips_seen.keys())
 	cfg.set_value("settings", "save_version", SAVE_VERSION)
 	cfg.save(SAVE_PATH)
 
@@ -161,6 +173,8 @@ func _load() -> void:
 				else:
 					_briefs[int(k)] = true
 	tutorial_done = cfg.get_value("settings", "tutorial_done", false)
+	for k in cfg.get_value("settings", "tips_seen", []):
+		tips_seen[str(k)] = true
 	if cfg.has_section("intros"):
 		for k in cfg.get_section_keys("intros"):
 			_intros[k] = true

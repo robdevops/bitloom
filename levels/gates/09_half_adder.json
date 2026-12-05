@@ -52,7 +52,6 @@
   "tools": {
     "xor": 1,
     "and": 1,
-    "or": 1,
     "branch": 2
   },
   "stars": [4, 5],

@@ -38,14 +38,12 @@ var _drag_wire = null
 ## Tap-to-wire: a socket that was tapped (not dragged) holds one end of a
 ## wire until the next tap lands on a socket it can join, or anywhere else.
 var _tap_wire = null
-var _tap_told := false
 var _tap_pos := Vector2.ZERO # the loose end of a held wire: follows the pointer
 var _press_done := false # this press already did its job; ignore its release
 var _drag_block = null
 ## Tap-to-move: a block tapped once (not on its setting) is held and follows
 ## the pointer until the next tap puts it down.
 var _held_block = null
-var _held_told := false
 var _new_drag = null
 var _hover_port = null
 var _fx: Array = []
@@ -546,8 +544,7 @@ func _release(p: Vector2) -> void:
 			_tap_pos = p
 			_tap_wire.erase("pos")
 			_tap_wire.erase("start")
-			if not _tap_told:
-				_tap_told = true
+			if Game.first_time("tap_wire"):
 				message.emit("Now tap the socket this wire should go to, or tap the board to cancel.")
 		_drag_wire = null
 		_hover_port = null
@@ -566,8 +563,7 @@ func _release(p: Vector2) -> void:
 					n.lifted = true
 					move_child(n, get_child_count() - 2)
 					Sfx.play("pickup")
-					if not _held_told:
-						_held_told = true
+					if Game.first_time("tap_move"):
 						message.emit("Now tap where it should go.")
 			elif p.x < 0.0:
 				delete_block(id)

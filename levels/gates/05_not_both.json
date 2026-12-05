@@ -38,8 +38,7 @@
   ],
   "tools": {
     "and": 1,
-    "not": 1,
-    "or": 1
+    "not": 1
   },
   "stars": [2, 3],
   "new_blocks": [],
