@@ -1,0 +1,123 @@
+{
+  "id": 1,
+  "pack": "relay",
+  "title": "NOT from a Relay",
+  "concept": "The first gate",
+  "brief": "From here on, think of a wire as carrying a 1 (joined to +) or a 0 (not). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a {relay} set to 'power opens', lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
+  "table": {
+    "heads": [
+      "A",
+      "Q"
+    ],
+    "rows": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  },
+  "hint": "+ to {switch} A, A to the {relay}'s coil, coil to −. Then + to the relay's switch side (set to 'power opens'), on to {bulb} Q, and Q to −.",
+  "battery": 6,
+  "inputs": [
+    "A"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    "0",
+    "1"
+  ],
+  "goal": [
+    "L",
+    "X"
+  ],
+  "tools": {
+    "bulb": 1,
+    "switch": 1,
+    "relay": 1
+  },
+  "options": {
+    "bulb": [
+      "Q"
+    ],
+    "switch": [
+      "sw=A"
+    ]
+  },
+  "require": {
+    "relay": 1
+  },
+  "stars": [
+    3,
+    4
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "switch",
+        "param": "sw=A",
+        "x": -220,
+        "y": 80
+      },
+      {
+        "id": "r1",
+        "type": "relay",
+        "param": "relay=NC",
+        "x": -75,
+        "y": 210
+      },
+      {
+        "id": "q",
+        "type": "bulb",
+        "param": "Q",
+        "x": 60,
+        "y": 350
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "s1",
+        0
+      ],
+      [
+        "s1",
+        0,
+        "r1",
+        0
+      ],
+      [
+        "r1",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "src",
+        0,
+        "r1",
+        1
+      ],
+      [
+        "r1",
+        1,
+        "q",
+        0
+      ],
+      [
+        "q",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

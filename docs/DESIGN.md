@@ -14,7 +14,7 @@ The game covers three **layers** of computing. Each layer is its own level pack,
 |---|---|---|---|
 | Coding (built) | Logic Lab | coloured / numbered beads, table rows, tuples, objects | If, Count If, Join, Zip, Split, Reverse, For x N, Sort, Discard; then Measure, Slice, Enumerate, Unique, Map, Lookup, Make, Get |
 | Digital logic (built) | Gate House | bits: 0 / 1 beads | NOT, AND, OR, XOR, NAND, NOR, Branch |
-| Electronics (built) | Power Plant | current from a 6 V battery | bulb, resistor, switch, relay |
+| Electronics (built) | Power Plant | current from a 6 V battery | bulb, LED, resistor, switch, relay, diode, transistor |
 
 The full layer stack, including the packs still to come, is in §7b.
 
@@ -113,7 +113,7 @@ The game teaches from the lowest layer upwards. Later puzzles combine layers int
 | # | Layer | Pack | Teaches | Status |
 |---|---|---|---|---|
 | 1 | Electricity | Power Plant ✓ | current, voltage, resistance, series and parallel | built |
-| 2 | Switching | Relay Room | gates made from relays, then transistors and diodes | partly built: one relay inverter |
+| 2 | Switching | Relay Room | gates made from relays, then transistors and diodes | built: 8 levels |
 | 3 | Logic | Gate House ✓ | NOT, AND, OR, XOR, NAND, truth tables | built |
 | 4 | Arithmetic | Number Mill | binary numbers, a 4-bit adder made by chaining full adders, subtraction, comparison, a tiny ALU | partly built: half and full adder |
 | 5 | Memory and time | Memory ✓ | feedback, SR latch, flip-flop, register, counter, edge detection | built (§7c) |

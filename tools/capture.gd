@@ -684,6 +684,48 @@ func _ready() -> void:
 	print("CHECK Two Transistors solves: ", pp._state == "won")
 	await _shot("29g_two_transistors")
 
+	# Relay Room: gates built from relays and transistors
+	var r0: int = Game.pack_start("relay")
+	main.show_levels()
+	await _wait(0.4)
+	main.current.show_pack("relay")
+	await _wait(0.5)
+	await _shot("29h_relay_levels")
+	pp = await _open_solved(r0 + 1) # AND from relays
+	pp._show_brief()
+	await _wait(0.6)
+	await _shot("29i_relay_and_card")
+	pp._close_dialog()
+	pp._on_run()
+	await _wait_finished(pp)
+	print("CHECK relay AND solves: ", pp._state == "won")
+	await _shot("29j_relay_and")
+	pp = await _open_solved(r0 + 5) # Pull-Up: transistor NOT
+	var pum := InputEventMouseMotion.new()
+	pum.position = pp.stage.source_slot_pos(1) # A on: the transistor pulls Q's wire down
+	pp.stage._gui_input(pum)
+	await _wait(0.3)
+	await _shot("29k_pull_up_on")
+	pp._on_run()
+	await _wait_finished(pp)
+	print("CHECK Pull-Up solves: ", pp._state == "won")
+	# a 6 ohm pull-up shares the voltage, so Q is only dim: explained
+	for id in pp.graph.user_blocks():
+		if pp.graph.blocks[id]["type"] == "resistor":
+			pp.graph.blocks[id]["param"] = "r=6"
+	pp.stage.setup(pp.level, pp.graph)
+	await _wait(0.3)
+	pp._on_run()
+	await _wait_finished(pp)
+	print("FEEDBACK pull-up: ", pp._failure_reason())
+	print("CHECK weak pull-up explained: ", pp._failure_reason().begins_with("Q is too dim"))
+	pp = await _open_solved(r0 + 7) # XOR from four relays
+	pp._on_run()
+	await _wait(2.6)
+	await _shot("29l_relay_xor")
+	await _wait_finished(pp)
+	print("CHECK relay XOR solves: ", pp._state == "won")
+
 	# Memory: the list, an SR latch running, the counter, and an unstable loop
 	main.show_levels()
 	await _wait(0.4)

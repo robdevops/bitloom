@@ -24,7 +24,7 @@ func _init() -> void:
 
 func _test_subjects() -> void:
 	var subs := LevelData.subjects()
-	_check(subs.size() == 5, "subjects: five intro cards")
+	_check(subs.size() == 6, "subjects: six intro cards")
 	for s in subs:
 		var i := LevelData.ALL.find(s.get("first", ""))
 		_check(i >= 0, "subjects: %s starts at a real puzzle" % s["id"])

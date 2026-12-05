@@ -1,0 +1,192 @@
+{
+  "id": 2,
+  "pack": "relay",
+  "title": "AND from Relays",
+  "concept": "Two relays in a row",
+  "brief": "An AND gate gives 1 only when A and B are both 1. Give each switch its own {relay}: A works one coil and B works the other. Then run the lamp's current through both relays' switch sides, one after the other. It only gets through when both relays have pulled in.",
+  "table": {
+    "heads": [
+      "A",
+      "B",
+      "Q"
+    ],
+    "rows": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        1
+      ]
+    ]
+  },
+  "hint": "+ to {switch} A to the first {relay}'s coil to −. The same for B and the second relay. The lamp's loop: + into the first relay's switch side, on into the second relay's switch side, then {bulb} Q, then −.",
+  "battery": 6,
+  "inputs": [
+    "A",
+    "B"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    "X",
+    "X",
+    "X",
+    "L"
+  ],
+  "tools": {
+    "bulb": 1,
+    "switch": 2,
+    "relay": 2
+  },
+  "options": {
+    "bulb": [
+      "Q"
+    ],
+    "switch": [
+      "sw=A",
+      "sw=B"
+    ]
+  },
+  "require": {
+    "relay": 2
+  },
+  "stars": [
+    5,
+    6
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "switch",
+        "param": "sw=A",
+        "x": -330,
+        "y": 60
+      },
+      {
+        "id": "s2",
+        "type": "switch",
+        "param": "sw=B",
+        "x": -330,
+        "y": 220
+      },
+      {
+        "id": "r1",
+        "type": "relay",
+        "param": "relay=NO",
+        "x": -90,
+        "y": 130
+      },
+      {
+        "id": "r2",
+        "type": "relay",
+        "param": "relay=NO",
+        "x": -90,
+        "y": 290
+      },
+      {
+        "id": "q",
+        "type": "bulb",
+        "param": "Q",
+        "x": 130,
+        "y": 400
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "s1",
+        0
+      ],
+      [
+        "s1",
+        0,
+        "r1",
+        0
+      ],
+      [
+        "r1",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "src",
+        0,
+        "s2",
+        0
+      ],
+      [
+        "s2",
+        0,
+        "r2",
+        0
+      ],
+      [
+        "r2",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "src",
+        0,
+        "r1",
+        1
+      ],
+      [
+        "r1",
+        1,
+        "r2",
+        1
+      ],
+      [
+        "r2",
+        1,
+        "q",
+        0
+      ],
+      [
+        "q",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

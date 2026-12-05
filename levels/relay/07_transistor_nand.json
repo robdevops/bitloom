@@ -1,0 +1,204 @@
+{
+  "id": 7,
+  "pack": "relay",
+  "title": "Transistor NAND",
+  "concept": "The gate inside every chip",
+  "brief": "Put two transistors one after the other under a pull-up, and the lamp's wire is only pulled down to − when A and B are both on. That is a NAND gate, and it is the most important circuit in this game: every other gate, and so every computer, can be built from NANDs alone.",
+  "table": {
+    "heads": [
+      "A",
+      "B",
+      "Q"
+    ],
+    "rows": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        1,
+        0
+      ]
+    ]
+  },
+  "hint": "+ to the {resistor} (2 Ω) to {bulb} Q to −. From the resistor's bottom socket into the first {transistor}'s 'in', its 'out' into the second one's 'in', and that 'out' to −. {switch} A works the first gate and B the second.",
+  "battery": 6,
+  "inputs": [
+    "A",
+    "B"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    "L",
+    "L",
+    "L",
+    "X"
+  ],
+  "tools": {
+    "bulb": 1,
+    "switch": 2,
+    "transistor": 2,
+    "resistor": 1
+  },
+  "options": {
+    "bulb": [
+      "Q"
+    ],
+    "switch": [
+      "sw=A",
+      "sw=B"
+    ],
+    "resistor": [
+      "r=2",
+      "r=6"
+    ]
+  },
+  "require": {
+    "transistor": 2
+  },
+  "stars": [
+    6,
+    7
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "switch",
+        "param": "sw=A",
+        "x": -360,
+        "y": 60
+      },
+      {
+        "id": "s2",
+        "type": "switch",
+        "param": "sw=B",
+        "x": -360,
+        "y": 220
+      },
+      {
+        "id": "res",
+        "type": "resistor",
+        "param": "r=2",
+        "x": 60,
+        "y": 60
+      },
+      {
+        "id": "t1",
+        "type": "transistor",
+        "param": "",
+        "x": -150,
+        "y": 170
+      },
+      {
+        "id": "t2",
+        "type": "transistor",
+        "param": "",
+        "x": -150,
+        "y": 310
+      },
+      {
+        "id": "q",
+        "type": "bulb",
+        "param": "Q",
+        "x": 150,
+        "y": 300
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "s1",
+        0
+      ],
+      [
+        "s1",
+        0,
+        "t1",
+        0
+      ],
+      [
+        "src",
+        0,
+        "s2",
+        0
+      ],
+      [
+        "s2",
+        0,
+        "t2",
+        0
+      ],
+      [
+        "src",
+        0,
+        "res",
+        0
+      ],
+      [
+        "res",
+        0,
+        "q",
+        0
+      ],
+      [
+        "q",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "res",
+        0,
+        "t1",
+        1
+      ],
+      [
+        "t1",
+        0,
+        "t2",
+        1
+      ],
+      [
+        "t2",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

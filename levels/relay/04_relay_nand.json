@@ -1,0 +1,198 @@
+{
+  "id": 4,
+  "pack": "relay",
+  "title": "NAND from Relays",
+  "concept": "Not both",
+  "brief": "NAND means NOT AND: Q is 0 only when A and B are both 1. Set both relays to 'power opens', so each one lets current through until its switch comes on. Then give the lamp two ways through, side by side. The lamp only goes dark when both ways are opened.",
+  "table": {
+    "heads": [
+      "A",
+      "B",
+      "Q"
+    ],
+    "rows": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        1,
+        0
+      ]
+    ]
+  },
+  "hint": "Coils as before. Set both {relay}s to 'power opens'. The lamp's loop: + into both relays' switch sides, both on to {bulb} Q, then −.",
+  "battery": 6,
+  "inputs": [
+    "A",
+    "B"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    "L",
+    "L",
+    "L",
+    "X"
+  ],
+  "tools": {
+    "bulb": 1,
+    "switch": 2,
+    "relay": 2
+  },
+  "options": {
+    "bulb": [
+      "Q"
+    ],
+    "switch": [
+      "sw=A",
+      "sw=B"
+    ]
+  },
+  "require": {
+    "relay": 2
+  },
+  "stars": [
+    5,
+    6
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "switch",
+        "param": "sw=A",
+        "x": -380,
+        "y": 60
+      },
+      {
+        "id": "s2",
+        "type": "switch",
+        "param": "sw=B",
+        "x": 190,
+        "y": 60
+      },
+      {
+        "id": "r1",
+        "type": "relay",
+        "param": "relay=NC",
+        "x": -240,
+        "y": 210
+      },
+      {
+        "id": "r2",
+        "type": "relay",
+        "param": "relay=NC",
+        "x": 20,
+        "y": 210
+      },
+      {
+        "id": "q",
+        "type": "bulb",
+        "param": "Q",
+        "x": -60,
+        "y": 380
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "s1",
+        0
+      ],
+      [
+        "s1",
+        0,
+        "r1",
+        0
+      ],
+      [
+        "r1",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "src",
+        0,
+        "s2",
+        0
+      ],
+      [
+        "s2",
+        0,
+        "r2",
+        0
+      ],
+      [
+        "r2",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "src",
+        0,
+        "r1",
+        1
+      ],
+      [
+        "src",
+        0,
+        "r2",
+        1
+      ],
+      [
+        "r1",
+        1,
+        "q",
+        0
+      ],
+      [
+        "r2",
+        1,
+        "q",
+        0
+      ],
+      [
+        "q",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

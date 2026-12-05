@@ -55,6 +55,16 @@ const POWER_PACK := POWER_PACK_V4 + [
 	"res://levels/power/13_no_moving_parts.json",
 	"res://levels/power/14_two_transistors.json",
 ]
+const RELAY_PACK := [
+	"res://levels/relay/01_relay_not.json",
+	"res://levels/relay/02_relay_and.json",
+	"res://levels/relay/03_relay_or.json",
+	"res://levels/relay/04_relay_nand.json",
+	"res://levels/relay/05_relay_nor.json",
+	"res://levels/relay/06_pull_up.json",
+	"res://levels/relay/07_transistor_nand.json",
+	"res://levels/relay/08_relay_xor.json",
+]
 const MEMORY_PACK := [
 	"res://levels/memory/01_stay_on.json",
 	"res://levels/memory/02_off_switch.json",
@@ -72,12 +82,12 @@ const MEMORY_PACK := [
 const V4_ORDER := LOGIC_PACK + GATE_PACK + POWER_PACK_V4 + MEMORY_PACK
 ## Every puzzle; a pack's puzzles sit together, in play order. Saves name
 ## puzzles by file, so this order can change freely.
-const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK + MEMORY_PACK
+const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK + MEMORY_PACK + RELAY_PACK
 ## Tab order, bottom layer first: each subject builds on the one before.
 ## Electricity makes switches, switches make gates, gates make memory, and
 ## code runs on all of it.
-const PACKS := ["power", "gates", "memory", "logic"]
-const PACK_NAMES := {"logic": "Coding", "gates": "Logic Gates", "memory": "Memory", "power": "Electronics"}
+const PACKS := ["power", "relay", "gates", "memory", "logic"]
+const PACK_NAMES := {"logic": "Coding", "gates": "Logic Gates", "memory": "Memory", "power": "Electronics", "relay": "Relay Room"}
 
 ## From this puzzle on, every block type is in the toolbox, with no limit.
 const OPEN_TOOLBOX_FROM := 12
@@ -196,15 +206,17 @@ func fresh_source() -> Array:
 
 ## Sockets on the INPUT strip and on the GOAL strip.
 func n_in_ports() -> int:
-	return 1 if pack == "power" or inputs.size() <= 1 else inputs.size()
+	return 1 if is_power() or inputs.size() <= 1 else inputs.size()
 
 
 func n_out_ports() -> int:
-	return 1 if pack == "power" or outputs.size() <= 1 else outputs.size()
+	return 1 if is_power() or outputs.size() <= 1 else outputs.size()
 
 
+## True for every pack that runs on the circuit solver: Electronics, and the
+## Relay Room, where gates are built from relays and transistors.
 func is_power() -> bool:
-	return pack == "power"
+	return pack == "power" or pack == "relay"
 
 
 ## Bits and power can be peeked at (every wire's value for one step); the

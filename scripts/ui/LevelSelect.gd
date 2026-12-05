@@ -16,7 +16,8 @@ const SECTIONS := {
 	"logic": ["BASICS: DECISIONS, LOOPS AND ORDER", "DATA: LISTS, DICTIONARIES AND CLASSES"],
 	"gates": ["GATES: NOT, AND, OR, AND ADDING IN BINARY"],
 	"memory": ["MEMORY: LATCHES, FLIP-FLOPS AND COUNTERS"],
-	"power": ["CIRCUITS: BULBS, SWITCHES, OHMS AND RELAYS"],
+	"power": ["CIRCUITS: BULBS, SWITCHES, OHMS, RELAYS AND TRANSISTORS"],
+	"relay": ["SWITCHING: GATES BUILT FROM RELAYS AND TRANSISTORS"],
 }
 var _tab_rects := {} # pack -> Rect2
 var _section_rects := {} # section index -> Rect2 (tap to reopen its intro card)

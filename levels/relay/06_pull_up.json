@@ -1,0 +1,141 @@
+{
+  "id": 6,
+  "pack": "relay",
+  "title": "Pull-Up",
+  "concept": "NOT from a transistor",
+  "brief": "A {transistor} can only close a path, so how can it turn a lamp off? With a pull-up. Feed lamp Q from + through a small {resistor}: the resistor pulls Q's wire up towards 6 V and the lamp lights. Then let the transistor join that same wire straight to −. When A switches the transistor on, the current takes that easy way down and the lamp goes dark. The resistor is what stops this being a short circuit. This is how the first transistor chips made a NOT gate.",
+  "table": {
+    "heads": [
+      "A",
+      "Q"
+    ],
+    "rows": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  },
+  "hint": "+ to the {resistor} (2 Ω), and the resistor to {bulb} Q, Q to −. From the resistor's bottom socket, a second wire into the {transistor}'s 'in', and its 'out' to −. Gate: + to {switch} A, A to the gate.",
+  "battery": 6,
+  "inputs": [
+    "A"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    "0",
+    "1"
+  ],
+  "goal": [
+    "L",
+    "X"
+  ],
+  "tools": {
+    "bulb": 1,
+    "switch": 1,
+    "transistor": 1,
+    "resistor": 1
+  },
+  "options": {
+    "bulb": [
+      "Q"
+    ],
+    "switch": [
+      "sw=A"
+    ],
+    "resistor": [
+      "r=2",
+      "r=6"
+    ]
+  },
+  "require": {
+    "transistor": 1
+  },
+  "stars": [
+    4,
+    5
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "s1",
+        "type": "switch",
+        "param": "sw=A",
+        "x": -300,
+        "y": 90
+      },
+      {
+        "id": "res",
+        "type": "resistor",
+        "param": "r=2",
+        "x": 40,
+        "y": 90
+      },
+      {
+        "id": "t1",
+        "type": "transistor",
+        "param": "",
+        "x": -150,
+        "y": 240
+      },
+      {
+        "id": "q",
+        "type": "bulb",
+        "param": "Q",
+        "x": 120,
+        "y": 300
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "s1",
+        0
+      ],
+      [
+        "s1",
+        0,
+        "t1",
+        0
+      ],
+      [
+        "src",
+        0,
+        "res",
+        0
+      ],
+      [
+        "res",
+        0,
+        "q",
+        0
+      ],
+      [
+        "q",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "res",
+        0,
+        "t1",
+        1
+      ],
+      [
+        "t1",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

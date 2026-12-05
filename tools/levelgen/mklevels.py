@@ -266,4 +266,99 @@ power_level(14, "14_two_transistors.json", "Two Transistors", "Switches in a row
   [["src", 0, "b1", 0], ["src", 0, "b2", 0], ["b1", 0, "b3", 0], ["b2", 0, "b4", 0], ["src", 0, "b3", 1], ["b3", 0, "b4", 1],
    ["b4", 0, "b5", 0], ["b5", 0, "goal", 0]],
   {"switch": ["sw=A", "sw=B"]}, require={"transistor": 2})
+
+# ------------------------------------------------------------ relay room
+def tt(heads, fn, n):
+    rows = []
+    for bits in itertools.product([0, 1], repeat=n):
+        rows.append(list(bits) + [fn(*bits)])
+    return {"heads": heads, "rows": rows}
+
+def lamp(fn, n):
+    return ["L" if fn(*[int(c) for c in r]) else "X" for r in table(n)]
+
+SW2 = {"switch": ["sw=A", "sw=B"]}
+A_COIL = [["src", 0, "s1", 0], ["s1", 0, "r1", 0], ["r1", 0, "goal", 0]]
+B_COIL = [["src", 0, "s2", 0], ["s2", 0, "r2", 0], ["r2", 0, "goal", 0]]
+
+def relay_level(n, fname, title, concept, brief, hint, inputs, fn, tools, stars, blocks, wires, require=None, options=None, new=None):
+    k = len(inputs)
+    rows = table(k) if k > 1 else ["0", "1"]
+    power_level(n, fname, title, concept, brief, hint, inputs, ["Q"], rows, lamp(fn, k), tools, stars, new or [], blocks, wires,
+                options, pack="relay", require=require, table=tt(inputs + ["Q"], fn, k))
+
+relay_level(1, "01_relay_not.json", "NOT from a Relay", "The first gate",
+  "From here on, think of a wire as carrying a 1 (joined to +) or a 0 (not). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a {relay} set to 'power opens', lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
+  "+ to {switch} A, A to the {relay}'s coil, coil to −. Then + to the relay's switch side (set to 'power opens'), on to {bulb} Q, and Q to −.",
+  ["A"], lambda a: 1 - a, {"bulb": 1, "switch": 1, "relay": 1}, [3, 3],
+  [blk("s1", "switch", "sw=A", -220, 80), blk("r1", "relay", "relay=NC", -75, 210), blk("q", "bulb", "Q", 60, 350)],
+  A_COIL + [["src", 0, "r1", 1], ["r1", 1, "q", 0], ["q", 0, "goal", 0]], require={"relay": 1})
+
+relay_level(2, "02_relay_and.json", "AND from Relays", "Two relays in a row",
+  "An AND gate gives 1 only when A and B are both 1. Give each switch its own {relay}: A works one coil and B works the other. Then run the lamp's current through both relays' switch sides, one after the other. It only gets through when both relays have pulled in.",
+  "+ to {switch} A to the first {relay}'s coil to −. The same for B and the second relay. The lamp's loop: + into the first relay's switch side, on into the second relay's switch side, then {bulb} Q, then −.",
+  ["A", "B"], lambda a, b: a & b, {"bulb": 1, "switch": 2, "relay": 2}, [5, 5],
+  [blk("s1", "switch", "sw=A", -330, 60), blk("s2", "switch", "sw=B", -330, 220), blk("r1", "relay", "relay=NO", -90, 130),
+   blk("r2", "relay", "relay=NO", -90, 290), blk("q", "bulb", "Q", 130, 400)],
+  A_COIL + B_COIL + [["src", 0, "r1", 1], ["r1", 1, "r2", 1], ["r2", 1, "q", 0], ["q", 0, "goal", 0]],
+  require={"relay": 2}, options=SW2)
+
+relay_level(3, "03_relay_or.json", "OR from Relays", "Two relays side by side",
+  "An OR gate gives 1 when A or B (or both) is 1. Again each switch works its own {relay}. This time give the lamp's current two ways through: one through each relay's switch side. Either relay pulling in is enough.",
+  "Coils as before: A works one {relay}, B works the other. The lamp's loop: + into both relays' switch sides, both of those on to {bulb} Q, then −.",
+  ["A", "B"], lambda a, b: a | b, {"bulb": 1, "switch": 2, "relay": 2}, [5, 5],
+  [blk("s1", "switch", "sw=A", -380, 60), blk("s2", "switch", "sw=B", 190, 60), blk("r1", "relay", "relay=NO", -240, 210),
+   blk("r2", "relay", "relay=NO", 20, 210), blk("q", "bulb", "Q", -60, 380)],
+  A_COIL + B_COIL + [["src", 0, "r1", 1], ["src", 0, "r2", 1], ["r1", 1, "q", 0], ["r2", 1, "q", 0], ["q", 0, "goal", 0]],
+  require={"relay": 2}, options=SW2)
+
+relay_level(4, "04_relay_nand.json", "NAND from Relays", "Not both",
+  "NAND means NOT AND: Q is 0 only when A and B are both 1. Set both relays to 'power opens', so each one lets current through until its switch comes on. Then give the lamp two ways through, side by side. The lamp only goes dark when both ways are opened.",
+  "Coils as before. Set both {relay}s to 'power opens'. The lamp's loop: + into both relays' switch sides, both on to {bulb} Q, then −.",
+  ["A", "B"], lambda a, b: 1 - (a & b), {"bulb": 1, "switch": 2, "relay": 2}, [5, 5],
+  [blk("s1", "switch", "sw=A", -380, 60), blk("s2", "switch", "sw=B", 190, 60), blk("r1", "relay", "relay=NC", -240, 210),
+   blk("r2", "relay", "relay=NC", 20, 210), blk("q", "bulb", "Q", -60, 380)],
+  A_COIL + B_COIL + [["src", 0, "r1", 1], ["src", 0, "r2", 1], ["r1", 1, "q", 0], ["r2", 1, "q", 0], ["q", 0, "goal", 0]],
+  require={"relay": 2}, options=SW2)
+
+relay_level(5, "05_relay_nor.json", "NOR from Relays", "Neither",
+  "NOR means NOT OR: Q is 1 only when A and B are both 0. Use 'power opens' relays again, but this time one after the other. Either switch coming on opens its relay and breaks the lamp's only path.",
+  "Coils as before, both {relay}s set to 'power opens'. The lamp's loop: + into the first relay's switch side, on into the second's, then {bulb} Q, then −.",
+  ["A", "B"], lambda a, b: 1 - (a | b), {"bulb": 1, "switch": 2, "relay": 2}, [5, 5],
+  [blk("s1", "switch", "sw=A", -330, 60), blk("s2", "switch", "sw=B", -330, 220), blk("r1", "relay", "relay=NC", -90, 130),
+   blk("r2", "relay", "relay=NC", -90, 290), blk("q", "bulb", "Q", 130, 400)],
+  A_COIL + B_COIL + [["src", 0, "r1", 1], ["r1", 1, "r2", 1], ["r2", 1, "q", 0], ["q", 0, "goal", 0]],
+  require={"relay": 2}, options=SW2)
+
+relay_level(6, "06_pull_up.json", "Pull-Up", "NOT from a transistor",
+  "A {transistor} can only close a path, so how can it turn a lamp off? With a pull-up. Feed lamp Q from + through a small {resistor}: the resistor pulls Q's wire up towards 6 V and the lamp lights. Then let the transistor join that same wire straight to −. When A switches the transistor on, the current takes that easy way down and the lamp goes dark. The resistor is what stops this being a short circuit. This is how the first transistor chips made a NOT gate.",
+  "+ to the {resistor} (2 Ω), and the resistor to {bulb} Q, Q to −. From the resistor's bottom socket, a second wire into the {transistor}'s 'in', and its 'out' to −. Gate: + to {switch} A, A to the gate.",
+  ["A"], lambda a: 1 - a, {"bulb": 1, "switch": 1, "transistor": 1, "resistor": 1}, [4, 4],
+  [blk("s1", "switch", "sw=A", -300, 90), blk("res", "resistor", "r=2", 40, 90), blk("t1", "transistor", "", -150, 240), blk("q", "bulb", "Q", 120, 300)],
+  [["src", 0, "s1", 0], ["s1", 0, "t1", 0], ["src", 0, "res", 0], ["res", 0, "q", 0], ["q", 0, "goal", 0],
+   ["res", 0, "t1", 1], ["t1", 0, "goal", 0]],
+  require={"transistor": 1}, options={"resistor": ["r=2", "r=6"]})
+
+relay_level(7, "07_transistor_nand.json", "Transistor NAND", "The gate inside every chip",
+  "Put two transistors one after the other under a pull-up, and the lamp's wire is only pulled down to − when A and B are both on. That is a NAND gate, and it is the most important circuit in this game: every other gate, and so every computer, can be built from NANDs alone.",
+  "+ to the {resistor} (2 Ω) to {bulb} Q to −. From the resistor's bottom socket into the first {transistor}'s 'in', its 'out' into the second one's 'in', and that 'out' to −. {switch} A works the first gate and B the second.",
+  ["A", "B"], lambda a, b: 1 - (a & b), {"bulb": 1, "switch": 2, "transistor": 2, "resistor": 1}, [6, 6],
+  [blk("s1", "switch", "sw=A", -360, 60), blk("s2", "switch", "sw=B", -360, 220), blk("res", "resistor", "r=2", 60, 60),
+   blk("t1", "transistor", "", -150, 170), blk("t2", "transistor", "", -150, 310), blk("q", "bulb", "Q", 150, 300)],
+  [["src", 0, "s1", 0], ["s1", 0, "t1", 0], ["src", 0, "s2", 0], ["s2", 0, "t2", 0], ["src", 0, "res", 0], ["res", 0, "q", 0],
+   ["q", 0, "goal", 0], ["res", 0, "t1", 1], ["t1", 0, "t2", 1], ["t2", 0, "goal", 0]],
+  require={"transistor": 2}, options={"switch": ["sw=A", "sw=B"], "resistor": ["r=2", "r=6"]})
+
+relay_level(8, "08_relay_xor.json", "XOR from Relays", "One or the other, not both",
+  "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path for each. Every path needs two relay switch sides in a row, so each switch must work two relays: one that closes with power and one that opens. Early computers were rooms full of relays wired exactly like this.",
+  "{switch} A works two {relay} coils, and so does B. Path 1: + through a 'power closes' relay of A, then a 'power opens' relay of B, to {bulb} Q. Path 2: + through a 'power opens' relay of A, then a 'power closes' relay of B, to Q. Q to −.",
+  ["A", "B"], lambda a, b: a ^ b, {"bulb": 1, "switch": 2, "relay": 4}, [7, 7],
+  [blk("s1", "switch", "sw=A", -520, 50), blk("s2", "switch", "sw=B", 380, 50),
+   blk("r1", "relay", "relay=NO", -450, 170), blk("r3", "relay", "relay=NC", -60, 170),
+   blk("r2", "relay", "relay=NC", -450, 310), blk("r4", "relay", "relay=NO", -60, 310), blk("q", "bulb", "Q", 330, 410)],
+  [["src", 0, "s1", 0], ["s1", 0, "r1", 0], ["s1", 0, "r3", 0], ["r1", 0, "goal", 0], ["r3", 0, "goal", 0],
+   ["src", 0, "s2", 0], ["s2", 0, "r2", 0], ["s2", 0, "r4", 0], ["r2", 0, "goal", 0], ["r4", 0, "goal", 0],
+   ["src", 0, "r1", 1], ["r1", 1, "r2", 1], ["r2", 1, "q", 0],
+   ["src", 0, "r3", 1], ["r3", 1, "r4", 1], ["r4", 1, "q", 0], ["q", 0, "goal", 0]],
+  options=SW2)
 print("ok")

@@ -178,7 +178,7 @@ static func tools_for(pack: String) -> Array[String]:
 			return GATE_TOOLS
 		"memory":
 			return MEMORY_TOOLS
-		"power":
+		"power", "relay":
 			return POWER_TOOLS
 	return CODING_TOOLS
 
