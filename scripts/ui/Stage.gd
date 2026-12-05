@@ -1,0 +1,713 @@
+class_name Stage
+extends Control
+## The breadboard. It holds the IN strip (top), the board with its blocks
+## and wires, and the GOAL strip (bottom, ghosted target beads).
+## All pointer input is handled here, so it behaves the same with a mouse
+## or a finger:
+##   drag from a socket       -> lay a wire (drag onto a used input to re-route)
+##   tap a wire               -> remove it
+##   drag a block             -> move it; drop it on the toolbar to delete
+##   long-press / right-click -> delete a block
+##   tap a block's label      -> change its question / setting
+
+signal edited
+signal message(text: String)
+signal run_reset
+
+const STRIP_H := 100.0
+const GRID := 24.0
+const PORT_R := 12.0
+const PORT_HIT := 38.0
+const BEAD_R := 21.0
+
+var level: LevelData
+var graph: CircuitGraph
+var nodes := {} # id -> BlockNode
+var runner: Runner = null
+var trash_hover := false
+
+var _overlay: Control
+var _drag_wire = null
+var _drag_block = null
+var _new_drag = null
+var _hover_port = null
+var _fx: Array = []
+var _shake := 0.0
+var _src_pulse := 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	clip_contents = true
+	_overlay = Control.new()
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.draw.connect(_draw_overlay)
+	add_child(_overlay)
+	resized.connect(_layout_nodes)
+
+
+func setup(lvl: LevelData, g: CircuitGraph) -> void:
+	level = lvl
+	graph = g
+	for n in nodes.values():
+		n.queue_free()
+	nodes.clear()
+	for id in graph.user_blocks():
+		_make_node(id)
+	_layout_nodes()
+
+
+func is_busy() -> bool:
+	return runner != null
+
+
+# ------------------------------------------------------------ coordinates
+
+func to_stage(p: Vector2) -> Vector2:
+	return Vector2(size.x * 0.5 + p.x, STRIP_H + p.y)
+
+
+func to_board(p: Vector2) -> Vector2:
+	return Vector2(p.x - size.x * 0.5, p.y - STRIP_H)
+
+
+func src_port() -> Vector2:
+	return Vector2(size.x * 0.5, STRIP_H - 8)
+
+
+func goal_port() -> Vector2:
+	return Vector2(size.x * 0.5, size.y - STRIP_H + 8)
+
+
+func port_pos(id: String, is_input: bool, idx: int) -> Vector2:
+	if id == CircuitGraph.SRC:
+		return src_port()
+	if id == CircuitGraph.GOAL:
+		return goal_port()
+	var n: BlockNode = nodes[id]
+	return n.position + n.port_local(is_input, idx)
+
+
+func _slots(beads: Array, count: int, y: float) -> Array:
+	var out: Array = []
+	if count <= 0:
+		return out
+	var step := 60.0
+	if not beads.is_empty() and (beads[0] as Bead).is_row():
+		step = Art.row_size((beads[0] as Bead).cells.size(), BEAD_R * 0.85).x + 12.0
+	step = minf(step, (size.x - 200.0) / count)
+	var x0 := size.x * 0.5 - step * (count - 1) * 0.5
+	for i in count:
+		out.append(Vector2(x0 + step * i, y))
+	return out
+
+
+func source_slot_pos(i: int) -> Vector2:
+	var src := level.source_preview()
+	var s := _slots(src, src.size(), STRIP_H * 0.5 - 4)
+	return s[i] if i < s.size() else src_port()
+
+
+func _goal_count() -> int:
+	var n := level.goal.size()
+	if runner != null:
+		n = maxi(n, (runner.res["output"] as Array).size())
+	return n
+
+
+func goal_slot_pos(i: int) -> Vector2:
+	var s := _slots(level.goal, _goal_count(), size.y - STRIP_H * 0.5 + 4)
+	return s[i] if i < s.size() else goal_port()
+
+
+func _bead_r() -> float:
+	return BEAD_R * 0.85 if not level.goal.is_empty() and (level.goal[0] as Bead).is_row() else BEAD_R
+
+
+func wire_pts(i: int) -> PackedVector2Array:
+	var w: Dictionary = graph.wires[i]
+	return Art.wire_points(port_pos(w["from"], false, w["fp"]), port_pos(w["to"], true, w["tp"]))
+
+
+# ------------------------------------------------------------------ nodes
+
+func _make_node(id: String) -> BlockNode:
+	var b: Dictionary = graph.blocks[id]
+	var n := BlockNode.new()
+	n.setup(id, b["type"], b["param"])
+	add_child(n)
+	move_child(_overlay, -1)
+	nodes[id] = n
+	n.position = to_stage(b["pos"])
+	return n
+
+
+func _layout_nodes() -> void:
+	if graph == null:
+		return
+	for id in nodes:
+		nodes[id].position = _clamp_pos(to_stage(graph.blocks[id]["pos"]), nodes[id].size)
+
+
+func _clamp_pos(p: Vector2, sz: Vector2) -> Vector2:
+	return Vector2(
+		clampf(p.x, 10.0, maxf(10.0, size.x - sz.x - 10.0)),
+		clampf(p.y, STRIP_H + 18.0, maxf(STRIP_H + 18.0, size.y - STRIP_H - sz.y - 18.0)))
+
+
+func _snap(p: Vector2, sz: Vector2) -> Vector2:
+	var b := to_board(_clamp_pos(p, sz))
+	b = Vector2(roundf(b.x / GRID) * GRID, roundf(b.y / GRID) * GRID)
+	return _clamp_pos(to_stage(b), sz)
+
+
+func add_block(type: String, stage_pos: Vector2) -> void:
+	var opts := level.param_options(type)
+	var sz := BlockNode.size_for(type)
+	var p := _snap(stage_pos, sz)
+	var id := graph.add_block(type, opts[0] if BlockDefs.has_params(type) else "", to_board(p))
+	var n := _make_node(id)
+	n.position = p
+	n.pop_in()
+	Sfx.play("snap")
+	edited.emit()
+
+
+## Tap on a toolbar button: find a free spot near the middle of the board.
+func add_block_auto(type: String) -> void:
+	var sz := BlockNode.size_for(type)
+	var best := Vector2.ZERO
+	var found := false
+	var cols := [0, -1, 1, -2, 2, -3, 3]
+	for row in 4:
+		for c in cols:
+			var p := _clamp_pos(Vector2(size.x * 0.5 - sz.x * 0.5 + c * (sz.x + 40), STRIP_H + 24 + row * (sz.y + 24)), sz)
+			var r := Rect2(p, sz).grow(16)
+			var free := true
+			for n in nodes.values():
+				if Rect2(n.position, n.size).intersects(r):
+					free = false
+					break
+			if free:
+				best = p
+				found = true
+				break
+		if found:
+			break
+	if not found:
+		best = Vector2(size.x * 0.5 - sz.x * 0.5, size.y * 0.5 - sz.y * 0.5)
+	add_block(type, best)
+
+
+func delete_block(id: String) -> void:
+	if not nodes.has(id):
+		return
+	var n: BlockNode = nodes[id]
+	burst(n.position + n.size * 0.5, Art.CATS[BlockDefs.get_def(n.type)["cat"]], 16)
+	n.vanish()
+	nodes.erase(id)
+	graph.remove_block(id)
+	Sfx.play("delete")
+	edited.emit()
+
+
+func clear_all() -> void:
+	for id in nodes.keys():
+		var n: BlockNode = nodes[id]
+		n.vanish()
+	nodes.clear()
+	graph.clear()
+	Sfx.play("whoosh")
+	edited.emit()
+
+
+func pulse_block(id: String) -> void:
+	if id == CircuitGraph.SRC:
+		_src_pulse = 1.0
+	elif nodes.has(id):
+		nodes[id].pulse()
+
+
+# ---------------------------------------------------------------- running
+
+func start_run(speed: float) -> Dictionary:
+	var travel := {}
+	for i in graph.wires.size():
+		var pts := wire_pts(i)
+		var length := 0.0
+		for k in range(1, pts.size()):
+			length += pts[k].distance_to(pts[k - 1])
+		travel[i] = clampf(length / 430.0, 0.3, 1.3)
+	var res := graph.evaluate(level.fresh_source(), level.goal, travel)
+	if res.has("error"):
+		return res
+	runner = Runner.new(self, res)
+	runner.speed = speed
+	Sfx.play("whoosh", 1.2, -4.0)
+	return res
+
+
+func stop_run() -> void:
+	runner = null
+
+
+# ------------------------------------------------------------------ input
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				_press(e.position)
+			else:
+				_release(e.position)
+			accept_event()
+		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
+			_reset_if_running()
+			var id := _node_at(e.position)
+			if id != "":
+				delete_block(id)
+			else:
+				var wi := _wire_at(e.position)
+				if wi >= 0:
+					_remove_wire(wi, e.position)
+			accept_event()
+	elif e is InputEventMouseMotion:
+		_motion(e.position)
+
+
+func _reset_if_running() -> void:
+	if runner != null:
+		stop_run()
+		run_reset.emit()
+
+
+func _port_at(p: Vector2, want := "") -> Dictionary:
+	var best := {}
+	var best_d := PORT_HIT
+	var candidates: Array = []
+	candidates.append({"id": CircuitGraph.SRC, "io": "out", "idx": 0})
+	candidates.append({"id": CircuitGraph.GOAL, "io": "in", "idx": 0})
+	for id in nodes:
+		var t: String = nodes[id].type
+		for k in BlockDefs.n_in(t):
+			candidates.append({"id": id, "io": "in", "idx": k})
+		for k in BlockDefs.n_out(t):
+			candidates.append({"id": id, "io": "out", "idx": k})
+	for c in candidates:
+		if want != "" and c["io"] != want:
+			continue
+		var d := p.distance_to(port_pos(c["id"], c["io"] == "in", c["idx"]))
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
+
+
+func _node_at(p: Vector2) -> String:
+	for i in range(get_child_count() - 1, -1, -1):
+		var n = get_child(i)
+		if n is BlockNode and nodes.has(n.id) and Rect2(n.position, n.size).grow(2).has_point(p):
+			return n.id
+	return ""
+
+
+func _wire_at(p: Vector2) -> int:
+	for i in graph.wires.size():
+		var pts := wire_pts(i)
+		for k in range(1, pts.size()):
+			var q := Geometry2D.get_closest_point_to_segment(p, pts[k - 1], pts[k])
+			if q.distance_to(p) < 14.0:
+				return i
+	return -1
+
+
+func _remove_wire(wi: int, at: Vector2) -> void:
+	graph.wires.remove_at(wi)
+	Sfx.play("unplug")
+	burst(at, Art.WIRE_HOT, 8)
+	edited.emit()
+
+
+func _press(p: Vector2) -> void:
+	_reset_if_running()
+	var port := _port_at(p)
+	if not port.is_empty():
+		if port["io"] == "out":
+			var wi := graph.wire_from(port["id"], port["idx"])
+			if wi >= 0:
+				graph.wires.remove_at(wi)
+				Sfx.play("unplug")
+				edited.emit()
+			else:
+				Sfx.play("pickup")
+			_drag_wire = {"from": port["id"], "fp": port["idx"], "pos": p}
+		else:
+			var wi := graph.wire_to(port["id"], port["idx"])
+			if wi >= 0:
+				var w: Dictionary = graph.wires[wi]
+				graph.wires.remove_at(wi)
+				Sfx.play("unplug")
+				edited.emit()
+				_drag_wire = {"from": w["from"], "fp": w["fp"], "pos": p}
+			else:
+				Sfx.play("pickup")
+				_drag_wire = {"to": port["id"], "tp": port["idx"], "pos": p}
+		return
+	var id := _node_at(p)
+	if id != "":
+		var n: BlockNode = nodes[id]
+		var on_chip := n.chip_rect().has_point(p - n.position)
+		_drag_block = {"id": id, "offset": n.position - p, "start": p, "held": 0.0, "moved": false, "chip": on_chip}
+		move_child(n, get_child_count() - 2)
+		return
+	var wi := _wire_at(p)
+	if wi >= 0:
+		_remove_wire(wi, p)
+
+
+func _motion(p: Vector2) -> void:
+	if _drag_wire != null:
+		_drag_wire["pos"] = p
+		_hover_port = _port_at(p, "in" if _drag_wire.has("from") else "out")
+	elif _drag_block != null:
+		var n: BlockNode = nodes.get(_drag_block["id"])
+		if n == null:
+			_drag_block = null
+			return
+		if not _drag_block["moved"] and p.distance_to(_drag_block["start"]) > 10.0:
+			_drag_block["moved"] = true
+			n.lifted = true
+			Sfx.play("pickup")
+		if _drag_block["moved"]:
+			n.position = p + _drag_block["offset"]
+			trash_hover = p.x < 0.0
+			n.doomed = trash_hover
+			n.queue_redraw()
+	else:
+		_hover_port = _port_at(p)
+
+
+func _release(p: Vector2) -> void:
+	if _drag_wire != null:
+		var want := "in" if _drag_wire.has("from") else "out"
+		var port := _port_at(p, want)
+		if not port.is_empty():
+			var from: String
+			var fp: int
+			var to: String
+			var tp: int
+			if want == "in":
+				from = _drag_wire["from"]
+				fp = _drag_wire["fp"]
+				to = port["id"]
+				tp = port["idx"]
+			else:
+				from = port["id"]
+				fp = port["idx"]
+				to = _drag_wire["to"]
+				tp = _drag_wire["tp"]
+			if graph.can_connect(from, fp, to, tp) != "":
+				Sfx.play("error")
+				message.emit("Circuits flow one way: a wire can't loop back into an earlier block.")
+			else:
+				graph.connect_ports(from, fp, to, tp)
+				Sfx.play("plug")
+				var at := port_pos(port["id"], port["io"] == "in", port["idx"])
+				ring(at, Art.ACCENT)
+				burst(at, Art.WIRE_HOT, 6)
+				edited.emit()
+		_drag_wire = null
+		_hover_port = null
+	elif _drag_block != null:
+		var id: String = _drag_block["id"]
+		var n: BlockNode = nodes.get(id)
+		if n != null:
+			n.lifted = false
+			n.doomed = false
+			if not _drag_block["moved"]:
+				if _drag_block["chip"]:
+					_cycle_param(id)
+				else:
+					n.bump(1.05)
+					Sfx.play("tap", 0.8)
+			elif p.x < 0.0:
+				delete_block(id)
+			else:
+				var target := _snap(n.position, n.size)
+				graph.blocks[id]["pos"] = to_board(target)
+				var tw := n.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+				tw.tween_property(n, "position", target, 0.12)
+				n.land()
+				Sfx.play("snap")
+				edited.emit()
+			n.queue_redraw()
+		trash_hover = false
+		_drag_block = null
+
+
+func _cycle_param(id: String) -> void:
+	var b: Dictionary = graph.blocks[id]
+	var opts := level.param_options(b["type"])
+	var i := opts.find(b["param"])
+	b["param"] = opts[(i + 1) % opts.size()]
+	nodes[id].set_param(b["param"])
+	Sfx.play("tap", 1.0 + 0.05 * ((i + 1) % opts.size()))
+	edited.emit()
+
+
+## Dragging a new block out of the toolbar.
+func begin_new_drag(type: String, gp: Vector2) -> void:
+	_reset_if_running()
+	_new_drag = {"type": type, "pos": gp - global_position}
+
+
+func update_new_drag(gp: Vector2) -> void:
+	if _new_drag != null:
+		_new_drag["pos"] = gp - global_position
+
+
+func end_new_drag(gp: Vector2) -> void:
+	if _new_drag == null:
+		return
+	var p := gp - global_position
+	var type: String = _new_drag["type"]
+	_new_drag = null
+	if Rect2(Vector2.ZERO, size).has_point(p):
+		var sz := BlockNode.size_for(type)
+		add_block(type, p - sz * 0.5)
+	else:
+		Sfx.play("unplug")
+
+
+# ------------------------------------------------------------- effects
+
+func burst(at: Vector2, col: Color, n := 10) -> void:
+	for i in n:
+		var a := randf() * TAU
+		var sp := randf_range(80.0, 260.0)
+		_fx.append({"kind": "spark", "pos": at, "vel": Vector2.from_angle(a) * sp, "life": 0.0, "max": randf_range(0.35, 0.6), "col": col, "size": randf_range(2.5, 5.0)})
+
+
+func ring(at: Vector2, col: Color) -> void:
+	_fx.append({"kind": "ring", "pos": at, "life": 0.0, "max": 0.45, "col": col})
+
+
+func confetti() -> void:
+	var cols := Art.BEADS.values()
+	for i in 110:
+		_fx.append({
+			"kind": "confetti", "pos": Vector2(randf() * size.x, -20.0 - randf() * 140.0),
+			"vel": Vector2(randf_range(-90, 90), randf_range(80, 260)), "life": 0.0, "max": randf_range(2.0, 3.2),
+			"col": cols[randi() % cols.size()], "size": randf_range(6, 11), "rot": randf() * TAU, "spin": randf_range(-8, 8)})
+
+
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
+func _process(delta: float) -> void:
+	if runner != null:
+		runner.update(delta)
+	for f in _fx:
+		f["life"] += delta
+		if f["kind"] == "spark":
+			f["pos"] += f["vel"] * delta
+			f["vel"] *= 0.9
+		elif f["kind"] == "confetti":
+			f["pos"] += f["vel"] * delta
+			f["vel"].y += 120.0 * delta
+			f["vel"].x = sin(f["life"] * 3.0 + f["rot"]) * 60.0
+			f["rot"] += f["spin"] * delta
+	_fx = _fx.filter(func(f): return f["life"] < f["max"])
+	if _drag_block != null and not _drag_block["moved"]:
+		_drag_block["held"] += delta
+		if _drag_block["held"] > 0.6:
+			var id: String = _drag_block["id"]
+			_drag_block = null
+			delete_block(id)
+	_src_pulse = maxf(0.0, _src_pulse - delta * 3.0)
+	_shake = maxf(0.0, _shake - delta * 30.0)
+	position.x = get_meta("base_x", position.x) if _shake <= 0.0 else get_meta("base_x", position.x) + randf_range(-_shake, _shake)
+	queue_redraw()
+	_overlay.queue_redraw()
+
+
+# ---------------------------------------------------------------- drawing
+
+func _draw() -> void:
+	var w := size.x
+	var h := size.y
+	draw_rect(Rect2(Vector2.ZERO, size), Art.BG)
+	# breadboard: dot grid aligned to the snapping grid, with power rails
+	var board := Rect2(0, STRIP_H, w, h - STRIP_H * 2)
+	Art.panel(self, board.grow_individual(-4, 4, -4, 4), Art.BOARD, 20)
+	var cx := w * 0.5
+	var x0 := cx - floorf(cx / GRID) * GRID
+	var y := STRIP_H + GRID
+	var row := 0
+	while y < h - STRIP_H - 6:
+		var x := x0
+		var col := 0
+		while x < w:
+			var hi := (col + int(floorf(cx / GRID))) % 5 == 0 and row % 5 == 0
+			draw_rect(Rect2(x - 1.5, y - 1.5, 3, 3), Art.DOT_HI if hi else Art.DOT)
+			x += GRID
+			col += 1
+		y += GRID
+		row += 1
+	draw_line(Vector2(24, STRIP_H + 12), Vector2(w - 24, STRIP_H + 12), Color(Art.BAD, 0.22), 2.0)
+	draw_line(Vector2(24, h - STRIP_H - 12), Vector2(w - 24, h - STRIP_H - 12), Color(Art.BEADS["blue"], 0.22), 2.0)
+
+	_draw_strip(true)
+	_draw_strip(false)
+
+	# wires
+	for i in graph.wires.size():
+		var wd: Dictionary = graph.wires[i]
+		var pts := wire_pts(i)
+		var col := Art.WIRE
+		if wd["from"] != CircuitGraph.SRC:
+			var pn := BlockDefs.port_name(graph.blocks[wd["from"]]["type"], false, wd["fp"])
+			if pn == "yes":
+				col = Art.WIRE_YES
+			elif pn == "no":
+				col = Art.WIRE_NO
+		var is_hot := runner != null and runner.hot.has(i)
+		if is_hot:
+			draw_polyline(pts, Color(Art.WIRE_HOT, 0.18), 18.0, true)
+		draw_polyline(pts, Color(0, 0, 0, 0.5), 11.0, true)
+		draw_polyline(pts, col.lerp(Art.WIRE_HOT, 0.55) if is_hot else col, 6.0, true)
+		draw_polyline(pts, Color(1, 1, 1, 0.12), 2.0, true)
+
+
+func _draw_strip(top: bool) -> void:
+	var w := size.x
+	var rect := Rect2(12, 8, w - 24, STRIP_H - 16) if top else Rect2(12, size.y - STRIP_H + 8, w - 24, STRIP_H - 16)
+	Art.panel(self, rect, Art.PANEL, 18, Art.PANEL_LINE, 2, 6)
+	var label := "IN" if top else "GOAL"
+	Art.text(self, Vector2(rect.position.x + 22, rect.get_center().y), label, 18, Art.ACCENT if top else Art.GOLD, -1, Art.bold())
+	var r := _bead_r()
+	if top:
+		var src := level.source_preview()
+		for i in src.size():
+			var p := source_slot_pos(i)
+			if runner != null and runner.source_left(i):
+				_draw_empty_slot(p, src[i], r)
+			else:
+				Art.draw_bead(self, p, src[i], r)
+	else:
+		for i in _goal_count():
+			var p := goal_slot_pos(i)
+			if i < level.goal.size():
+				_draw_empty_slot(p, level.goal[i], r)
+				Art.draw_bead(self, p, level.goal[i], r, 0.5)
+			else:
+				_draw_empty_slot(p, level.goal[0], r)
+
+
+func _draw_empty_slot(p: Vector2, b: Bead, r: float) -> void:
+	if b.is_row():
+		var sz := Art.row_size(b.cells.size(), r)
+		Art.panel(self, Rect2(p - sz * 0.5, sz), Color(0, 0, 0, 0.25), 10, Art.PANEL_LINE, 1)
+	else:
+		draw_circle(p, r + 2, Color(0, 0, 0, 0.28), true, -1.0, true)
+		draw_arc(p, r + 2, 0, TAU, 32, Art.PANEL_LINE, 1.5, true)
+
+
+func _draw_port(ci: CanvasItem, p: Vector2, connected: bool, hl: bool, is_input: bool) -> void:
+	var r := PORT_R * (1.3 if hl else 1.0)
+	ci.draw_circle(p, r + 4, Color(0, 0, 0, 0.45), true, -1.0, true)
+	ci.draw_circle(p, r, Art.ACCENT if hl else (Art.WIRE_HOT if connected else Art.PANEL_HI), true, -1.0, true)
+	ci.draw_circle(p, r * 0.45, Art.BG if not connected else Color(1, 1, 1, 0.8), true, -1.0, true)
+	if not connected and not hl:
+		ci.draw_arc(p, r, 0, TAU, 24, Art.MUTED if is_input else Art.ACCENT, 2.0, true)
+
+
+func _draw_overlay() -> void:
+	var ci := _overlay
+	var hp: Dictionary = _hover_port if _hover_port != null else {}
+	# sockets
+	var srcp := src_port()
+	if _src_pulse > 0.0:
+		ci.draw_circle(srcp, PORT_R + 10 * _src_pulse, Color(Art.ACCENT, 0.3 * _src_pulse), true, -1.0, true)
+	_draw_port(ci, srcp, graph.wire_from(CircuitGraph.SRC, 0) >= 0, hp.get("id", "") == CircuitGraph.SRC, false)
+	_draw_port(ci, goal_port(), graph.wire_to(CircuitGraph.GOAL, 0) >= 0, hp.get("id", "") == CircuitGraph.GOAL, true)
+	for id in nodes:
+		var n: BlockNode = nodes[id]
+		if n.modulate.a < 0.99 and not n.lifted:
+			continue
+		for k in BlockDefs.n_in(n.type):
+			var is_hl: bool = hp.get("id", "") == id and hp.get("io", "") == "in" and hp.get("idx", -1) == k
+			_draw_port(ci, port_pos(id, true, k), graph.wire_to(id, k) >= 0, is_hl, true)
+		for k in BlockDefs.n_out(n.type):
+			var is_hl: bool = hp.get("id", "") == id and hp.get("io", "") == "out" and hp.get("idx", -1) == k
+			_draw_port(ci, port_pos(id, false, k), graph.wire_from(id, k) >= 0, is_hl, false)
+
+	# wire being dragged
+	if _drag_wire != null:
+		var a: Vector2
+		var b: Vector2
+		if _drag_wire.has("from"):
+			a = port_pos(_drag_wire["from"], false, _drag_wire["fp"])
+			b = _drag_wire["pos"]
+			if not hp.is_empty():
+				b = port_pos(hp["id"], true, hp["idx"])
+		else:
+			b = port_pos(_drag_wire["to"], true, _drag_wire["tp"])
+			a = _drag_wire["pos"]
+			if not hp.is_empty():
+				a = port_pos(hp["id"], false, hp["idx"])
+		var pts := Art.wire_points(a, b)
+		ci.draw_polyline(pts, Color(0, 0, 0, 0.4), 11.0, true)
+		ci.draw_polyline(pts, Color(Art.ACCENT, 0.9), 6.0, true)
+		ci.draw_circle(_drag_wire["pos"], 9, Art.ACCENT, true, -1.0, true)
+
+	# block being dragged out of the toolbar
+	if _new_drag != null:
+		var sz := BlockNode.size_for(_new_drag["type"])
+		var r := Rect2(_new_drag["pos"] - sz * 0.5, sz)
+		var cat: Color = Art.CATS[BlockDefs.get_def(_new_drag["type"])["cat"]]
+		Art.panel(ci, r, Color(Art.PANEL, 0.85), 18, cat, 3, 14)
+		Art.draw_icon(ci, _new_drag["type"], r.position + Vector2(40, sz.y * 0.5), 34, cat)
+		Art.text(ci, r.position + Vector2(80, sz.y * 0.5), BlockDefs.get_def(_new_drag["type"])["name"], 22, Art.TEXT, -1, Art.bold())
+
+	# beads in flight and landed
+	var br := _bead_r()
+	if runner != null:
+		for s in runner.states:
+			if s.has("pos"):
+				var sc: float = s.get("scale", 1.0)
+				Art.draw_bead(ci, s["pos"], runner.insts[s["i"]]["bead"], br * sc, s.get("alpha", 1.0))
+		for slot in runner.landed:
+			var L: Dictionary = runner.landed[slot]
+			var p := goal_slot_pos(slot)
+			var k := clampf((runner.t - L["t"]) / 0.25, 0.0, 1.0)
+			var sc := 1.0 + 0.25 * sin(k * PI)
+			Art.draw_bead(ci, p, L["bead"], br * sc)
+			if not L["ok"]:
+				var ext := Art.bead_extent(L["bead"], br) * 0.5 + Vector2(5, 5)
+				ci.draw_arc(p, ext.x if not (L["bead"] as Bead).is_row() else ext.y + 4, 0, TAU, 32, Art.BAD, 3.0, true)
+				ci.draw_line(p + Vector2(ext.x - 6, -ext.y - 2), p + Vector2(ext.x + 6, -ext.y + 10), Art.BAD, 3.0, true)
+				ci.draw_line(p + Vector2(ext.x + 6, -ext.y - 2), p + Vector2(ext.x - 6, -ext.y + 10), Art.BAD, 3.0, true)
+		# empty goal slots after the run ends: show what's missing
+		if runner.finished:
+			for i in level.goal.size():
+				if not runner.landed.has(i):
+					var p := goal_slot_pos(i)
+					var a := 0.5 + 0.5 * sin(runner.t * 8.0)
+					ci.draw_arc(p, br + 5, 0, TAU, 32, Color(Art.BAD, a), 3.0, true)
+
+	# effects
+	for f in _fx:
+		var k: float = f["life"] / f["max"]
+		match f["kind"]:
+			"spark":
+				ci.draw_circle(f["pos"], f["size"] * (1.0 - k), Color(f["col"], 1.0 - k), true, -1.0, true)
+			"ring":
+				ci.draw_arc(f["pos"], 14.0 + 34.0 * ease(k, 0.4), 0, TAU, 36, Color(f["col"], 1.0 - k), 4.0 * (1.0 - k) + 1.0, true)
+			"confetti":
+				var sz: float = f["size"]
+				var xf := Transform2D(f["rot"], f["pos"])
+				var pts := PackedVector2Array([xf * Vector2(-sz, -sz * 0.45), xf * Vector2(sz, -sz * 0.45), xf * Vector2(sz, sz * 0.45), xf * Vector2(-sz, sz * 0.45)])
+				ci.draw_colored_polygon(pts, Color(f["col"], clampf((1.0 - k) * 3.0, 0.0, 1.0)))

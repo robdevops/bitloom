@@ -1,0 +1,13 @@
+{
+  "id": 1,
+  "title": "Hello, Wire",
+  "concept": "Circuits carry data",
+  "brief": "Beads are data. They leave the IN strip at the top and follow circuits to the GOAL strip at the bottom. Drag from the IN socket to the GOAL socket to lay a wire, then press Run.",
+  "hint": "Press on the little socket under the IN strip, drag down to the socket above the GOAL strip, and let go.",
+  "source": ["r", "b", "y", "g"],
+  "goal": ["r", "b", "y", "g"],
+  "tools": {},
+  "stars": [0, 0],
+  "new_blocks": [],
+  "solution": {"blocks": [], "wires": [["src", 0, "goal", 0]]}
+}

@@ -1,0 +1,69 @@
+# SnapCircuit
+
+A 2D puzzle game, made in Godot 4.3+ with GDScript, that teaches coding with visual blocks. You snap blocks onto a breadboard and wire them together to turn a row of coloured beads (top) into the goal row (bottom). It works like a set of building blocks for the digital age.
+
+![Puzzle 7 running](docs/screenshots/05_running.png)
+
+| | |
+|---|---|
+| ![Title](docs/screenshots/01_title.png) | ![Levels](docs/screenshots/02_levels.png) |
+| ![Spreadsheet level](docs/screenshots/07_spreadsheet_running.png) | ![Feedback](docs/screenshots/08_feedback.png) |
+
+> **Working title.** "Snap Circuits" is a trademark of Elenco (electronics kits for children). Rename the game before any public release: change `Art.GAME_TITLE` and `config/name`.
+
+## Play
+
+1. Install [Godot 4.3 or newer](https://godotengine.org/download) (the standard build; .NET is not needed).
+2. Open `project.godot` in the editor and press **F5**. You can also run it from the command line:
+
+```bash
+godot --path .
+```
+
+The game controls:
+- **Drag from a block in the toolbar** to place it. **Tap** a block in the toolbar to drop it in a free spot.
+- **Drag from socket to socket** to wire. **Tap a wire** to remove it.
+- **Tap a block's label** to change its question or setting.
+- **Long-press** a block, or drag it back onto the toolbar, to delete it.
+- **Run** plays the circuit. **1x / 2x / 4x** sets the playback speed.
+
+Progress (stars) and each level's circuit are saved to `user://progress.cfg`.
+
+## What's in this build
+
+- **Logic Lab pack (coding layer):** 10 levels that cover filtering, partitioning, chained conditions, stacks, loops, interleaving, indexing, pipelines and sorting tabular data. See [docs/DESIGN.md](docs/DESIGN.md) for the level table, block reference, and the planned **Logic Gates** and **Electrics** packs. Each layer is a separate pack, and layers never mix within a level.
+- **Look:** crisp vector graphics throughout, with no bitmaps. Spring and squash tweens, particles and confetti.
+- **Sound:** all sound effects are synthesised at runtime, so the game ships no audio assets.
+- **Mobile-ready controls:** large touch targets, and no interaction needs hover.
+
+## Tests
+
+The tests cover block semantics, and check that every level's reference solution solves it, uses only allowed blocks, and earns 3 stars. They also check that an empty board or a plain wire does not solve any level.
+
+```bash
+godot --headless --path . --import
+```
+
+```bash
+godot --headless --path . --script res://tests/run_tests.gd
+```
+
+Screenshots and a smoke test, which drives the real UI through several levels:
+
+```bash
+godot --path . --resolution 1280x720 res://tools/Capture.tscn -- out=/tmp/shots
+```
+
+## Layout
+
+```
+scripts/model/    Bead, BlockDefs (block registry), Graph (evaluator), Level  ← pure logic
+scripts/ui/       Stage (breadboard + input), BlockNode, Runner (playback), Puzzle,
+                  LevelSelect, Title, Art (palette + vector drawing), buttons
+scripts/autoload/ Game (levels, progress), Sfx (procedural audio)
+levels/logic/     01_hello_wire.json … 10_spreadsheet.json
+tests/            headless test suite
+tools/            screenshot / smoke-test driver
+```
+
+To add a level, write a JSON file (the format is in DESIGN.md §11), add its path to `LevelData.LOGIC_PACK`, and run the tests.

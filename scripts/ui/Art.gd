@@ -1,0 +1,324 @@
+class_name Art
+extends RefCounted
+## Palette and vector drawing helpers. Everything in the game is drawn with
+## these, so the look stays crisp at any resolution and is easy to restyle.
+
+const GAME_TITLE := "SnapCircuit" ## working title: change before release
+
+const BG := Color("0d1119")
+const BOARD := Color("131926")
+const DOT := Color("243049")
+const DOT_HI := Color("33415f")
+const PANEL := Color("1c2433")
+const PANEL_HI := Color("29344a")
+const PANEL_LINE := Color("34415c")
+const TEXT := Color("eef2f8")
+const MUTED := Color("8d99b3")
+const ACCENT := Color("4fe0c6")
+const GOOD := Color("3ddc84")
+const BAD := Color("ff5d6c")
+const GOLD := Color("ffc83d")
+const WIRE := Color("53648a")
+const WIRE_YES := Color("3f9d78")
+const WIRE_NO := Color("b0566a")
+const WIRE_HOT := Color("8af5e2")
+const INK := Color("111725")
+
+const BEADS := {
+	"red": Color("ff5470"), "orange": Color("ff9a3c"), "yellow": Color("ffd23f"),
+	"green": Color("37d67a"), "cyan": Color("2ed3e6"), "blue": Color("4f8dff"),
+	"purple": Color("a970ff"), "grey": Color("7d879b"), "white": Color("e9edf5"),
+}
+const CATS := {
+	"flow": Color("8b6cff"), "combine": Color("22b5d8"), "transform": Color("ff8a3d"),
+	"sink": Color("ef476f"), "io": Color("3a455c"),
+}
+
+static var _bold: FontVariation = null
+static var _sb := {}
+
+
+static func font() -> Font:
+	return ThemeDB.fallback_font
+
+
+static func bold() -> Font:
+	if _bold == null:
+		_bold = FontVariation.new()
+		_bold.base_font = ThemeDB.fallback_font
+		_bold.variation_embolden = 0.75
+	return _bold
+
+
+static func text_width(t: String, size: int, f: Font = null) -> float:
+	if f == null:
+		f = font()
+	return f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+## Draws text whose vertical centre is pos.y. align: -1 left, 0 centre, 1 right.
+static func text(ci: CanvasItem, pos: Vector2, t: String, size: int, color: Color, align := 0, f: Font = null) -> void:
+	if f == null:
+		f = font()
+	var w := text_width(t, size, f)
+	var x := pos.x
+	if align == 0:
+		x -= w * 0.5
+	elif align == 1:
+		x -= w
+	var base := pos.y + (f.get_ascent(size) - f.get_descent(size)) * 0.5
+	ci.draw_string(f, Vector2(x, base), t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
+## Rounded rectangle with optional border and soft drop shadow.
+static func panel(ci: CanvasItem, rect: Rect2, color: Color, radius := 14.0, border := Color(0, 0, 0, 0), border_w := 0, shadow := 0) -> void:
+	var key := "%s|%d|%s|%d|%d" % [color.to_html(), int(radius), border.to_html(), border_w, shadow]
+	var sb: StyleBoxFlat = _sb.get(key)
+	if sb == null:
+		if _sb.size() > 600:
+			_sb.clear()
+		sb = StyleBoxFlat.new()
+		sb.bg_color = color
+		sb.set_corner_radius_all(int(radius))
+		sb.anti_aliasing = true
+		sb.corner_detail = 10
+		if border_w > 0:
+			sb.border_color = border
+			sb.set_border_width_all(border_w)
+		if shadow > 0:
+			sb.shadow_color = Color(0, 0, 0, 0.38)
+			sb.shadow_size = shadow
+			sb.shadow_offset = Vector2(0, shadow * 0.45)
+		_sb[key] = sb
+	sb.draw(ci.get_canvas_item(), rect)
+
+
+static func stylebox(color: Color, radius := 18, border := Color(0, 0, 0, 0), border_w := 0, shadow := 0) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	sb.anti_aliasing = true
+	if border_w > 0:
+		sb.border_color = border
+		sb.set_border_width_all(border_w)
+	if shadow > 0:
+		sb.shadow_color = Color(0, 0, 0, 0.45)
+		sb.shadow_size = shadow
+		sb.shadow_offset = Vector2(0, shadow * 0.4)
+	return sb
+
+
+# ------------------------------------------------------------------ beads
+
+static func bead_color(n: String) -> Color:
+	return BEADS.get(n, BEADS["grey"])
+
+
+static func ink_for(c: Color) -> Color:
+	return INK if c.get_luminance() > 0.55 else Color.WHITE
+
+
+static func row_size(n: int, r: float) -> Vector2:
+	var cell := r * 1.3
+	return Vector2(n * cell + (n - 1) * 4.0 + 12.0, cell + 12.0)
+
+
+static func bead_extent(b: Bead, r: float) -> Vector2:
+	return row_size(b.cells.size(), r) if b.is_row() else Vector2(r * 2.0, r * 2.0)
+
+
+static func draw_bead(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha := 1.0) -> void:
+	if b.is_row():
+		_draw_row(ci, c, b, r, alpha)
+		return
+	var col := bead_color(b.color)
+	ci.draw_circle(c + Vector2(0, r * 0.16), r, Color(0, 0, 0, 0.3 * alpha), true, -1.0, true)
+	ci.draw_circle(c, r, Color(col.darkened(0.3), alpha), true, -1.0, true)
+	ci.draw_circle(c - Vector2(0, r * 0.07), r * 0.86, Color(col, alpha), true, -1.0, true)
+	ci.draw_circle(c + Vector2(-r * 0.32, -r * 0.38), r * 0.24, Color(1, 1, 1, 0.5 * alpha), true, -1.0, true)
+	if b.value >= 0:
+		text(ci, c + Vector2(0, -r * 0.05), str(b.value), int(r * 1.0), Color(ink_for(col), alpha), 0, bold())
+
+
+static func _draw_row(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha: float) -> void:
+	var n := b.cells.size()
+	var sz := row_size(n, r)
+	var rect := Rect2(c - sz * 0.5, sz)
+	panel(ci, rect, Color(Color("2b3549"), alpha), 10, Color(Color("46567a"), alpha), 2, 4 if alpha > 0.9 else 0)
+	var cell := r * 1.3
+	for k in n:
+		var cc: Dictionary = b.cells[k]
+		var col := bead_color(cc["c"])
+		var cr := Rect2(rect.position + Vector2(6 + k * (cell + 4), 6), Vector2(cell, cell))
+		panel(ci, cr, Color(col, alpha), 7)
+		ci.draw_rect(Rect2(cr.position + Vector2(5, 4), Vector2(cell * 0.35, 3)), Color(1, 1, 1, 0.45 * alpha))
+		if cc["v"] >= 0:
+			text(ci, cr.get_center(), str(cc["v"]), int(cell * 0.62), Color(ink_for(col), alpha), 0, bold())
+
+
+# ------------------------------------------------------------------ wires
+
+static func wire_points(a: Vector2, b: Vector2, n := 36) -> PackedVector2Array:
+	var dy := b.y - a.y
+	var k := clampf(absf(dy) * 0.5, 50.0, 200.0)
+	if dy < 60.0:
+		k = 110.0 + absf(b.x - a.x) * 0.12 + maxf(0.0, -dy) * 0.25
+	var c1 := a + Vector2(0, k)
+	var c2 := b - Vector2(0, k)
+	var pts := PackedVector2Array()
+	for i in n + 1:
+		var t := float(i) / n
+		pts.append(a.bezier_interpolate(c1, c2, b, t))
+	return pts
+
+
+# ------------------------------------------------------------------ icons
+
+static func arrow_head(ci: CanvasItem, tip: Vector2, dir: Vector2, s: float, col: Color) -> void:
+	var d := dir.normalized()
+	var p := Vector2(-d.y, d.x)
+	ci.draw_colored_polygon(PackedVector2Array([tip, tip - d * s + p * s * 0.62, tip - d * s - p * s * 0.62]), col)
+
+
+static func diamond(c: Vector2, h: float) -> PackedVector2Array:
+	return PackedVector2Array([c + Vector2(0, -h), c + Vector2(h, 0), c + Vector2(0, h), c + Vector2(-h, 0), c + Vector2(0, -h)])
+
+
+## Block icons, drawn into a square of side s centred on c.
+static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: Color, w := 3.5) -> void:
+	var h := s * 0.5
+	match type:
+		"if":
+			ci.draw_polyline(diamond(c, h * 0.9), col, w, true)
+			text(ci, c, "?", int(s * 0.46), col, 0, bold())
+		"counter":
+			ci.draw_polyline(diamond(c, h * 0.9), col, w, true)
+			text(ci, c, "#", int(s * 0.42), col, 0, bold())
+		"join":
+			var l := PackedVector2Array()
+			var r := PackedVector2Array()
+			for i in 9:
+				var t := i / 8.0
+				l.append(Vector2(-h * 0.6, -h * 0.8).bezier_interpolate(Vector2(-h * 0.6, 0), Vector2(0, -h * 0.1), Vector2(0, h * 0.2), t) + c)
+				r.append(Vector2(h * 0.6, -h * 0.8).bezier_interpolate(Vector2(h * 0.6, 0), Vector2(0, -h * 0.1), Vector2(0, h * 0.2), t) + c)
+			ci.draw_polyline(l, col, w, true)
+			ci.draw_polyline(r, col, w, true)
+			ci.draw_line(c + Vector2(0, h * 0.2), c + Vector2(0, h * 0.55), col, w, true)
+			arrow_head(ci, c + Vector2(0, h * 0.9), Vector2.DOWN, h * 0.4, col)
+		"split":
+			ci.draw_line(c + Vector2(0, -h * 0.85), c + Vector2(0, -h * 0.2), col, w, true)
+			var l := PackedVector2Array()
+			var r := PackedVector2Array()
+			for i in 9:
+				var t := i / 8.0
+				l.append(Vector2(0, -h * 0.2).bezier_interpolate(Vector2(0, h * 0.1), Vector2(-h * 0.6, 0), Vector2(-h * 0.6, h * 0.45), t) + c)
+				r.append(Vector2(0, -h * 0.2).bezier_interpolate(Vector2(0, h * 0.1), Vector2(h * 0.6, 0), Vector2(h * 0.6, h * 0.45), t) + c)
+			ci.draw_polyline(l, col, w, true)
+			ci.draw_polyline(r, col, w, true)
+			arrow_head(ci, c + Vector2(-h * 0.6, h * 0.85), Vector2.DOWN, h * 0.38, col)
+			arrow_head(ci, c + Vector2(h * 0.6, h * 0.85), Vector2.DOWN, h * 0.38, col)
+		"zip":
+			var pts := PackedVector2Array()
+			for i in 5:
+				pts.append(c + Vector2((-1 if i % 2 == 0 else 1) * h * 0.5, -h * 0.85 + i * h * 0.33))
+			ci.draw_polyline(pts, col, w, true)
+			ci.draw_line(pts[4], c + Vector2(-h * 0.5, h * 0.5), col, w, true)
+			arrow_head(ci, c + Vector2(-h * 0.5, h * 0.9), Vector2.DOWN, h * 0.38, col)
+		"reverse":
+			ci.draw_line(c + Vector2(-h * 0.35, h * 0.7), c + Vector2(-h * 0.35, -h * 0.4), col, w, true)
+			arrow_head(ci, c + Vector2(-h * 0.35, -h * 0.85), Vector2.UP, h * 0.42, col)
+			ci.draw_line(c + Vector2(h * 0.35, -h * 0.7), c + Vector2(h * 0.35, h * 0.4), col, w, true)
+			arrow_head(ci, c + Vector2(h * 0.35, h * 0.85), Vector2.DOWN, h * 0.42, col)
+		"repeat":
+			ci.draw_arc(c, h * 0.62, deg_to_rad(-50), deg_to_rad(235), 28, col, w, true)
+			var end := c + Vector2.from_angle(deg_to_rad(-50)) * h * 0.62
+			arrow_head(ci, end + Vector2(h * 0.05, h * 0.32), Vector2(0.25, 1), h * 0.42, col)
+			text(ci, c + Vector2(0, h * 0.02), "N", int(s * 0.32), col, 0, bold())
+		"sort":
+			for i in 4:
+				var bh := h * (0.45 + i * 0.38)
+				var x := c.x - h * 0.75 + i * h * 0.5
+				ci.draw_rect(Rect2(x, c.y + h * 0.8 - bh, h * 0.32, bh), col)
+		"bin":
+			var body := PackedVector2Array([
+				c + Vector2(-h * 0.55, -h * 0.4), c + Vector2(h * 0.55, -h * 0.4),
+				c + Vector2(h * 0.42, h * 0.85), c + Vector2(-h * 0.42, h * 0.85), c + Vector2(-h * 0.55, -h * 0.4)])
+			ci.draw_polyline(body, col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.75, -h * 0.6), c + Vector2(h * 0.75, -h * 0.6), col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.2, -h * 0.78), c + Vector2(h * 0.2, -h * 0.78), col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.15, -h * 0.15), c + Vector2(-h * 0.12, h * 0.6), col, w * 0.7, true)
+			ci.draw_line(c + Vector2(h * 0.15, -h * 0.15), c + Vector2(h * 0.12, h * 0.6), col, w * 0.7, true)
+		_:
+			ci.draw_line(c + Vector2(0, -h * 0.8), c + Vector2(0, h * 0.4), col, w, true)
+			arrow_head(ci, c + Vector2(0, h * 0.85), Vector2.DOWN, h * 0.45, col)
+
+
+static func star_points(c: Vector2, ro: float, ri: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := -PI / 2.0 + i * PI / 5.0
+		pts.append(c + Vector2.from_angle(a) * (ro if i % 2 == 0 else ri))
+	return pts
+
+
+static func draw_star(ci: CanvasItem, c: Vector2, r: float, filled: bool, alpha := 1.0) -> void:
+	var pts := star_points(c, r, r * 0.48)
+	if filled:
+		ci.draw_colored_polygon(pts, Color(GOLD, alpha))
+		ci.draw_colored_polygon(star_points(c + Vector2(-r * 0.12, -r * 0.12), r * 0.42, r * 0.2), Color(1, 1, 1, 0.35 * alpha))
+	else:
+		ci.draw_colored_polygon(pts, Color(PANEL_HI, alpha))
+	var closed := pts.duplicate()
+	closed.append(pts[0])
+	ci.draw_polyline(closed, Color(GOLD.darkened(0.35) if filled else PANEL_LINE, alpha), 2.0, true)
+
+
+## Interface glyphs for buttons.
+static func draw_ui_icon(ci: CanvasItem, kind: String, c: Vector2, s: float, col: Color) -> void:
+	var h := s * 0.5
+	var w := maxf(2.5, s * 0.11)
+	match kind:
+		"play":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-h * 0.55, -h * 0.75), c + Vector2(h * 0.8, 0), c + Vector2(-h * 0.55, h * 0.75)]), col)
+		"stop":
+			panel(ci, Rect2(c - Vector2(h, h) * 0.62, Vector2(h, h) * 1.24), col, 4)
+		"reset":
+			ci.draw_arc(c, h * 0.68, deg_to_rad(-20), deg_to_rad(270), 26, col, w, true)
+			arrow_head(ci, c + Vector2.from_angle(deg_to_rad(-20)) * h * 0.68 + Vector2(-h * 0.05, h * 0.3), Vector2(0.2, 1), h * 0.5, col)
+		"back":
+			ci.draw_polyline(PackedVector2Array([c + Vector2(h * 0.3, -h * 0.7), c + Vector2(-h * 0.4, 0), c + Vector2(h * 0.3, h * 0.7)]), col, w * 1.2, true)
+		"next":
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-h * 0.3, -h * 0.7), c + Vector2(h * 0.4, 0), c + Vector2(-h * 0.3, h * 0.7)]), col, w * 1.2, true)
+		"hint":
+			ci.draw_arc(c + Vector2(0, -h * 0.2), h * 0.55, PI * 0.8, PI * 2.2, 22, col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.28, h * 0.45), c + Vector2(h * 0.28, h * 0.45), col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.2, h * 0.75), c + Vector2(h * 0.2, h * 0.75), col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.3, h * 0.15), c + Vector2(-h * 0.28, h * 0.45), col, w, true)
+			ci.draw_line(c + Vector2(h * 0.3, h * 0.15), c + Vector2(h * 0.28, h * 0.45), col, w, true)
+		"clear":
+			ci.draw_line(c + Vector2(-h, -h) * 0.6, c + Vector2(h, h) * 0.6, col, w * 1.1, true)
+			ci.draw_line(c + Vector2(h, -h) * 0.6, c + Vector2(-h, h) * 0.6, col, w * 1.1, true)
+		"speed":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-h * 0.85, -h * 0.6), c + Vector2(-h * 0.05, 0), c + Vector2(-h * 0.85, h * 0.6)]), col)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-h * 0.05, -h * 0.6), c + Vector2(h * 0.75, 0), c + Vector2(-h * 0.05, h * 0.6)]), col)
+		"levels":
+			for i in 4:
+				var o := Vector2((i % 2) * 2 - 1, (i / 2) * 2 - 1) * h * 0.38
+				panel(ci, Rect2(c + o - Vector2(h, h) * 0.28, Vector2(h, h) * 0.56), col, 3)
+		"sound", "mute":
+			ci.draw_colored_polygon(PackedVector2Array([
+				c + Vector2(-h * 0.8, -h * 0.28), c + Vector2(-h * 0.4, -h * 0.28), c + Vector2(0, -h * 0.7),
+				c + Vector2(0, h * 0.7), c + Vector2(-h * 0.4, h * 0.28), c + Vector2(-h * 0.8, h * 0.28)]), col)
+			if kind == "sound":
+				ci.draw_arc(c + Vector2(h * 0.05, 0), h * 0.4, -0.9, 0.9, 10, col, w * 0.8, true)
+				ci.draw_arc(c + Vector2(h * 0.05, 0), h * 0.75, -0.9, 0.9, 14, col, w * 0.8, true)
+			else:
+				ci.draw_line(c + Vector2(h * 0.25, -h * 0.35), c + Vector2(h * 0.85, h * 0.35), col, w * 0.8, true)
+				ci.draw_line(c + Vector2(h * 0.85, -h * 0.35), c + Vector2(h * 0.25, h * 0.35), col, w * 0.8, true)
+		"lock":
+			ci.draw_arc(c + Vector2(0, -h * 0.2), h * 0.38, PI, TAU, 14, col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.38, -h * 0.2), c + Vector2(-h * 0.38, h * 0.05), col, w, true)
+			ci.draw_line(c + Vector2(h * 0.38, -h * 0.2), c + Vector2(h * 0.38, h * 0.05), col, w, true)
+			panel(ci, Rect2(c + Vector2(-h * 0.62, 0), Vector2(h * 1.24, h * 0.85)), col, 4)
+		"info":
+			text(ci, c, "?", int(s * 0.7), col, 0, bold())

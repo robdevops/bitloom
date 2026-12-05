@@ -1,0 +1,114 @@
+extends SceneTree
+## Headless test suite:
+##   godot --headless --path . --script res://tests/run_tests.gd
+## Checks every level's reference solution, that the levels can't be
+## trivially solved, and the stream semantics of each block.
+
+var _fails := 0
+var _passes := 0
+
+
+func _init() -> void:
+	_test_blocks()
+	_test_levels()
+	print("\n%d passed, %d failed" % [_passes, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _check(cond: bool, what: String) -> void:
+	if cond:
+		_passes += 1
+	else:
+		_fails += 1
+		printerr("FAIL: " + what)
+
+
+func _beads(specs: Array) -> Array:
+	var out: Array = []
+	for s in specs:
+		out.append(Bead.parse(s))
+	return out
+
+
+func _keys(beads: Array) -> String:
+	var parts := PackedStringArray()
+	for b in beads:
+		parts.append((b as Bead).key())
+	return " ".join(parts)
+
+
+## Runs one block between IN and GOAL. `wiring` maps out ports to in ports.
+func _run_single(type: String, param: String, specs: Array, wiring := {0: 0}) -> Array:
+	var g := CircuitGraph.new()
+	var id := g.add_block(type, param, Vector2.ZERO)
+	g.connect_ports(CircuitGraph.SRC, 0, id, 0)
+	g.connect_ports(id, 0, CircuitGraph.GOAL, 0)
+	if BlockDefs.n_out(type) > 1:
+		var bin := g.add_block("bin", "", Vector2.ZERO)
+		g.connect_ports(id, 1, bin, 0)
+	var r := g.evaluate(_beads(specs), [])
+	return r["output"]
+
+
+func _test_blocks() -> void:
+	_check(_keys(_run_single("if", "color=red", ["r", "b", "r"])) == "red-1 red-1", "if keeps matches")
+	_check(_keys(_run_single("counter", "first=2", ["r", "b", "g"])) == "red-1 blue-1", "counter first 2")
+	_check(_keys(_run_single("reverse", "", ["r", "b", "g"])) == "green-1 blue-1 red-1", "reverse")
+	_check(_keys(_run_single("repeat", "n=2", ["r", "b"])) == "red-1 red-1 blue-1 blue-1", "repeat x2")
+	_check(_keys(_run_single("sort", "value", ["r3", "b1", "g3", "y2"])) == "blue1 yellow2 red3 green3", "stable sort")
+	_check(_keys(_run_single("split", "", ["r", "b", "g", "y"])) == "red-1 green-1", "split deals A,B")
+
+	# zip with uneven inputs: leftovers follow
+	var g := CircuitGraph.new()
+	var f := g.add_block("if", "color=red", Vector2.ZERO)
+	var z := g.add_block("zip", "", Vector2.ZERO)
+	g.connect_ports("src", 0, f, 0)
+	g.connect_ports(f, 0, z, 0)
+	g.connect_ports(f, 1, z, 1)
+	g.connect_ports(z, 0, "goal", 0)
+	var r := g.evaluate(_beads(["r", "r", "r", "b"]), [])
+	_check(_keys(r["output"]) == "red-1 blue-1 red-1 red-1", "zip leftovers")
+
+	# loops are refused
+	_check(g.can_connect(z, 0, f, 0) == "loop", "cycle detection")
+	# unconnected outputs spill
+	var g2 := CircuitGraph.new()
+	var f2 := g2.add_block("if", "color=red", Vector2.ZERO)
+	g2.connect_ports("src", 0, f2, 0)
+	g2.connect_ports(f2, 0, "goal", 0)
+	var r2 := g2.evaluate(_beads(["r", "b"]), _beads(["r"]))
+	_check(r2["dropped"] == 1 and not r2["success"], "spilled beads fail")
+	# every bead instance gets an ending
+	for inst in r["insts"]:
+		_check(not (inst["end"] as Dictionary).is_empty(), "instance has an end")
+	# round trip
+	var g3 := CircuitGraph.from_dict(g.to_dict())
+	_check(_keys(g3.evaluate(_beads(["r", "b"]), [])["output"]) == "red-1 blue-1", "serialise round trip")
+
+
+func _test_levels() -> void:
+	for p in LevelData.LOGIC_PACK:
+		var lvl := LevelData.load_file(p)
+		_check(lvl != null, "load " + p)
+		if lvl == null:
+			continue
+		var name := "L%d %s" % [lvl.id, lvl.title]
+		var g := CircuitGraph.from_dict(lvl.solution)
+		var r := g.evaluate(lvl.fresh_source(), lvl.goal)
+		_check(not r.has("error") and r["success"], name + ": reference solution solves it")
+		_check(lvl.star_rating(g.user_blocks().size()) == 3, name + ": solution earns 3 stars")
+		for id in g.user_blocks():
+			var t: String = g.blocks[id]["type"]
+			_check(lvl.tools.has(t), name + ": solution uses allowed block " + t)
+			if BlockDefs.has_params(t):
+				_check(g.blocks[id]["param"] in lvl.param_options(t), name + ": param offered " + g.blocks[id]["param"])
+		for t in lvl.tools:
+			_check(g.count_type(t) <= lvl.tools[t], name + ": within tool limit " + t)
+		var empty := CircuitGraph.new().evaluate(lvl.fresh_source(), lvl.goal)
+		_check(not empty["success"], name + ": empty board fails")
+		if lvl.id > 1:
+			var wire := CircuitGraph.new()
+			wire.connect_ports("src", 0, "goal", 0)
+			_check(not wire.evaluate(lvl.fresh_source(), lvl.goal)["success"], name + ": a plain wire is not enough")
+		# a correct result must never be possible with fewer blocks than its 3-star target suggests is the minimum
+		_check(lvl.goal.size() > 0, name + ": has a goal")

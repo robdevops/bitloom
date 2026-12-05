@@ -1,0 +1,127 @@
+extends Node
+## Drives the real game and saves screenshots (also a smoke test).
+##   xvfb-run godot --path . --resolution 1280x720 res://tools/Capture.tscn -- out=/some/dir
+
+var out := "user://shots"
+var main
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("out="):
+			out = a.substr(4)
+	DirAccess.make_dir_recursive_absolute(out)
+	main = load("res://scenes/Main.tscn").instantiate()
+	get_tree().root.add_child.call_deferred(main)
+	await _wait(1.2)
+	await _shot("01_title")
+	var demo := [3, 3, 2, 3, 1, 3]
+	for i in demo.size():
+		Game.set_stars(i, demo[i])
+	main.show_levels()
+	await _wait(1.0)
+	await _shot("02_levels")
+
+	main.show_puzzle(2)
+	await _wait(1.0)
+	await _shot("03_brief")
+
+	var p = await _open_solved(6)
+	await _shot("04_board")
+	p._on_run()
+	await _wait(2.4)
+	await _shot("05_running")
+	await _wait_finished(p)
+	await _wait(1.6)
+	await _shot("06_complete")
+
+	p = await _open_solved(9)
+	p._on_run()
+	await _wait(3.2)
+	await _shot("07_spreadsheet_running")
+
+	p = await _open_solved(8)
+	# break the solution: drop the Reverse so the order comes out wrong
+	for id in p.graph.user_blocks():
+		if p.graph.blocks[id]["type"] == "reverse":
+			p.stage.delete_block(id)
+	var sort_id := ""
+	for id in p.graph.user_blocks():
+		if p.graph.blocks[id]["type"] == "sort":
+			sort_id = id
+	p.graph.connect_ports(sort_id, 0, "goal", 0)
+	await _wait(0.4)
+	p._on_run()
+	await _wait_finished(p)
+	await _wait(0.6)
+	await _shot("08_feedback")
+	await _input_check()
+	get_tree().quit()
+
+
+## Simulated pointer input on a fresh board: wire, place, cycle, move, delete.
+func _input_check() -> void:
+	main.show_puzzle(1)
+	await _wait(0.9)
+	var p = main.current
+	p._close_dialog()
+	var st: Stage = p.stage
+	st.clear_all()
+	await _wait(0.4)
+	st._press(st.src_port() + Vector2(4, 3))
+	st._motion(st.goal_port() + Vector2(0, -40))
+	st._release(st.goal_port() + Vector2(6, -5))
+	print("CHECK wire src->goal: ", st.graph.wires.size() == 1)
+	st.add_block_auto("if")
+	await _wait(0.5)
+	var id: String = st.graph.user_blocks()[0]
+	var n: BlockNode = st.nodes[id]
+	var before: String = st.graph.blocks[id]["param"]
+	var chip := n.position + n.chip_rect().get_center()
+	st._press(chip)
+	st._release(chip)
+	print("CHECK chip cycles param: ", st.graph.blocks[id]["param"] != before)
+	st._press(st.src_port())
+	st._release(st.port_pos(id, true, 0))
+	print("CHECK rewire src->if replaces old wire: ", st.graph.wires.size() == 1 and st.graph.wires[0]["to"] == id)
+	var c := n.position + Vector2(30, 30)
+	st._press(c)
+	st._motion(c + Vector2(80, 60))
+	st._release(c + Vector2(80, 60))
+	await _wait(0.3)
+	print("CHECK block moved: ", st.graph.blocks[id]["pos"] != Vector2.ZERO)
+	st._press(n.position + Vector2(30, 30))
+	await _wait(0.8)
+	print("CHECK long-press deletes: ", st.graph.user_blocks().is_empty() and st.graph.wires.is_empty())
+	print("CHECK tool count restored: ", p._tools[0].remaining == 1)
+
+
+func _open_solved(i: int):
+	main.show_puzzle(i)
+	await _wait(0.9)
+	var p = main.current
+	p._close_dialog()
+	var g := CircuitGraph.from_dict(Game.level(i).solution)
+	p.graph = g
+	p.stage.setup(Game.level(i), g)
+	p._refresh_tools()
+	await _wait(0.5)
+	return p
+
+
+func _wait_finished(p) -> void:
+	var guard := 0
+	while p._state == "running" and guard < 600:
+		await get_tree().process_frame
+		guard += 1
+
+
+func _wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(out.path_join(name + ".png"))
+	print("saved ", name)

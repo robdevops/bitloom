@@ -1,0 +1,84 @@
+class_name Bead
+extends RefCounted
+## One piece of data travelling through a circuit.
+##
+## A bead is either a plain bead (a colour, optionally with a number) or a
+## "row" bead: a small table row made of several cells, each with its own
+## colour and optional number.
+
+const CODES := {
+	"r": "red", "o": "orange", "y": "yellow", "g": "green", "c": "cyan",
+	"b": "blue", "p": "purple", "k": "grey", "w": "white",
+}
+## Canonical colour order, used for option lists and for sorting by colour.
+const ORDER := ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "grey", "white"]
+
+static var _uid := 0
+
+var uid: int
+var color: String = "grey"
+var value: int = -1
+var cells: Array = [] # Array of {"c": String, "v": int}
+
+
+func _init() -> void:
+	_uid += 1
+	uid = _uid
+
+
+## Parses a bead from level data.
+## "r" is a red bead, "b7" is a blue bead showing 7,
+## ["g", "b5", "y"] is a row bead with three cells.
+static func parse(spec) -> Bead:
+	var b := Bead.new()
+	if spec is Array:
+		b.color = "white"
+		for s in spec:
+			b.cells.append(parse_cell(str(s)))
+	else:
+		var cell := parse_cell(str(spec))
+		b.color = cell["c"]
+		b.value = cell["v"]
+	return b
+
+
+static func parse_cell(s: String) -> Dictionary:
+	var col: String = CODES.get(s.substr(0, 1), "grey")
+	var v := -1
+	if s.length() > 1:
+		v = int(s.substr(1))
+	return {"c": col, "v": v}
+
+
+func is_row() -> bool:
+	return not cells.is_empty()
+
+
+func clone() -> Bead:
+	var b := Bead.new()
+	b.color = color
+	b.value = value
+	b.cells = cells.duplicate(true)
+	return b
+
+
+## Identity used to compare a result against the goal.
+func key() -> String:
+	if is_row():
+		var parts := PackedStringArray()
+		for c in cells:
+			parts.append("%s%d" % [c["c"], c["v"]])
+		return "row:" + ",".join(parts)
+	return "%s%d" % [color, value]
+
+
+## Human readable description for feedback messages.
+func describe() -> String:
+	if is_row():
+		var parts := PackedStringArray()
+		for c in cells:
+			parts.append(str(c["v"]) if c["v"] >= 0 else str(c["c"]))
+		return "row [" + ", ".join(parts) + "]"
+	if value >= 0:
+		return "%s %d" % [color, value]
+	return color

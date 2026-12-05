@@ -1,0 +1,295 @@
+class_name CircuitGraph
+extends RefCounted
+## A circuit: blocks joined by wires, from the IN strip to the GOAL strip.
+##
+## Evaluation treats every block as a pure function from input bead streams
+## to output bead streams, run in topological order. Alongside the result it
+## records when and along which wire every bead travels, so the UI can
+## replay the run as an animation. Pure logic with no scene dependencies,
+## so it can be unit tested headless.
+
+const SRC := "src"
+const GOAL := "goal"
+const START_T := 0.55 ## when the first bead leaves the IN strip
+const GAP := 0.3 ## minimum spacing between beads leaving one port
+const DELAY := 0.22 ## time a bead spends inside a streaming block
+
+var blocks: Dictionary = {} # id -> {"type", "param", "pos": Vector2 (board coords)}
+var wires: Array = [] # [{"from", "fp", "to", "tp"}]
+var _next := 1
+
+
+func _init() -> void:
+	blocks[SRC] = {"type": "source", "param": "", "pos": Vector2.ZERO}
+	blocks[GOAL] = {"type": "goal", "param": "", "pos": Vector2.ZERO}
+
+
+# ---------------------------------------------------------------- editing
+
+func add_block(type: String, param: String, pos: Vector2, id: String = "") -> String:
+	if id == "":
+		while blocks.has("b%d" % _next):
+			_next += 1
+		id = "b%d" % _next
+		_next += 1
+	blocks[id] = {"type": type, "param": param, "pos": pos}
+	return id
+
+
+func remove_block(id: String) -> void:
+	if id == SRC or id == GOAL:
+		return
+	blocks.erase(id)
+	wires = wires.filter(func(w): return w["from"] != id and w["to"] != id)
+
+
+func clear() -> void:
+	for id in user_blocks():
+		blocks.erase(id)
+	wires.clear()
+
+
+func user_blocks() -> Array:
+	var out: Array = []
+	for id in blocks:
+		if id != SRC and id != GOAL:
+			out.append(id)
+	return out
+
+
+func count_type(t: String) -> int:
+	var n := 0
+	for id in blocks:
+		if blocks[id]["type"] == t:
+			n += 1
+	return n
+
+
+func wire_from(id: String, port: int) -> int:
+	for i in wires.size():
+		if wires[i]["from"] == id and wires[i]["fp"] == port:
+			return i
+	return -1
+
+
+func wire_to(id: String, port: int) -> int:
+	for i in wires.size():
+		if wires[i]["to"] == id and wires[i]["tp"] == port:
+			return i
+	return -1
+
+
+## True if `b` can be reached from `a` by following wires.
+func reaches(a: String, b: String) -> bool:
+	var stack: Array = [a]
+	var seen := {}
+	while not stack.is_empty():
+		var n: String = stack.pop_back()
+		if n == b:
+			return true
+		if seen.has(n):
+			continue
+		seen[n] = true
+		for w in wires:
+			if w["from"] == n:
+				stack.append(w["to"])
+	return false
+
+
+## "" if the wire is allowed, otherwise the reason it is not.
+func can_connect(from: String, _fp: int, to: String, _tp: int) -> String:
+	if from == to or reaches(to, from):
+		return "loop"
+	return ""
+
+
+## Each port holds at most one wire, so connecting replaces older wires.
+func connect_ports(from: String, fp: int, to: String, tp: int) -> void:
+	wires = wires.filter(func(w): return not ((w["from"] == from and w["fp"] == fp) or (w["to"] == to and w["tp"] == tp)))
+	wires.append({"from": from, "fp": fp, "to": to, "tp": tp})
+
+
+func topo_order() -> Array:
+	var indeg := {}
+	for id in blocks:
+		indeg[id] = 0
+	for w in wires:
+		indeg[w["to"]] += 1
+	var queue: Array = []
+	for id in blocks:
+		if indeg[id] == 0:
+			queue.append(id)
+	var out: Array = []
+	while not queue.is_empty():
+		var n: String = queue.pop_front()
+		out.append(n)
+		for w in wires:
+			if w["from"] == n:
+				indeg[w["to"]] -= 1
+				if indeg[w["to"]] == 0:
+					queue.append(w["to"])
+	return out if out.size() == blocks.size() else []
+
+
+# ------------------------------------------------------------- evaluation
+
+## Runs the circuit.
+## `travel` maps wire index -> seconds a bead takes to cross it (visual only).
+## Returns {"error": "loop"} or a result with:
+##   output: Array[Bead] that reached the goal, in order
+##   slots: Array[bool], per goal slot, whether it is correct
+##   dropped: number of beads that spilled from unconnected ports
+##   success: bool
+##   insts: per bead instance {bead, spawn, spawn_port, spawn_t, src, events, end}
+func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary:
+	var order := topo_order()
+	if order.is_empty():
+		return {"error": "loop"}
+
+	var insts: Array = []
+	var inputs := {}
+	for id in blocks:
+		var ports: Array = []
+		for k in BlockDefs.n_in(blocks[id]["type"]):
+			ports.append([])
+		inputs[id] = ports
+	var output: Array = []
+	var dropped := 0
+
+	for id in order:
+		var type: String = blocks[id]["type"]
+		var param: String = blocks[id]["param"]
+		var ins: Array = inputs[id]
+		var outs: Array = []
+		for k in BlockDefs.n_out(type):
+			outs.append([])
+
+		match type:
+			"source":
+				for k in source.size():
+					insts.append(_inst(source[k], SRC, k))
+					outs[0].append({"i": insts.size() - 1, "ready": START_T + k * GAP})
+			"goal":
+				for item in ins[0]:
+					insts[item["i"]]["end"] = {"kind": "goal", "slot": output.size(), "t": item["t"]}
+					output.append(insts[item["i"]]["bead"])
+			"bin":
+				for item in ins[0]:
+					insts[item["i"]]["end"] = {"kind": "bin", "block": id, "t": item["t"]}
+			"if":
+				for item in ins[0]:
+					var p := 0 if BlockDefs.test(param, insts[item["i"]]["bead"]) else 1
+					outs[p].append(_ready(item))
+			"counter":
+				var n := BlockDefs.param_int(param)
+				for k in ins[0].size():
+					outs[0 if k < n else 1].append(_ready(ins[0][k]))
+			"split":
+				for k in ins[0].size():
+					outs[k % 2].append(_ready(ins[0][k]))
+			"join":
+				for port in 2:
+					for item in ins[port]:
+						outs[0].append(_ready(item))
+			"zip":
+				var a: Array = ins[0]
+				var c: Array = ins[1]
+				for k in maxi(a.size(), c.size()):
+					if k < a.size():
+						outs[0].append(_ready(a[k]))
+					if k < c.size():
+						outs[0].append(_ready(c[k]))
+			"reverse":
+				var tt := _latest(ins[0]) + DELAY
+				for k in range(ins[0].size() - 1, -1, -1):
+					outs[0].append({"i": ins[0][k]["i"], "ready": tt})
+			"sort":
+				var items: Array = []
+				for k in ins[0].size():
+					var i: int = ins[0][k]["i"]
+					items.append({"i": i, "k": BlockDefs.sort_key(param, insts[i]["bead"]), "n": k})
+				items.sort_custom(func(x, y): return x["k"] < y["k"] or (x["k"] == y["k"] and x["n"] < y["n"]))
+				var tt := _latest(ins[0]) + DELAY
+				for item in items:
+					outs[0].append({"i": item["i"], "ready": tt})
+			"repeat":
+				var n := BlockDefs.param_int(param)
+				for item in ins[0]:
+					outs[0].append(_ready(item))
+					for c in n - 1:
+						insts.append(_inst((insts[item["i"]]["bead"] as Bead).clone(), id, -1))
+						outs[0].append({"i": insts.size() - 1, "ready": item["t"] + DELAY})
+
+		# Send each output stream down its wire, one bead at a time.
+		for p in outs.size():
+			var wi := wire_from(id, p)
+			var last := -INF
+			for item in outs[p]:
+				var tt: float = maxf(item["ready"], last + GAP)
+				last = tt
+				var inst: Dictionary = insts[item["i"]]
+				if inst["spawn"] == id and (inst["events"] as Array).is_empty():
+					inst["spawn_t"] = tt
+				if wi < 0:
+					inst["end"] = {"kind": "drop", "block": id, "port": p, "t": tt}
+					dropped += 1
+					continue
+				var dur: float = travel.get(wi, 0.6)
+				inst["events"].append({"wire": wi, "t0": tt, "t1": tt + dur})
+				var w: Dictionary = wires[wi]
+				var target: Array = inputs[w["to"]]
+				if w["tp"] < target.size():
+					target[w["tp"]].append({"i": item["i"], "t": tt + dur})
+
+	var slots: Array = []
+	var all_ok := output.size() == goal.size()
+	for k in maxi(output.size(), goal.size()):
+		var ok: bool = k < output.size() and k < goal.size() and (output[k] as Bead).key() == (goal[k] as Bead).key()
+		slots.append(ok)
+		if not ok:
+			all_ok = false
+	return {
+		"insts": insts, "output": output, "slots": slots, "dropped": dropped,
+		"success": all_ok and dropped == 0,
+	}
+
+
+static func _inst(bead: Bead, spawn: String, src_index: int) -> Dictionary:
+	return {"bead": bead, "spawn": spawn, "spawn_port": 0, "spawn_t": 0.0, "src": src_index, "events": [], "end": {}}
+
+
+static func _ready(item: Dictionary) -> Dictionary:
+	return {"i": item["i"], "ready": item["t"] + DELAY}
+
+
+static func _latest(items: Array) -> float:
+	var t := 0.0
+	for item in items:
+		t = maxf(t, item["t"])
+	return t
+
+
+# ---------------------------------------------------------- serialisation
+
+func to_dict() -> Dictionary:
+	var bl: Array = []
+	for id in user_blocks():
+		var b: Dictionary = blocks[id]
+		bl.append({"id": id, "type": b["type"], "param": b["param"], "x": b["pos"].x, "y": b["pos"].y})
+	var wl: Array = []
+	for w in wires:
+		wl.append([w["from"], w["fp"], w["to"], w["tp"]])
+	return {"blocks": bl, "wires": wl}
+
+
+static func from_dict(d: Dictionary) -> CircuitGraph:
+	var g := CircuitGraph.new()
+	for b in d.get("blocks", []):
+		if BlockDefs.DEFS.has(b["type"]):
+			g.add_block(b["type"], str(b.get("param", "")), Vector2(b.get("x", 0.0), b.get("y", 0.0)), str(b["id"]))
+	for w in d.get("wires", []):
+		var from := str(w[0])
+		var to := str(w[2])
+		if g.blocks.has(from) and g.blocks.has(to):
+			g.connect_ports(from, int(w[1]), to, int(w[3]))
+	return g
