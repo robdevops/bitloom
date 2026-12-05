@@ -7,7 +7,7 @@ extends Control
 ##   drag from a socket       -> lay a wire (drag onto a used input to re-route)
 ##   tap a wire               -> remove it
 ##   drag a block             -> move it; drop it on the toolbar to delete
-##   long-press / right-click -> delete a block
+##   right-click              -> delete a block (desktop shortcut)
 ##   tap a block's label      -> change its question / setting
 
 signal edited
@@ -16,6 +16,9 @@ signal run_reset
 signal edit_requested(id: String) ## a block set up in a dialog was tapped
 
 const STRIP_H := 68.0
+## The INPUT/GOAL step being peeked at (pointer over its bead, or a finger
+## held on it): every wire then shows its 1/0 for that step. -1 = none.
+var peek := -1
 const GRID := 24.0
 const SNAP := 12.0
 const PORT_R := 9.0
@@ -67,11 +70,14 @@ func setup(lvl: LevelData, g: CircuitGraph) -> void:
 	graph = g
 	_tap_wire = null
 	_held_block = null
+	peek = -1
 	graph.set_io(level)
 	if not edited.is_connected(_refresh_power):
 		edited.connect(_refresh_power)
 	if not edited.is_connected(_refresh_bits):
 		edited.connect(_refresh_bits)
+	if not edited.is_connected(_refresh_peek):
+		edited.connect(_refresh_peek)
 	if not edited.is_connected(_clear_result):
 		edited.connect(_clear_result)
 	for n in nodes.values():
@@ -87,7 +93,7 @@ func setup(lvl: LevelData, g: CircuitGraph) -> void:
 ## Re-solves the circuit for the first INPUT-strip row, so the tags and bulbs
 ## respond while the player builds, not only during a run.
 func _refresh_power() -> void:
-	if level == null or not level.is_power():
+	if level == null or not level.is_power() or peek >= 0:
 		return
 	var first: Bead = level.source_preview()[0] if not level.source_preview().is_empty() else Bead.bit(1)
 	show_power(PowerSolver.solve(graph, level, PowerSolver.switches_of(level, first)))
@@ -95,11 +101,57 @@ func _refresh_power() -> void:
 
 ## Memory: works out tick 1 so the 1/0 tags respond while the player builds.
 func _refresh_bits() -> void:
-	if level == null or not level.is_memory():
+	if level == null or not level.is_memory() or peek >= 0:
 		return
 	var res := SeqSolver.evaluate(graph, level)
 	var ms: Array = res["moments"]
 	show_bits(ms[0] if not ms.is_empty() else {})
+
+
+## Which step's bead is under p in the INPUT or GOAL strip, else -1.
+func _bead_at(p: Vector2) -> int:
+	if level == null or not level.can_peek() or (p.y > STRIP_H and p.y < size.y - STRIP_H):
+		return -1
+	var top := p.y <= STRIP_H
+	var count := level.source_preview().size() if top else _goal_count()
+	var reach := _bead_r() + 10.0
+	for i in count:
+		var c := source_slot_pos(i) if top else goal_slot_pos(i)
+		if p.distance_to(c) <= reach:
+			return i
+	return -1
+
+
+## Peeks at step i (-1 stops peeking), unless a run is playing.
+func set_peek(i: int) -> void:
+	if i >= 0 and is_busy():
+		i = -1
+	if i == peek:
+		return
+	peek = i
+	_refresh_peek()
+	queue_redraw()
+
+
+## Shows every wire's value for the peeked step, or puts the usual view back.
+func _refresh_peek() -> void:
+	if level == null:
+		return
+	if peek < 0:
+		if level.is_power():
+			_refresh_power()
+		elif level.is_memory():
+			_refresh_bits()
+		else:
+			show_bits({})
+		return
+	if level.is_power():
+		var src := level.source_preview()
+		var b: Bead = src[mini(peek, src.size() - 1)] if not src.is_empty() else Bead.bit(1)
+		show_power(PowerSolver.solve(graph, level, PowerSolver.switches_of(level, b)))
+		return
+	var ms: Array = SeqSolver.evaluate(graph, level).get("moments", [])
+	show_bits(ms[peek] if peek < ms.size() else {})
 
 
 func show_bits(view: Dictionary) -> void:
@@ -339,6 +391,7 @@ func start_run(speed: float) -> Dictionary:
 func stop_run() -> void:
 	runner = null
 	flagged.clear()
+	peek = -1
 	_refresh_power()
 	_refresh_bits()
 
@@ -352,6 +405,8 @@ func _gui_input(e: InputEvent) -> void:
 				_press(e.position)
 			else:
 				_release(e.position)
+				if e.device == InputEvent.DEVICE_ID_EMULATION:
+					set_peek(-1) # a finger lifted: no hover to keep the peek
 			accept_event()
 		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
 			_reset_if_running()
@@ -365,6 +420,13 @@ func _gui_input(e: InputEvent) -> void:
 			accept_event()
 	elif e is InputEventMouseMotion:
 		_motion(e.position)
+		# like a tooltip: pointing at a bead peeks, moving off hides it
+		set_peek(_bead_at(e.position) if _drag_wire == null and _drag_block == null and _held_block == null and _tap_wire == null else -1)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_EXIT:
+		set_peek(-1)
 
 
 ## A press during a run stops it. A finished run's results stay on the board
@@ -439,6 +501,14 @@ func _remove_wire(wi: int, at: Vector2) -> void:
 
 func _press(p: Vector2) -> void:
 	_reset_if_running()
+	if _held_block == null and _tap_wire == null:
+		var bi := _bead_at(p)
+		if bi >= 0:
+			# a finger held on a bead peeks at it (a mouse already does by hovering)
+			_clear_result()
+			set_peek(bi)
+			_press_done = true
+			return
 	if _held_block != null:
 		var hid: String = _held_block["id"]
 		_held_block = null
@@ -650,16 +720,32 @@ func _cycle_param(id: String) -> void:
 		return
 	var opts := level.param_options(b["type"])
 	var i := opts.find(b["param"])
-	b["param"] = opts[(i + 1) % opts.size()]
-	nodes[id].set_param(b["param"])
+	_rename(id, opts[(i + 1) % opts.size()])
 	Sfx.play("tap", 1.0 + 0.05 * ((i + 1) % opts.size()))
 	edited.emit()
 
 
 func set_block_param(id: String, p: String) -> void:
-	graph.blocks[id]["param"] = p
-	nodes[id].set_param(p)
+	_rename(id, p)
 	edited.emit()
+
+
+## Sets a block's param. Bulb names stay unique: a bulb already called that
+## takes this one's old name, so the two swap.
+func _rename(id: String, p: String) -> void:
+	var b: Dictionary = graph.blocks[id]
+	var old: String = b["param"]
+	b["param"] = p
+	nodes[id].set_param(p)
+	if b["type"] != "bulb" or old == p:
+		return
+	for other in graph.user_blocks():
+		var ob: Dictionary = graph.blocks[other]
+		if other != id and ob["type"] == "bulb" and ob["param"] == p:
+			ob["param"] = old
+			if nodes.has(other):
+				nodes[other].set_param(old)
+				nodes[other].pulse()
 
 
 ## Dragging a new block out of the toolbar.
@@ -750,12 +836,6 @@ func _process(delta: float) -> void:
 			f["vel"].x = sin(f["life"] * 3.0 + f["rot"]) * 60.0
 			f["rot"] += f["spin"] * delta
 	_fx = _fx.filter(func(f): return f["life"] < f["max"])
-	if _drag_block != null and not _drag_block["moved"]:
-		_drag_block["held"] += delta
-		if _drag_block["held"] > 0.6:
-			var id: String = _drag_block["id"]
-			_drag_block = null
-			delete_block(id)
 	_src_pulse = maxf(0.0, _src_pulse - delta * 3.0)
 	_shake = maxf(0.0, _shake - delta * 30.0)
 	position.x = get_meta("base_x", position.x) if _shake <= 0.0 else get_meta("base_x", position.x) + randf_range(-_shake, _shake)
@@ -812,7 +892,7 @@ func _draw() -> void:
 			if is_hot:
 				draw_polyline(pts, Color(Art.BEADS["on"], clampf(0.08 + amps * 0.12, 0.0, 0.3)), 16.0, true)
 			col = Art.WIRE.lerp(Art.BAD, 0.6) if power_view.get("short", false) and runner != null else Art.WIRE
-		elif level.is_memory():
+		elif level.is_memory() or peek >= 0:
 			# a wire carrying a 1 glows; an unstable tick turns the loop red
 			var wv: Array = bit_view.get("wire_v", [])
 			is_hot = i < wv.size() and int(wv[i]) == 1
@@ -823,7 +903,7 @@ func _draw() -> void:
 		elif is_hot:
 			draw_polyline(pts, Color(Art.WIRE_HOT, 0.18), 18.0, true)
 		draw_polyline(pts, Color(0, 0, 0, 0.5), 11.0, true)
-		var hot_col := Art.BEADS["on"] if level.is_power() or level.is_memory() else Art.WIRE_HOT
+		var hot_col := Art.BEADS["on"] if level.is_power() or level.is_memory() or peek >= 0 else Art.WIRE_HOT
 		draw_polyline(pts, col.lerp(hot_col, 0.55) if is_hot else col, 6.0, true)
 		draw_polyline(pts, Color(1, 1, 1, 0.12), 2.0, true)
 
@@ -834,7 +914,7 @@ func _draw_strip(top: bool) -> void:
 	Art.panel(self, rect, Art.PANEL, 12, Art.PANEL_LINE, 2, 4)
 	var label := "INPUT" if top else "GOAL"
 	if level.is_power():
-		label = ("SWITCHES" if not level.inputs.is_empty() else "POWER") if top else "BULBS"
+		label = ("SWITCH SEQUENCE" if not level.inputs.is_empty() else "POWER") if top else "BULBS"
 	var names: Array = level.inputs if top else level.outputs
 	if level.is_memory() and names.size() == 1:
 		label += ":  " + str(names[0]) # say which letter the beads are
@@ -848,9 +928,26 @@ func _draw_strip(top: bool) -> void:
 		elif not power_view.is_empty():
 			draw += "  \u00b7  giving %s  \u00b7  %s W" % [_amps(bi), _num(bi * level.battery)]
 		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), draw, 13, Art.BAD if power_view.get("short", false) else (Art.GOLD if bi > 0.0005 else Art.MUTED), 1, Art.bold())
-	if top and level.is_memory():
-		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), "each bead = one tick", 13, Art.MUTED, 1, Art.bold())
+	if top and not level.is_power() and level.can_peek():
+		var hint := ("tick %d" if level.is_memory() else "step %d") % (peek + 1) if peek >= 0 \
+			else ("each bead = one tick  \u00b7  point at one to peek" if level.is_memory() else "point at a bead to see every wire")
+		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), hint, 13, Art.GOLD if peek >= 0 else Art.MUTED, 1, Art.bold())
 	var r := _bead_r()
+	if peek >= 0 and (not top or peek < level.source_preview().size()) and (top or peek < _goal_count()):
+		var pp := source_slot_pos(peek) if top else goal_slot_pos(peek)
+		var pb: Bead = null
+		if top:
+			pb = level.source_preview()[peek]
+		elif not level.goal.is_empty():
+			pb = level.goal[mini(peek, level.goal.size() - 1)]
+		var ext := (Art.bead_extent(pb, r) if pb != null else Vector2(r, r) * 2.0) + Vector2(10, 10)
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.border_color = Art.GOLD
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(int(minf(ext.x, ext.y) * 0.5))
+		sb.anti_aliasing = true
+		draw_style_box(sb, Rect2(pp - ext * 0.5, ext))
 	if top:
 		var src := level.source_preview()
 		for i in src.size():
@@ -858,9 +955,9 @@ func _draw_strip(top: bool) -> void:
 			if runner != null and runner.source_left(i):
 				# the bead has left, but keep a ghost so the start is still readable
 				_draw_empty_slot(p, src[i], r)
-				Art.draw_bead(self, p, src[i], r, 0.5)
+				_draw_source_bead(p, src[i], r, 0.5)
 			else:
-				Art.draw_bead(self, p, src[i], r)
+				_draw_source_bead(p, src[i], r)
 			_draw_cell_names(p, src[i], r, level.inputs, i, src.size(), Art.ACCENT)
 	else:
 		for i in _goal_count():
@@ -872,6 +969,16 @@ func _draw_strip(top: bool) -> void:
 				_draw_empty_slot(p, level.goal[0], r)
 			if i < level.goal.size():
 				_draw_cell_names(p, level.goal[i], r, level.outputs, i, _goal_count(), Art.GOLD)
+
+
+## Electronics shows each step's switches as switch symbols, not 1s and 0s.
+func _draw_source_bead(p: Vector2, b: Bead, r: float, alpha := 1.0) -> void:
+	if level.is_power() and not level.inputs.is_empty() and b.is_row():
+		Art.draw_switch_row(self, p, b, r, alpha)
+	elif level.is_power() and not level.inputs.is_empty() and b.is_bit():
+		Art.draw_switch_bead(self, p, b, r, alpha)
+	else:
+		Art.draw_bead(self, p, b, r, alpha)
 
 
 ## Names above the cells of a row bead (L1, L2 / A, B / Q1, Q0), so it's clear
@@ -1036,7 +1143,7 @@ func _draw_overlay() -> void:
 	if level.is_power():
 		_draw_power_tags(ci)
 		_draw_flags(ci)
-	if level.is_memory():
+	if level.is_memory() or (peek >= 0 and not level.is_power()):
 		_draw_bit_tags(ci)
 	for id in nodes:
 		var n: BlockNode = nodes[id]

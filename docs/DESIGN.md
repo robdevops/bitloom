@@ -163,7 +163,7 @@ Wires may loop back here, so a gate's output can feed an earlier gate. Each row 
 
 * The base viewport is 1280×720, with `canvas_items` stretch and `expand` aspect, so phones and tablets get more board rather than letterboxing.
 * Top-bar buttons are 40 px tall and toolbar tiles 70 px (56 px in the two-column toolbox). Sockets have a 30 px hit radius around a 9 px visual. Tapping anywhere on a block with a setting changes it.
-* There are no hover-only interactions. Everything works by tap, drag and long-press (long-press deletes; dragging onto the toolbar also deletes). Right-click is a desktop shortcut only.
+* There are no hover-only interactions. Everything works by tap and drag (dragging onto the toolbar deletes). Peeking at a step's wire values works by hover with a mouse, or by holding a finger on the bead. Right-click is a desktop shortcut only.
 * The project uses the GL Compatibility renderer for the widest device support. The Android back button and Esc both go back.
 * To do: pinch-zoom and pan on the board for small phones, and portrait layout (toolbar along the bottom).
 

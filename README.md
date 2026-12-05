@@ -25,7 +25,8 @@ The game controls:
 - **Drag from socket to socket** to wire. **Tap a wire** to remove it.
 - **Tap a block** that has a setting to change its question or setting.
 - An output with **no wire** throws its beads away, like a value a program never uses.
-- **Long-press** a block, or drag it back onto the toolbar, to delete it.
+- Drag a block (or tap it, then tap the toolbar) back onto the toolbar to delete it.
+- **Peek:** point at a bead in the INPUT or GOAL strip (or hold a finger on it) to see every wire's 1 or 0 for that step. In Electronics it shows that step's meter readings.
 - **Run** plays the circuit.
 - **?** opens the puzzle's instructions. The first puzzle you open shows a one-screen tour of the controls, which you can see again from the instructions card.
 - **Hint** unlocks after 3 runs that don't solve the puzzle. The dots under it count those runs.

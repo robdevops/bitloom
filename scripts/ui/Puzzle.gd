@@ -107,6 +107,8 @@ func _ready() -> void:
 		show_tutorial.call_deferred()
 	elif _wants_brief():
 		_show_brief.call_deferred()
+	else:
+		_maybe_peek_tip.call_deferred()
 
 
 ## Every puzzle opens its ? card the first time it's visited.
@@ -866,6 +868,9 @@ func show_tutorial() -> void:
 		{"holes": [[info_r, 18]], "text": "? for instructions",
 			"box": Vector2(info_r.get_center().x - 60, TOP + 110), "to": [Vector2(info_r.get_center().x, info_r.end.y + 4)]},
 	]
+	if level.can_peek():
+		Game.first_time("peek") # it's in here, so no separate peek tip later
+		tips.insert(3, _peek_tip())
 	_tutorial = Tutorial.new()
 	add_child(_tutorial)
 	_tutorial.size = size
@@ -875,6 +880,30 @@ func show_tutorial() -> void:
 		Game.finish_tutorial()
 		if _wants_brief():
 			_show_brief())
+
+
+## Tutorial tip: point at (or hold) a bead to peek at every wire for that step.
+func _peek_tip() -> Dictionary:
+	var top := Rect2(stage.position + Vector2(10, 4), Vector2(stage.size.x - 20, Stage.STRIP_H - 8))
+	var cx := top.get_center().x
+	var t := "Point at a step (or hold it) to see the meter readings for it" if level.is_power() \
+		else "Point at a bead (or hold it) to see the 1 or 0 on every wire for that step"
+	return {"holes": [[top, 14]], "text": t,
+		"box": Vector2(cx + 140, top.end.y + 130), "to": [Vector2(cx + 60, top.end.y + 4)]}
+
+
+## Players who finished the tutorial before peeking existed get its tip once.
+func _maybe_peek_tip() -> void:
+	if not level.can_peek() or not Game.tutorial_done or _tutorial != null or _dialog != null or _intro != null:
+		return
+	if not Game.first_time("peek"):
+		return
+	_layout()
+	_tutorial = Tutorial.new()
+	add_child(_tutorial)
+	_tutorial.size = size
+	_tutorial.show_tips([_peek_tip()], Vector2(size.x * 0.5, size.y * 0.5))
+	_tutorial.closed.connect(func(): _tutorial = null)
 
 
 # ---------------------------------------------------------------- intro card
@@ -939,6 +968,8 @@ func _close_dialog() -> void:
 		var tw := create_tween()
 		tw.tween_property(d, "modulate:a", 0.0, 0.15)
 		tw.tween_callback(d.queue_free)
+		if _state != "won":
+			_maybe_peek_tip.call_deferred()
 
 
 func _label(t: String, sz: int, col := Art.TEXT, bold := false, wrap := 0.0) -> Label:
@@ -962,6 +993,15 @@ func _show_brief() -> void:
 	vb.add_child(_label("PUZZLE %d  /  %s" % [level.id, level.concept.to_upper()], 16, Art.ACCENT, true))
 	vb.add_child(_label(level.title, 38, Art.TEXT, true))
 	vb.add_child(Chips.rich(level.brief, 21, Color("c9d2e3"), 648))
+	if not level.table.is_empty():
+		# what the letters do, as a truth table (same look as the gates' tables)
+		var trow := HBoxContainer.new()
+		trow.add_theme_constant_override("separation", 16)
+		var tt := _TruthTable.new()
+		tt.heads = level.table.get("heads", [])
+		tt.rows = level.table.get("rows", [])
+		trow.add_child(tt)
+		vb.add_child(trow)
 	for t in level.new_blocks:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
@@ -1071,39 +1111,53 @@ class _TruthTable extends Control:
 	const GATES := ["not", "and", "or", "xor", "nand", "nor"]
 	const CW := 46.0
 	const RH := 27.0
-	var type := ""
+	var type := "" ## a gate type, or "" with heads and rows given directly
+	var heads: Array = []
+	var rows: Array = []
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(CW * (2 if type == "not" else 3) + 4, RH * (3 if type == "not" else 5) + 4)
+		if type != "":
+			var one_in := type == "not"
+			heads = ["A", "OUT"] if one_in else ["A", "B", "OUT"]
+			if one_in:
+				for a in 2:
+					rows.append([a, BlockDefs.gate(type, a, 0)])
+			else:
+				for a in 2:
+					for b in 2:
+						rows.append([a, b, BlockDefs.gate(type, a, b)])
+		custom_minimum_size = Vector2(_w() + 4, RH * (rows.size() + 1) + 4)
 		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
+	## Every column is CW wide; the last one widens for words like "keeps".
+	func _last_w() -> float:
+		var w := CW
+		for r in rows:
+			w = maxf(w, Art.text_width(str(r[r.size() - 1]), 16, Art.bold()) + 22.0)
+		return w
+
+	func _w() -> float:
+		return CW * (heads.size() - 1) + _last_w()
+
 	func _draw() -> void:
-		var cat: Color = Art.CATS[BlockDefs.get_def(type)["cat"]]
-		var one_in := type == "not"
-		var heads: Array = ["A", "OUT"] if one_in else ["A", "B", "OUT"]
-		var rows: Array = []
-		if one_in:
-			for a in 2:
-				rows.append([a, BlockDefs.gate(type, a, 0)])
-		else:
-			for a in 2:
-				for b in 2:
-					rows.append([a, b, BlockDefs.gate(type, a, b)])
-		var w := CW * heads.size()
+		var cat: Color = Art.CATS[BlockDefs.get_def(type)["cat"]] if type != "" else Art.CATS[BlockDefs.get_def("dff")["cat"]]
+		var w := _w()
 		var h := RH * (rows.size() + 1)
 		var box := Rect2(2, 2, w, h)
 		Art.panel(self, box, Art.BG, 8, Art.PANEL_LINE, 1)
-		var out_col := Rect2(2 + CW * (heads.size() - 1), 2, CW, h)
+		var out_col := Rect2(2 + CW * (heads.size() - 1), 2, _last_w(), h)
 		Art.panel(self, out_col, Color(cat, 0.22), 8)
 		for c in heads.size():
-			var x := 2 + CW * (c + 0.5)
+			var x := 2 + (CW * (c + 0.5) if c < heads.size() - 1 else CW * c + _last_w() * 0.5)
 			Art.text(self, Vector2(x, 2 + RH * 0.5), heads[c], 13, cat.lightened(0.3) if c == heads.size() - 1 else Art.MUTED, 0, Art.bold())
 		draw_line(Vector2(2, 2 + RH), Vector2(2 + w, 2 + RH), Art.PANEL_LINE, 1.0)
 		for r in rows.size():
 			var y := 2 + RH * (r + 1.5)
 			for c in heads.size():
-				var v: int = rows[r][c]
-				Art.text(self, Vector2(2 + CW * (c + 0.5), y), str(v), 16, Art.GOLD if v == 1 else Art.MUTED, 0, Art.bold())
+				var v = rows[r][c]
+				var x := 2 + (CW * (c + 0.5) if c < heads.size() - 1 else CW * c + _last_w() * 0.5)
+				var one: bool = typeof(v) != TYPE_STRING and int(v) == 1
+				Art.text(self, Vector2(x, y), str(int(v)) if typeof(v) != TYPE_STRING else str(v), 16, Art.GOLD if one else (Art.TEXT if typeof(v) == TYPE_STRING else Art.MUTED), 0, Art.bold())
 
 
 class _StarRow extends Control:

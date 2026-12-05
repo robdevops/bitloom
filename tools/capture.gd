@@ -33,6 +33,8 @@ func _ready() -> void:
 	main.current.show_tutorial()
 	await _wait(1.0)
 	await _shot("03_tutorial")
+	var code_peek: int = main.current._tutorial.tips.filter(func(t): return str(t["text"]).begins_with("Point at")).size()
+	print("CHECK Coding has no peeking: ", code_peek == 0 and not main.current.level.can_peek())
 	# tap the dimmed area, away from the Got it button: it closes
 	var tut = main.current._tutorial
 	var tut_tap := InputEventMouseButton.new()
@@ -253,6 +255,7 @@ func _ready() -> void:
 	main.current._intro.close()
 	await _wait(0.4)
 	Game.tutorial_done = true
+	Game.tips_seen["peek"] = true
 	main.show_puzzle(Game.pack_start("power") + 1)
 	await _wait(0.8)
 	print("CHECK intro card shows only once: ", main.current._intro == null)
@@ -302,6 +305,7 @@ func _ready() -> void:
 	for i in LevelData.ALL.size():
 		Game.mark_brief_seen(i)
 	Game.tutorial_done = true
+	Game.tips_seen["peek"] = true
 	for i in Game.levels.size():
 		Game.set_stars(i, 2 if i % 3 == 0 else 3)
 
@@ -356,7 +360,48 @@ func _ready() -> void:
 		guard += 1
 	print("CHECK failure waits for every bead to stop: ", not early_toast and fp._state != "won" and (fp.stage.runner == null or fp.stage.runner.t >= last_move))
 	var gp = await _open_solved(g0 + 8) # half adder
+	# the tutorial explains peeking where it works
+	gp.show_tutorial()
+	await _wait(0.8)
+	var peek_tips: int = gp._tutorial.tips.filter(func(t): return str(t["text"]).begins_with("Point at")).size()
+	print("CHECK tutorial explains peeking: ", peek_tips == 1)
+	await _shot("21a_tutorial_peek")
+	gp._tutorial.close()
+	await _wait(0.4)
 	await _shot("21_half_adder")
+	# peek: pointing at a bead shows every wire's value for that step, like a tooltip
+	var hst = gp.stage
+	var hm := InputEventMouseMotion.new()
+	hm.position = hst.source_slot_pos(3)
+	hst._gui_input(hm)
+	await _wait(0.3)
+	var hgood: bool = hst.peek == 3
+	var hlv: LevelData = gp.level
+	for j in hst.graph.n_goal:
+		var wj: int = hst.graph.wire_to(CircuitGraph.GOAL, j)
+		var want: int = int(hlv.goal[3].as_cells()[j]["v"])
+		hgood = hgood and wj >= 0 and int(hst.bit_view.get("wire_v", [])[wj]) == want
+	print("CHECK hovering a bead peeks at every wire: ", hgood)
+	await _shot("21b_peek")
+	hm = InputEventMouseMotion.new()
+	hm.position = hst.goal_slot_pos(1)
+	hst._gui_input(hm)
+	print("CHECK hovering a GOAL bead peeks too: ", hst.peek == 1)
+	hm = InputEventMouseMotion.new()
+	hm.position = Vector2(hst.size.x * 0.5, hst.size.y * 0.5)
+	hst._gui_input(hm)
+	print("CHECK moving off a bead hides the peek: ", hst.peek == -1 and hst.bit_view.is_empty())
+	var ht := InputEventMouseButton.new()
+	ht.button_index = MOUSE_BUTTON_LEFT
+	ht.pressed = true
+	ht.device = InputEvent.DEVICE_ID_EMULATION
+	ht.position = hst.source_slot_pos(2)
+	hst._gui_input(ht)
+	var held_ok: bool = hst.peek == 2
+	ht = ht.duplicate()
+	ht.pressed = false
+	hst._gui_input(ht)
+	print("CHECK a held finger peeks, lifting hides it: ", held_ok and hst.peek == -1)
 	gp._on_run()
 	await _wait(2.2)
 	await _shot("22_half_adder_running")
@@ -378,6 +423,16 @@ func _ready() -> void:
 	await _shot("26_parallel_running")
 	await _wait_finished(pp)
 	print("CHECK parallel solves: ", pp._state == "won")
+	pp = await _open_solved(p0 + 6) # two switches: the strip shows switch symbols
+	var swm := InputEventMouseMotion.new()
+	swm.position = pp.stage.source_slot_pos(3)
+	pp.stage._gui_input(swm)
+	await _wait(0.3)
+	print("CHECK peeking a switch step lights its bulbs: ", pp.stage.peek == 3 and pp.stage.power_view.get("battery_i", 0.0) > 0.0)
+	await _shot("25b_switch_sequence")
+	swm = InputEventMouseMotion.new()
+	swm.position = pp.stage.size * 0.5
+	pp.stage._gui_input(swm)
 	pp = await _open_solved(p0 + 9) # changeover
 	pp._on_run()
 	await _wait(2.0)
@@ -533,7 +588,14 @@ func _ready() -> void:
 	await _wait(0.5)
 	await _shot("30_memory_levels")
 	var m0: int = Game.pack_start("memory")
-	var mp = await _open_solved(m0 + 2) # SR latch
+	var mp = await _open_solved(m0 + 1) # Off Switch: its card has an S/R/Q table
+	mp._show_brief()
+	await _wait(0.6)
+	print("CHECK Off Switch card shows the S R Q table: ", mp._dialog != null and mp._dialog.find_children("*", "", true, false).any(func(n): return n.get("heads") is Array and n.get("heads") == ["S", "R", "Q"]))
+	await _shot("30b_off_switch_card")
+	mp._close_dialog()
+	await _wait(0.3)
+	mp = await _open_solved(m0 + 2) # SR latch
 	await _shot("31_sr_latch")
 	mp._on_run()
 	await _wait(3.2)
@@ -612,7 +674,11 @@ func _input_check() -> void:
 	print("CHECK block moved: ", st.graph.blocks[id]["pos"] != Vector2.ZERO)
 	st._press(n.position + Vector2(30, 30))
 	await _wait(0.8)
-	print("CHECK long-press deletes: ", st.graph.user_blocks().is_empty() and st.graph.wires.is_empty())
+	print("CHECK long-press no longer deletes: ", not st.graph.user_blocks().is_empty())
+	st._release(n.position + Vector2(30, 30))
+	st.delete_held()
+	await _wait(0.3)
+	print("CHECK toolbar drop deletes: ", st.graph.user_blocks().is_empty() and st.graph.wires.is_empty())
 	print("CHECK tool count restored: ", p._tools[0].remaining == 1)
 
 

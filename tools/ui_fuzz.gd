@@ -17,6 +17,7 @@ func _ready() -> void:
 	seed(777)
 	Game.reset_progress()
 	Game.tutorial_done = true
+	Game.tips_seen["peek"] = true
 	main = load("res://scenes/Main.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(main)
 	await _wait(1.0)

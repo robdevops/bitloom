@@ -184,6 +184,30 @@ static func _draw_row(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha: floa
 			_draw_bulb_glyph(ci, cr.get_center(), cell * 0.5, cc["c"], alpha)
 
 
+## A SWITCH SEQUENCE step: each cell shows its switch closed (1) or open (0).
+static func draw_switch_row(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha := 1.0) -> void:
+	var n := b.cells.size()
+	var sz := row_size(n, r)
+	var rect := Rect2(c - sz * 0.5, sz)
+	panel(ci, rect, Color(Color("2b3549"), alpha), 10, Color(Color("46567a"), alpha), 2, 4 if alpha > 0.9 else 0)
+	var cell := r * 1.3
+	for k in n:
+		var on: bool = int(b.cells[k]["v"]) == 1
+		var cr := Rect2(rect.position + Vector2(6 + k * (cell + 4), 6), Vector2(cell, cell))
+		panel(ci, cr, Color(Color("172033") if not on else Color(BEADS["on"]).darkened(0.55), alpha), 7,
+			Color(BEADS["on"] if on else Color("46567a"), alpha), 2)
+		_switch_symbol(ci, cr.get_center(), cell * 0.4, Color(BEADS["on"] if on else MUTED, alpha), maxf(1.6, cell * 0.075), on, 0.7)
+
+
+## A one-switch step: a round tile with the switch closed (1) or open (0).
+static func draw_switch_bead(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha := 1.0) -> void:
+	var on := b.bit_value() == 1
+	ci.draw_circle(c + Vector2(0, r * 0.16), r, Color(0, 0, 0, 0.3 * alpha), true, -1.0, true)
+	ci.draw_circle(c, r, Color(Color(BEADS["on"]).darkened(0.55) if on else Color("172033"), alpha), true, -1.0, true)
+	ci.draw_arc(c, r - 1, 0, TAU, 40, Color(BEADS["on"] if on else Color("46567a"), alpha), 2.0, true)
+	_switch_symbol(ci, c, r * 0.5, Color(BEADS["on"] if on else MUTED, alpha), maxf(1.6, r * 0.1), on, 0.7)
+
+
 ## A tiny filament on a bulb-state bead, with rays when it is fully lit.
 static func _draw_bulb_glyph(ci: CanvasItem, c: Vector2, r: float, state: String, alpha: float) -> void:
 	var ink := Color(INK, 0.55 * alpha) if state != "unlit" else Color(MUTED, 0.6 * alpha)

@@ -122,7 +122,7 @@ const DEFS := {
 	},
 	"switch": {
 		"name": "Switch", "inputs": ["in"], "outputs": ["out"], "cat": "control", "sub": "",
-		"desc": "Closed, it lets current through. Open, it breaks the loop and nothing flows. The SWITCHES strip says when each switch is on. Tap it to choose which switch it is.",
+		"desc": "Closed, it lets current through. Open, it breaks the loop and nothing flows. The SWITCH SEQUENCE strip shows when each switch is closed. Tap it to choose which switch it is.",
 	},
 	"relay": {
 		"name": "Relay", "inputs": ["coil", "switch"], "outputs": ["coil", "switch"], "cat": "control", "sub": "",

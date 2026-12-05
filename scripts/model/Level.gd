@@ -79,6 +79,8 @@ var pack := "logic"
 var title := ""
 var concept := ""
 var brief := ""
+## Optional truth table for the ? card: {"heads": [...], "rows": [[...], ...]}.
+var table: Dictionary = {}
 var hint := ""
 var source_specs: Array = []
 var goal_specs: Array = []
@@ -145,6 +147,7 @@ static func load_file(p: String) -> LevelData:
 	l.title = d.get("title", "")
 	l.concept = d.get("concept", "")
 	l.brief = d.get("brief", "")
+	l.table = d.get("table", {})
 	l.hint = d.get("hint", "")
 	l.source_specs = d.get("source", [])
 	l.goal_specs = d.get("goal", [])
@@ -189,6 +192,12 @@ func n_out_ports() -> int:
 
 func is_power() -> bool:
 	return pack == "power"
+
+
+## Bits and power can be peeked at (every wire's value for one step); the
+## coloured beads of Coding can't.
+func can_peek() -> bool:
+	return pack != "logic"
 
 
 ## Memory: gates with feedback, run one tick per INPUT row.

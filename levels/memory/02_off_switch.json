@@ -3,7 +3,31 @@
   "pack": "memory",
   "title": "Off Switch",
   "concept": "Set and reset",
-  "brief": "This builds on Stay On, the previous level. That loop could switch on but never off. A memory you can't clear isn't much use, so this time there are two buttons. The letters: S means Set, the ON button. R means Reset, the OFF button. Q is the bit the memory is holding, wired to the GOAL. When S and R are both 0, Q keeps whatever it had. Each INPUT bead holds two bits: S on the left, R on the right. Here S is pressed at tick 2, so Q turns on and stays on. R is pressed at tick 5, so Q goes off and stays off. S at tick 7 turns it on again. Start with your Stay On loop (from the previous level), then find a way for R to break the loop. This is how a light with separate ON and OFF buttons works, and how a game remembers you've pressed START.",
+  "brief": "This builds on the previous level. That loop could switch on but never off. A memory you can't clear isn't much use, so this time there are two buttons. Each INPUT bead holds two bits: S (Set) on the left, R (Reset) on the right. When S and R are both 0, memory (Q) stores its current state. In this exercise, S is pressed at tick 2, so Q turns on and stays on. R is pressed at tick 5, so Q goes off and stays off. S at tick 7 turns it on again. Start by rebuilding the previous solution, then find a way for R to break the loop. This is how a light with separate ON and OFF buttons works, and how a game remembers you've pressed START.",
+  "table": {
+    "heads": [
+      "S",
+      "R",
+      "Q"
+    ],
+    "rows": [
+      [
+        0,
+        0,
+        "keeps"
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        0
+      ]
+    ]
+  },
   "hint": "Q = (S {or} Q) {and} ({not} R). {branch} the {and}'s output: one copy to the GOAL, one back into the {or}.",
   "inputs": [
     "S",

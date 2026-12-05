@@ -18,7 +18,9 @@ var glow := "": ## a bulb: "lit", "dim", "unlit" or ""
 	set(v):
 		if v != glow:
 			glow = v
+			_update_light()
 			queue_redraw()
+var _light: PointLight2D = null
 var closed := false: ## a switch or relay contact
 	set(v):
 		if v != closed:
@@ -107,6 +109,34 @@ func vanish() -> void:
 	_tween.tween_property(self, "offset_transform_scale", Vector2(0.2, 0.2), 0.22)
 	_tween.tween_property(self, "modulate:a", 0.0, 0.22)
 	_tween.chain().tween_callback(queue_free)
+
+
+## A fully lit bulb really lights the parts around it: Godot's built-in 2D
+## light adds a warm wash to every block and wire within reach.
+func _update_light() -> void:
+	if glow != "lit":
+		if _light != null:
+			_light.enabled = false
+		return
+	if _light == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(0.5, 0.0)
+		tex.width = 256
+		tex.height = 256
+		_light = PointLight2D.new()
+		_light.texture = tex
+		_light.texture_scale = 2.4
+		_light.energy = 0.55
+		_light.color = Color(Art.BEADS["on"]).lerp(Color.WHITE, 0.35)
+		_light.position = Vector2(22.0, size.y * 0.5)
+		add_child(_light)
+	_light.enabled = true
 
 
 func _process(delta: float) -> void:
