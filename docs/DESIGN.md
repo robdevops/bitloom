@@ -116,7 +116,7 @@ The game teaches from the lowest layer upwards. Later puzzles combine layers int
 | 2 | Switching | Relay Room | gates made from relays, then transistors and diodes | partly built: one relay inverter |
 | 3 | Logic | Gate House ✓ | NOT, AND, OR, XOR, NAND, truth tables | built |
 | 4 | Arithmetic | Number Mill | binary numbers, a 4-bit adder made by chaining full adders, subtraction, comparison, a tiny ALU | partly built: half and full adder |
-| 5 | Memory and time | Memory Vault | clock, SR latch, flip-flop, register, counter | missing (needs feedback loops) |
+| 5 | Memory and time | Memory ✓ | feedback, SR latch, flip-flop, register, counter, edge detection | built (§7c) |
 | 6 | Encoding | Code Book | bits ↔ numbers, letters (ASCII), colours (RGB), parity | missing (explains Logic Lab's beads) |
 | 7 | Machine | Machine Room | registers, instructions, program counter, jumps; loops and ifs as jumps | missing (the bridge from hardware to code) |
 | 8 | Coding | Logic Lab ✓ | data, filters, loops, types | built |
@@ -130,7 +130,24 @@ The game teaches from the lowest layer upwards. Later puzzles combine layers int
   - a counter that drives a bulb;
   - a filter whose comparison is a circuit you wired yourself.
 
-Next to build: **Memory Vault**. It's the biggest conceptual gap, and the Machine layer needs it.
+Next to build: **Encoding** (Code Book), then the **Machine** layer, which can now use memory.
+
+## 7c. Memory pack
+
+Wires may loop back here, so a gate's output can feed an earlier gate. Each row of the INPUT strip is one **tick**. In a tick the inputs are set, then every gate is worked out again and again until nothing changes (it "settles"). Values carry over from the tick before, which is what lets a latch hold a bit. The **Flip-Flop** is the clocked memory cell: during a tick it shows what it stored at the end of the last one, then it stores its D input. Everything starts at 0, and an unwired input reads 0. A loop that never settles (a NOT feeding itself) is an oscillator: the run fails and explains why. Each wire shows a live 1 or 0, and each Flip-Flop shows the bit it holds.
+
+| # | Title | Solution idea | Teaches | 3★ |
+|---|---|---|---|---|
+| 1 | Stay On | Q = S OR Q | feedback is memory | 2 |
+| 2 | Off Switch | Q = (S OR Q) AND NOT R | set and reset | 4 |
+| 3 | SR Latch | two NORs, cross-coupled | the latch | 3 |
+| 4 | Gated Latch | ANDs gate S and R into an SR latch | enable | 6 |
+| 5 | One Tick Late | one Flip-Flop | the flip-flop, ticks | 1 |
+| 6 | Two Ticks Late | two Flip-Flops in a row | shift registers | 2 |
+| 7 | Toggle | Flip-Flop with D = Q XOR T | toggling | 3 |
+| 8 | Count to Three | D0 = Q0 XOR C, D1 = Q1 XOR (Q0 AND C) | binary counter | 9 |
+| 9 | Load and Hold | (L AND D) OR (NOT L AND Q) into a Flip-Flop | a register | 7 |
+| 10 | Spot the Rise | A AND NOT (A last tick) | edge detection | 4 |
 
 ## 8. Presentation
 

@@ -105,6 +105,12 @@ const DEFS := {
 		"desc": "Copies a signal so it can go to two places. In a real chip this is just a wire that splits.",
 	},
 
+	# ------------------------------------------------ Memory (feedback and ticks)
+	"dff": {
+		"name": "Flip-Flop", "inputs": ["D"], "outputs": ["Q"], "cat": "memory", "sub": "remembers 1 bit",
+		"desc": "A one-bit memory cell. All through a tick, Q shows the bit it stored at the end of the tick before. When the tick ends it stores whatever is on D. It starts at 0.",
+	},
+
 	# ------------------------------------------------ Power Plant (electronics)
 	"bulb": {
 		"name": "Bulb", "inputs": ["in"], "outputs": ["out"], "cat": "light", "sub": "",
@@ -116,11 +122,11 @@ const DEFS := {
 	},
 	"switch": {
 		"name": "Switch", "inputs": ["in"], "outputs": ["out"], "cat": "control", "sub": "",
-		"desc": "Closed, it lets current through. Open, it breaks the loop and nothing flows. The INPUT strip says when each switch is on. Tap it to choose which switch it is.",
+		"desc": "Closed, it lets current through. Open, it breaks the loop and nothing flows. The SWITCHES strip says when each switch is on. Tap it to choose which switch it is.",
 	},
 	"relay": {
-		"name": "Relay", "inputs": ["coil", "in"], "outputs": ["coil", "out"], "cat": "control", "sub": "",
-		"desc": "An electromagnet that works a switch. When current flows through its coil (left), it pulls the contact (right) closed. Set to 'power opens', it pushes the contact open instead. Relays were the first computer logic.",
+		"name": "Relay", "inputs": ["coil", "switch"], "outputs": ["coil", "switch"], "cat": "control", "sub": "",
+		"desc": "Two separate circuits in one box. The coil (left sockets) is the signal: current through it makes a magnet. The switch (right sockets) sits in a loop of its own, and the magnet works it: closed while the coil is powered. Set to 'power opens' and it's open while the coil is powered instead. Relays were the first computer logic.",
 	},
 }
 
@@ -131,6 +137,7 @@ const CODING_TOOLS: Array[String] = [
 ]
 const GATE_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "branch"]
 const POWER_TOOLS: Array[String] = ["bulb", "resistor", "switch", "relay"]
+const MEMORY_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "branch", "dff"]
 
 ## Ohms of the parts that don't have a setting.
 const BULB_OHMS := 6.0
@@ -140,13 +147,25 @@ const COIL_OHMS := 6.0
 const TOOL_ORDER: Array[String] = [
 	"if", "counter", "join", "zip", "split", "reverse", "repeat", "sort",
 	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "discard",
-	"not", "and", "or", "xor", "nand", "nor", "branch",
+	"not", "and", "or", "xor", "nand", "nor", "branch", "dff",
 	"bulb", "resistor", "switch", "relay",
 ]
 ## Blocks set up with an editor dialog instead of tapping through options.
 const EDITED: Array[String] = ["discard", "slice"]
 ## Blocks whose output beads are new data, built inside the block.
 const BUILDERS: Array[String] = ["measure", "enumerate", "map", "lookup", "make", "get"]
+
+
+## The blocks a pack's puzzles draw from.
+static func tools_for(pack: String) -> Array[String]:
+	match pack:
+		"gates":
+			return GATE_TOOLS
+		"memory":
+			return MEMORY_TOOLS
+		"power":
+			return POWER_TOOLS
+	return CODING_TOOLS
 
 
 static func get_def(t: String) -> Dictionary:

@@ -105,6 +105,14 @@ func _ready() -> void:
 		show_intro.call_deferred(subj)
 	elif not Game.tutorial_done:
 		show_tutorial.call_deferred()
+	elif _wants_brief():
+		_show_brief.call_deferred()
+
+
+## Electronics is hard to read cold, so each of its puzzles opens its ? card
+## the first time it's visited.
+func _wants_brief() -> bool:
+	return level.is_power() and not Game.brief_seen(index)
 
 
 func _pad(sb: StyleBoxFlat, h: float, v: float) -> StyleBoxFlat:
@@ -316,10 +324,10 @@ func _on_finished() -> void:
 		Game.add_fail(index)
 		_update_hint()
 		if was_locked and Game.hint_unlocked(index):
-			toast(_failure_reason() + " The hint is now unlocked.", 7.0)
+			toast(_failure_reason() + " The hint is now unlocked.", 0.0)
 			_btn_hint.bump()
 		else:
-			toast(_failure_reason(), 6.0)
+			toast(_failure_reason(), 0.0)
 
 
 func _failure_reason() -> String:
@@ -327,6 +335,14 @@ func _failure_reason() -> String:
 	var goal := level.goal
 	if level.is_power():
 		return _power_reason()
+	if level.is_memory() and _result.get("unstable", false):
+		for k in (_result["moments"] as Array).size():
+			if _result["moments"][k]["unstable"]:
+				return "In tick %d the circuit never settles: a loop keeps flipping itself, like a {not} feeding its own input. That's an oscillator, the heartbeat of a clock, but memory needs a loop that holds still." % (k + 1)
+	if (level.pack == "gates" or level.is_memory()) and out.size() == goal.size():
+		var why := _bits_reason(out, goal)
+		if why != "":
+			return why
 	if out.is_empty():
 		var why := _mismatched_if()
 		if why != "":
@@ -359,14 +375,82 @@ func _power_reason() -> String:
 	var right := _count_right(out, level.goal)
 	for k in mini(out.size(), level.goal.size()):
 		if (out[k] as Bead).key() != (level.goal[k] as Bead).key():
-			var should := (level.goal[k] as Bead).describe()
-			var were := (out[k] as Bead).describe()
+			var should := _bulbs(level.goal[k])
+			var were := _bulbs(out[k])
 			if level.inputs.is_empty():
 				return "The bulbs should be %s, but they were %s. Check the volts on the wires." % [should, were]
 			if _is_close(out, level.goal, right):
-				return "So close! Only step %d is off: the bulbs should be %s, but they were %s." % [k + 1, should, were]
-			return "In step %d the bulbs should be %s, but they were %s (%d of %d steps right). Check the volts on the wires." % [k + 1, should, were, right, level.goal.size()]
+				return "So close! Only step %d is off: they should be %s, but they were %s." % [k + 1, should, were]
+			return "In step %d (%s) the bulbs should be %s, but they were %s (%d of %d steps right). Check the volts on the wires." % [k + 1, _switches(k), should, were, right, level.goal.size()]
 	return "Not quite. Compare the BULBS strip with what lit up."
+
+
+## The switches in step k, e.g. "A on, B off".
+func _switches(k: int) -> String:
+	var src := level.source_preview()
+	if k >= src.size():
+		return ""
+	var b: Bead = src[k]
+	var parts := PackedStringArray()
+	for j in level.inputs.size():
+		var v := 0
+		if b.is_row() and j < b.cells.size():
+			v = int(b.cells[j]["v"])
+		elif not b.is_row():
+			v = b.value
+		parts.append("%s %s" % [level.inputs[j], "on" if v == 1 else "off"])
+	return ", ".join(parts)
+
+
+## "L1 off, L2 lit" rather than "row [off, lit]".
+func _bulbs(b: Bead) -> String:
+	if not b.is_row() or b.cells.size() != level.outputs.size():
+		return b.describe()
+	var parts := PackedStringArray()
+	for j in b.cells.size():
+		var c: Dictionary = b.cells[j]
+		parts.append("%s %s" % [level.outputs[j], Bead.BULB_WORDS.get(c["c"], str(c["c"]))])
+	return ", ".join(parts)
+
+
+## Gate House and Memory: names the sockets instead of describing rows, e.g.
+## "In step 7 (A=1, B=1, Ci=0), Co should be 1 but got 0."
+func _bits_reason(out: Array, goal: Array) -> String:
+	var right := _count_right(out, goal)
+	var step := "tick" if level.is_memory() else "step"
+	for k in goal.size():
+		var got := _bits(out[k])
+		var want := _bits(goal[k])
+		if got == want:
+			continue
+		var ins: Array = []
+		var src := _bits(Bead.parse(level.source_specs[k])) if k < level.source_specs.size() else []
+		for j in mini(src.size(), level.inputs.size()):
+			ins.append("%s=%d" % [level.inputs[j], src[j]])
+		var wrong: Array = []
+		for j in want.size():
+			var name: String = level.outputs[j] if j < level.outputs.size() else "the GOAL"
+			if j >= got.size() or got[j] != want[j]:
+				wrong.append("%s should be %d but got %s" % [name, want[j], str(got[j]) if j < got.size() else "nothing"])
+		var when := "%s %d" % [step, k + 1]
+		if not ins.is_empty():
+			when += " (%s)" % ", ".join(ins)
+		var what := " and ".join(wrong)
+		if _is_close(out, goal, right):
+			return "So close! Only %s is off: %s." % [when, what]
+		return "In %s, %s (%d of %d %ss right)." % [when, what, right, goal.size(), step]
+	return ""
+
+
+## The bits in a bead: [1] for a single bit, [0, 1] for a row.
+static func _bits(b: Bead) -> Array:
+	var out: Array = []
+	if b.is_row():
+		for c in b.cells:
+			out.append(int(c["v"]))
+	else:
+		out.append(b.value)
+	return out
 
 
 func _count_right(out: Array, goal: Array) -> int:
@@ -467,6 +551,10 @@ func _input(ev: InputEvent) -> void:
 		return
 	if _toast.modulate.a > 0.05:
 		dismiss_toast()
+	# after a failed run the explanation stays up until a tap, which also puts
+	# the results away so the GOAL strip reads clearly again
+	if _state == "done" and _result.has("success") and not _result["success"]:
+		stage._clear_result()
 	# a tap outside the score card puts it away; Next stays on the Run button
 	if _win_banner != null and not _win_banner.get_global_rect().has_point(ev.position):
 		_dismiss_win_banner()
@@ -676,7 +764,9 @@ func show_intro(subj: Dictionary) -> void:
 	_intro.closed.connect(func():
 		_intro = null
 		if not Game.tutorial_done:
-			show_tutorial())
+			show_tutorial()
+		elif _wants_brief():
+			_show_brief())
 
 
 # ---------------------------------------------------------------- dialogs
@@ -738,8 +828,8 @@ func _label(t: String, sz: int, col := Art.TEXT, bold := false, wrap := 0.0) -> 
 
 
 func _show_brief() -> void:
-	if _info_new:
-		_info_new = false
+	_info_new = false
+	if not Game.brief_seen(index):
 		Game.mark_brief_seen(index)
 	var vb := _open_dialog(720)
 	vb.add_child(_label("PUZZLE %d  /  %s" % [level.id, level.concept.to_upper()], 16, Art.ACCENT, true))

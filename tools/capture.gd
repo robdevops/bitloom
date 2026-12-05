@@ -18,6 +18,10 @@ func _ready() -> void:
 	# the intro cards are tested on their own further down
 	for s in LevelData.subjects():
 		Game.mark_intro_seen(s["id"])
+	# Electronics puzzles open their ? card on first visit: tested further down
+	for i in LevelData.ALL.size():
+		if str(LevelData.ALL[i]).contains("/power/"):
+			Game.mark_brief_seen(i)
 	var demo := [3, 3, 2, 3, 1, 3]
 	for i in demo.size():
 		Game.set_stars(i, demo[i])
@@ -187,6 +191,8 @@ func _ready() -> void:
 	await _wait_finished(p)
 	await _wait(0.6)
 	await _shot("08_feedback")
+	await _wait(7.5)
+	print("CHECK failure explanation stays up: ", p._toast.modulate.a > 0.9)
 	var poke := InputEventMouseButton.new()
 	poke.button_index = MOUSE_BUTTON_LEFT
 	poke.pressed = true
@@ -201,7 +207,7 @@ func _ready() -> void:
 				empty = q
 	p.stage._press(empty)
 	p.stage._release(empty)
-	print("CHECK tap after a failed run keeps the results: ", p._state == "done" and p._btn_run.text == "Run" and p.stage.runner != null and not p.stage.runner.landed.is_empty())
+	print("CHECK tap after a failed run clears it and shows the goal: ", p._state == "idle" and p._btn_run.text == "Run" and p.stage.runner == null)
 	p._on_run()
 	print("CHECK Run after a failed run runs again: ", p._state == "running" and p.stage.runner != null and p.stage.runner.t == 0.0)
 	await _wait_finished(p)
@@ -247,9 +253,18 @@ func _ready() -> void:
 	await _shot("16_intro_power")
 	main.current._intro.close()
 	await _wait(0.4)
-	main.show_puzzle(Game.pack_start("power"))
+	Game.tutorial_done = true
+	main.show_puzzle(Game.pack_start("power") + 1)
 	await _wait(0.8)
 	print("CHECK intro card shows only once: ", main.current._intro == null)
+	print("CHECK electronics puzzle opens its ? card: ", main.current._dialog != null)
+	await _shot("16b_power_brief")
+	main.current._close_dialog()
+	await _wait(0.3)
+	main.show_puzzle(Game.pack_start("power") + 1)
+	await _wait(0.8)
+	print("CHECK ? card opens only on first visit: ", main.current._dialog == null)
+	Game.tutorial_done = false
 	# the very first puzzle: intro card, then the tips tutorial
 	main.show_puzzle(0)
 	await _wait(1.0)
@@ -280,6 +295,9 @@ func _ready() -> void:
 	await _wait(0.3)
 	for s in LevelData.subjects():
 		Game.mark_intro_seen(s["id"])
+	for i in LevelData.ALL.size():
+		if str(LevelData.ALL[i]).contains("/power/"):
+			Game.mark_brief_seen(i)
 	Game.tutorial_done = true
 	for i in Game.levels.size():
 		Game.set_stars(i, 2 if i % 3 == 0 else 3)
@@ -344,6 +362,17 @@ func _ready() -> void:
 	await _shot("27_changeover_running")
 	await _wait_finished(pp)
 	print("CHECK changeover solves: ", pp._state == "won")
+	# flip the relay the wrong way: the failure names the switches and bulbs
+	for id in pp.graph.user_blocks():
+		if pp.graph.blocks[id]["type"] == "relay":
+			pp.graph.blocks[id]["param"] = "relay=NO"
+	pp.stage.setup(pp.level, pp.graph)
+	await _wait(0.3)
+	pp._on_run()
+	await _wait_finished(pp)
+	print("FEEDBACK power: ", pp._failure_reason())
+	print("CHECK power failure names bulbs: ", pp._failure_reason().contains("L1 ") and pp._failure_reason().contains("A o"))
+	await _shot("27b_changeover_wrong")
 	# a short circuit is caught, explained, and never crashes
 	main.show_puzzle(p0 + 1)
 	await _wait(0.6)
@@ -359,10 +388,56 @@ func _ready() -> void:
 	await _shot("28_short_circuit")
 	await _wait_finished(pp)
 	print("CHECK short circuit explained: ", pp._failure_reason().begins_with("Short circuit"))
+
+	# Memory: the list, an SR latch running, the counter, and an unstable loop
+	main.show_levels()
+	await _wait(0.4)
+	main.current.show_pack("memory")
+	await _wait(0.5)
+	await _shot("30_memory_levels")
+	var m0: int = Game.pack_start("memory")
+	var mp = await _open_solved(m0 + 2) # SR latch
+	await _shot("31_sr_latch")
+	mp._on_run()
+	await _wait(3.2)
+	await _shot("32_sr_latch_running")
+	await _wait_finished(mp)
+	print("CHECK SR latch solves: ", mp._state == "won")
+	mp = await _open_solved(m0 + 7) # counter
+	mp._on_run()
+	await _wait(4.6)
+	await _shot("33_counter_running")
+	await _wait_finished(mp)
+	print("CHECK counter solves: ", mp._state == "won")
+	# a NOT feeding its own input never settles
+	var op = await _open_solved(m0)
+	var og := CircuitGraph.from_dict({"blocks": [
+		{"id": "n1", "type": "not", "param": "", "x": -60, "y": 100},
+		{"id": "k1", "type": "branch", "param": "", "x": -60, "y": 260}],
+		"wires": [["n1", 0, "k1", 0], ["k1", 0, "n1", 0], ["k1", 1, "goal", 0]]})
+	og.set_io(Game.level(m0))
+	op.graph = og
+	op.stage.setup(Game.level(m0), og)
+	await _wait(0.3)
+	op._on_run()
+	await _wait(1.0)
+	await _shot("34_unstable_loop")
+	await _wait_finished(op)
+	print("CHECK unstable loop explained: ", op._failure_reason().contains("never settles"))
+	# a wrong memory answer names the sockets and the tick
+	var wp = await _open_solved(m0 + 1) # Off Switch
+	var wg: CircuitGraph = wp.level.new_graph()
+	wg.connect_ports("src", 0, "goal", 0)
+	wp.graph = wg
+	wp.stage.setup(wp.level, wg)
+	wp._on_run()
+	await _wait_finished(wp)
+	print("FEEDBACK memory: ", wp._failure_reason())
+	print("CHECK memory failure names the tick and sockets: ", wp._failure_reason().contains("tick") and wp._failure_reason().contains("Q should be"))
 	var was := Sfx.enabled
-	pp._btn_sound.pressed.emit()
+	wp._btn_sound.pressed.emit()
 	print("CHECK sound toggle: ", Sfx.enabled != was)
-	pp._btn_sound.pressed.emit()
+	wp._btn_sound.pressed.emit()
 	await _input_check()
 	get_tree().quit()
 

@@ -37,6 +37,7 @@ const CATS := {
 	"list": Color("c99a1e"), "dict": Color("2fae6a"), "class": Color("c654a8"),
 	"gate": Color("5c7cfa"), "wiring": Color("5f7391"),
 	"light": Color("d9a21b"), "resist": Color("d2693c"), "control": Color("2fae8a"),
+	"memory": Color("9b5de5"),
 }
 
 static var _bold: FontVariation = null
@@ -126,6 +127,13 @@ static func ink_for(c: Color) -> Color:
 static func row_size(n: int, r: float) -> Vector2:
 	var cell := r * 1.3
 	return Vector2(n * cell + (n - 1) * 4.0 + 12.0, cell + 12.0)
+
+
+## Centre of cell k of a row bead drawn at c.
+static func row_cell_pos(c: Vector2, n: int, r: float, k: int) -> Vector2:
+	var sz := row_size(n, r)
+	var cell := r * 1.3
+	return Vector2(c.x - sz.x * 0.5 + 6 + k * (cell + 4) + cell * 0.5, c.y)
 
 
 static func bead_extent(b: Bead, r: float) -> Vector2:
@@ -268,6 +276,13 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 			ci.draw_polyline(PackedVector2Array([c + Vector2(-h * 0.6, h * 0.8), c + Vector2(-h * 0.6, h * 0.35), c + Vector2(h * 0.6, h * 0.35), c + Vector2(h * 0.6, h * 0.8)]), col, w, true)
 			ci.draw_line(c + Vector2(0, -h * 0.05), c + Vector2(0, h * 0.35), col, w, true)
 			ci.draw_circle(c + Vector2(0, h * 0.35), w * 1.1, col, true, -1.0, true)
+		"dff":
+			# the textbook flip-flop: a box with the clock's notch on its side,
+			# and a stored bit inside
+			var r := Rect2(c - Vector2(h * 0.6, h * 0.8), Vector2(h * 1.2, h * 1.6))
+			ci.draw_rect(r, col, false, w, true)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-h * 0.6, h * 0.2), c + Vector2(-h * 0.25, h * 0.45), c + Vector2(-h * 0.6, h * 0.7)]), col, w * 0.8, true)
+			ci.draw_circle(c + Vector2(h * 0.1, -h * 0.25), h * 0.22, col, true, -1.0, true)
 		"bulb":
 			ci.draw_arc(c + Vector2(0, -h * 0.2), h * 0.55, PI * 0.72, PI * 2.28, 24, col, w, true)
 			ci.draw_line(c + Vector2(-h * 0.3, h * 0.28), c + Vector2(-h * 0.3, h * 0.6), col, w, true)

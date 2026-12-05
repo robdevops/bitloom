@@ -49,10 +49,23 @@ const POWER_PACK := [
 	"res://levels/power/09_inverter.json",
 	"res://levels/power/10_changeover.json",
 ]
+const MEMORY_PACK := [
+	"res://levels/memory/01_stay_on.json",
+	"res://levels/memory/02_off_switch.json",
+	"res://levels/memory/03_sr_latch.json",
+	"res://levels/memory/04_gated_latch.json",
+	"res://levels/memory/05_one_tick_late.json",
+	"res://levels/memory/06_two_ticks_late.json",
+	"res://levels/memory/07_toggle.json",
+	"res://levels/memory/08_counter.json",
+	"res://levels/memory/09_load_and_hold.json",
+	"res://levels/memory/10_spot_the_rise.json",
+]
 ## Every puzzle in play order; saves refer to puzzles by their place in this.
-const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK
-const PACKS := ["logic", "gates", "power"]
-const PACK_NAMES := {"logic": "Coding", "gates": "Logic Gates", "power": "Electronics"}
+## New packs go on the end so older saves keep their places.
+const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK + MEMORY_PACK
+const PACKS := ["logic", "gates", "memory", "power"]
+const PACK_NAMES := {"logic": "Coding", "gates": "Logic Gates", "memory": "Memory", "power": "Electronics"}
 
 ## From this puzzle on, every block type is in the toolbox, with no limit.
 const OPEN_TOOLBOX_FROM := 12
@@ -175,6 +188,11 @@ func is_power() -> bool:
 	return pack == "power"
 
 
+## Memory: gates with feedback, run one tick per INPUT row.
+func is_memory() -> bool:
+	return pack == "memory"
+
+
 ## A fresh empty circuit with the right sockets for this puzzle.
 func new_graph() -> CircuitGraph:
 	var g := CircuitGraph.new()
@@ -187,6 +205,8 @@ func run(g: CircuitGraph, travel: Dictionary = {}) -> Dictionary:
 	g.set_io(self)
 	if is_power():
 		return PowerSolver.evaluate(g, self)
+	if is_memory():
+		return SeqSolver.evaluate(g, self)
 	return g.evaluate(fresh_source(), goal, travel)
 
 

@@ -22,12 +22,15 @@ var n_src := 1
 var n_goal := 1
 ## Power Plant: a socket can take several wires (a junction), like real wiring.
 var multi := false
+## Memory: wires may loop back (feedback), since that's how circuits remember.
+var allow_loops := false
 
 
 func set_io(level) -> void:
 	n_src = level.n_in_ports()
 	n_goal = level.n_out_ports()
 	multi = level.is_power()
+	allow_loops = level.is_memory()
 
 
 func ports_in(id: String) -> int:
@@ -144,6 +147,8 @@ func reaches(a: String, b: String) -> bool:
 
 ## "" if the wire is allowed, otherwise the reason it is not.
 func can_connect(from: String, _fp: int, to: String, _tp: int) -> String:
+	if allow_loops:
+		return ""
 	if from == to or reaches(to, from):
 		return "loop"
 	return ""

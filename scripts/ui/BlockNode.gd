@@ -23,11 +23,16 @@ var closed := false: ## a switch or relay contact
 		if v != closed:
 			closed = v
 			queue_redraw()
+var bit := -1: ## a flip-flop: the bit it holds (-1: not shown)
+	set(v):
+		if v != bit:
+			bit = v
+			queue_redraw()
 var _tween: Tween
 
 
 static func size_for(t: String) -> Vector2:
-	return Vector2(W, H)
+	return Vector2(W + 34.0, H) if t == "relay" else Vector2(W, H)
 
 
 func setup(_id: String, _type: String, _param: String) -> void:
@@ -131,6 +136,10 @@ func _draw() -> void:
 	# name
 	var has_chip := BlockDefs.has_params(type)
 	var avail := size.x - 42.0
+	if type == "dff" and bit >= 0:
+		# the bit it's holding, as a bead at its right-hand end
+		Art.draw_bead(self, Vector2(size.x - 17, size.y * 0.5), Bead.bit(bit), 10)
+		avail -= 26.0
 	var name_y := 16.0 if has_chip else 20.0
 	Art.text(self, Vector2(38, name_y), def["name"], _fit(def["name"], 14, avail, Art.bold()), Art.TEXT, -1, Art.bold())
 	if has_chip:
@@ -153,6 +162,12 @@ func _draw() -> void:
 		var fs := _fit(def["sub"], 11, avail)
 		if Art.text_width(def["sub"], fs) <= avail:
 			Art.text(self, Vector2(38, 37), def["sub"], fs, Art.MUTED, -1)
+	if type == "relay":
+		# two circuits in one box: a dashed divider between the coil's sockets
+		# and the switch's, top and bottom
+		var mx := size.x * 0.5
+		for y in [[2.0, 9.0], [size.y - 9.0, size.y - 2.0]]:
+			draw_line(Vector2(mx, y[0]), Vector2(mx, y[1]), Color(Art.MUTED, 0.8), 2.0, true)
 	# port labels
 	for k in BlockDefs.n_in(type):
 		var n := BlockDefs.port_name(type, true, k)

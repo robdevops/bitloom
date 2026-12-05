@@ -16,13 +16,14 @@ func _init() -> void:
 	_test_scoring()
 	_test_gates()
 	_test_subjects()
+	_test_memory()
 	print("\n%d passed, %d failed" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
 
 
 func _test_subjects() -> void:
 	var subs := LevelData.subjects()
-	_check(subs.size() == 4, "subjects: four intro cards")
+	_check(subs.size() == 5, "subjects: five intro cards")
 	for s in subs:
 		var i := LevelData.ALL.find(s.get("first", ""))
 		_check(i >= 0, "subjects: %s starts at a real puzzle" % s["id"])
@@ -37,6 +38,79 @@ func _test_subjects() -> void:
 			_check(str(s.get(k, "")) != "", "subjects: %s has %s" % [s["id"], k])
 		for t in s.get("learn", []):
 			_check(BlockDefs.DEFS.has(t), "subjects: %s block %s exists" % [s["id"], t])
+
+
+func _mem_level(n: int) -> LevelData:
+	return LevelData.load_file(LevelData.MEMORY_PACK[n - 1])
+
+
+func _mem_outputs(lv: LevelData, g: CircuitGraph) -> String:
+	var res := lv.run(g)
+	var parts: Array = []
+	for b in res["output"]:
+		parts.append((b as Bead).key())
+	return " ".join(parts)
+
+
+func _test_memory() -> void:
+	# feedback is allowed in Memory and still refused in Gate House
+	var lv := _mem_level(1)
+	var g := lv.new_graph()
+	var a := g.add_block("or", "", Vector2.ZERO)
+	var b := g.add_block("branch", "", Vector2.ZERO)
+	g.connect_ports(a, 0, b, 0)
+	_check(g.can_connect(b, 1, a, 1) == "", "memory: a wire may loop back")
+	var gates_g := LevelData.load_file(LevelData.GATE_PACK[0]).new_graph()
+	var ga := gates_g.add_block("or", "", Vector2.ZERO)
+	var gb := gates_g.add_block("branch", "", Vector2.ZERO)
+	gates_g.connect_ports(ga, 0, gb, 0)
+	_check(gates_g.can_connect(gb, 1, ga, 1) == "loop", "gates: loops are still refused")
+	# sticky OR: once on, stays on
+	g.connect_ports("src", 0, a, 0)
+	g.connect_ports(b, 0, "goal", 0)
+	g.connect_ports(b, 1, a, 1)
+	var res := lv.run(g)
+	_check(res["success"], "memory: OR fed back holds a 1")
+	# the NOR latch sets, holds and resets
+	var l3 := _mem_level(3)
+	_check(l3.run(CircuitGraph.from_dict(l3.solution))["success"], "memory: NOR latch sets, holds and resets")
+	# a flip-flop delays by one tick
+	var l5 := _mem_level(5)
+	var d := l5.new_graph()
+	var ff := d.add_block("dff", "", Vector2.ZERO)
+	d.connect_ports("src", 0, ff, 0)
+	d.connect_ports(ff, 0, "goal", 0)
+	var want: Array = ["0"]
+	for k in l5.source_specs.size() - 1:
+		want.append(str(l5.source_specs[k]))
+	var got := _mem_outputs(l5, d).replace("off-0", "0").replace("on-1", "1")
+	_check(l5.run(d)["success"], "memory: flip-flop shows D one tick late")
+	# the 2-bit counter counts
+	var l8 := _mem_level(8)
+	_check(l8.run(CircuitGraph.from_dict(l8.solution))["success"], "memory: 2-bit counter counts")
+	# a NOT feeding itself never settles: unstable, and never a win
+	var osc := lv.new_graph()
+	var n := osc.add_block("not", "", Vector2.ZERO)
+	var nb := osc.add_block("branch", "", Vector2.ZERO)
+	osc.connect_ports(n, 0, nb, 0)
+	osc.connect_ports(nb, 0, n, 0)
+	osc.connect_ports(nb, 1, "goal", 0)
+	var ores := lv.run(osc)
+	_check(ores["unstable"] and not ores["success"], "memory: a NOT loop is unstable")
+	# a flip-flop wired to itself, through a NOT, is a steady toggle (stable)
+	var tg := lv.new_graph()
+	var tf := tg.add_block("dff", "", Vector2.ZERO)
+	var tn := tg.add_block("not", "", Vector2.ZERO)
+	var tb := tg.add_block("branch", "", Vector2.ZERO)
+	tg.connect_ports(tf, 0, tb, 0)
+	tg.connect_ports(tb, 0, tn, 0)
+	tg.connect_ports(tn, 0, tf, 0)
+	tg.connect_ports(tb, 1, "goal", 0)
+	var tres := lv.run(tg)
+	var seq: Array = []
+	for o in tres["output"]:
+		seq.append((o as Bead).value)
+	_check(not tres["unstable"] and seq.slice(0, 4) == [0, 1, 0, 1], "memory: flip-flop through NOT toggles each tick")
 
 
 func _near(a: float, b: float) -> bool:
@@ -294,7 +368,7 @@ func _test_levels() -> void:
 			_check(not lvl.run(wire)["success"], name + ": a plain wire is not enough")
 		for t in lvl.tools:
 			_check(BlockDefs.DEFS.has(t), name + ": tool exists " + t)
-			var fam: Array = BlockDefs.CODING_TOOLS if lvl.pack == "logic" else (BlockDefs.GATE_TOOLS if lvl.pack == "gates" else BlockDefs.POWER_TOOLS)
+			var fam: Array = BlockDefs.tools_for(lvl.pack)
 			_check(t in fam, name + ": tool belongs to its pack " + t)
 		# a correct result must never be possible with fewer blocks than its 3-star target suggests is the minimum
 		_check(lvl.goal.size() > 0, name + ": has a goal")

@@ -3,8 +3,8 @@
   "pack": "power",
   "title": "Inverter",
   "concept": "Relays make NOT",
-  "brief": "A switch can only turn a loop on. To turn one off, use a {relay}: an electromagnet that moves a contact. Current through its coil (left side) pulls the contact (right side). Tap it to 'power opens' and the contact opens when the coil is powered: the light goes off when A comes on. That's a NOT gate, made of a magnet.",
-  "hint": "Loop 1: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2: + to the relay's contact (set to 'power opens'), contact to the {bulb}, bulb to −.",
+  "brief": "A {switch} follows its letter: A on, switch closed, light on. Here the light must do the opposite of A, so you need a {relay}. A relay is two separate circuits in one box. Its coil (left sockets) is the signal: put it in A's loop and it becomes a magnet whenever A is on. Its switch (right sockets) goes in a second loop with the bulb, and the magnet works it. Tap the relay to set it to 'power opens': the magnet now pulls its switch open, so the light goes off when A comes on. That's a NOT gate, made of a magnet.",
+  "hint": "Loop 1, the signal: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2, the light: + to the relay's switch side (set to 'power opens'), then to the {bulb}, bulb to −.",
   "battery": 6,
   "inputs": [
     "A"

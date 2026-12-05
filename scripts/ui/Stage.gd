@@ -28,6 +28,8 @@ var nodes := {} # id -> BlockNode
 var runner = null # Runner or PowerRunner while a run plays
 ## Power Plant: the live solution shown on the board (volts, glowing bulbs).
 var power_view: Dictionary = {}
+## Memory: the bits of one tick (live preview of tick 1, or the run's tick).
+var bit_view: Dictionary = {}
 var trash_hover := false
 
 var _overlay: Control
@@ -57,6 +59,8 @@ func setup(lvl: LevelData, g: CircuitGraph) -> void:
 	graph.set_io(level)
 	if not edited.is_connected(_refresh_power):
 		edited.connect(_refresh_power)
+	if not edited.is_connected(_refresh_bits):
+		edited.connect(_refresh_bits)
 	if not edited.is_connected(_clear_result):
 		edited.connect(_clear_result)
 	for n in nodes.values():
@@ -66,6 +70,7 @@ func setup(lvl: LevelData, g: CircuitGraph) -> void:
 		_make_node(id)
 	_layout_nodes()
 	_refresh_power()
+	_refresh_bits()
 
 
 ## Re-solves the circuit for the first INPUT-strip row, so the tags and bulbs
@@ -77,6 +82,23 @@ func _refresh_power() -> void:
 	show_power(PowerSolver.solve(graph, level, PowerSolver.switches_of(level, first)))
 
 
+## Memory: works out tick 1 so the 1/0 tags respond while the player builds.
+func _refresh_bits() -> void:
+	if level == null or not level.is_memory():
+		return
+	var res := SeqSolver.evaluate(graph, level)
+	var ms: Array = res["moments"]
+	show_bits(ms[0] if not ms.is_empty() else {})
+
+
+func show_bits(view: Dictionary) -> void:
+	bit_view = view
+	var shown: Dictionary = view.get("shown", {})
+	for id in nodes:
+		var n: BlockNode = nodes[id]
+		n.bit = int(shown.get(id, 0)) if n.type == "dff" else -1
+
+
 func show_power(view: Dictionary) -> void:
 	power_view = view
 	for id in nodes:
@@ -85,8 +107,10 @@ func show_power(view: Dictionary) -> void:
 		n.closed = bool(view.get("closed", {}).get(id, view.get("contact", {}).get(id, false)))
 
 
+## True only while a run is playing. A finished run's results stay on the
+## board, but the player can build again straight away (an edit clears them).
 func is_busy() -> bool:
-	return runner != null
+	return runner != null and not runner.finished
 
 
 # ------------------------------------------------------------ coordinates
@@ -274,7 +298,12 @@ func start_run(speed: float) -> Dictionary:
 	var res := level.run(graph, travel)
 	if res.has("error"):
 		return res
-	runner = PowerRunner.new(self, res) if res.get("power", false) else Runner.new(self, res)
+	if res.get("power", false):
+		runner = PowerRunner.new(self, res)
+	elif res.get("memory", false):
+		runner = TickRunner.new(self, res)
+	else:
+		runner = Runner.new(self, res)
 	runner.speed = speed
 	Sfx.play("whoosh", 1.2, -4.0)
 	return res
@@ -283,6 +312,7 @@ func start_run(speed: float) -> Dictionary:
 func stop_run() -> void:
 	runner = null
 	_refresh_power()
+	_refresh_bits()
 
 
 # ------------------------------------------------------------------ input
@@ -645,10 +675,18 @@ func _draw() -> void:
 			if is_hot:
 				draw_polyline(pts, Color(Art.BEADS["on"], clampf(0.08 + amps * 0.12, 0.0, 0.3)), 16.0, true)
 			col = Art.WIRE.lerp(Art.BAD, 0.6) if power_view.get("short", false) and runner != null else Art.WIRE
+		elif level.is_memory():
+			# a wire carrying a 1 glows; an unstable tick turns the loop red
+			var wv: Array = bit_view.get("wire_v", [])
+			is_hot = i < wv.size() and int(wv[i]) == 1
+			if is_hot:
+				draw_polyline(pts, Color(Art.BEADS["on"], 0.18), 16.0, true)
+			if bit_view.get("unstable", false) and runner != null:
+				col = Art.WIRE.lerp(Art.BAD, 0.6)
 		elif is_hot:
 			draw_polyline(pts, Color(Art.WIRE_HOT, 0.18), 18.0, true)
 		draw_polyline(pts, Color(0, 0, 0, 0.5), 11.0, true)
-		var hot_col := Art.BEADS["on"] if level.is_power() else Art.WIRE_HOT
+		var hot_col := Art.BEADS["on"] if level.is_power() or level.is_memory() else Art.WIRE_HOT
 		draw_polyline(pts, col.lerp(hot_col, 0.55) if is_hot else col, 6.0, true)
 		draw_polyline(pts, Color(1, 1, 1, 0.12), 2.0, true)
 
@@ -663,6 +701,8 @@ func _draw_strip(top: bool) -> void:
 	Art.text(self, Vector2(rect.position.x + 14, rect.get_center().y), label, 13, Art.ACCENT if top else Art.GOLD, -1, Art.bold())
 	if top and level.is_power():
 		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), "%d V battery" % int(level.battery), 13, Art.MUTED, 1, Art.bold())
+	if top and level.is_memory():
+		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), "one row per tick", 13, Art.MUTED, 1, Art.bold())
 	var r := _bead_r()
 	if top:
 		var src := level.source_preview()
@@ -674,6 +714,7 @@ func _draw_strip(top: bool) -> void:
 				Art.draw_bead(self, p, src[i], r, 0.5)
 			else:
 				Art.draw_bead(self, p, src[i], r)
+			_draw_cell_names(p, src[i], r, level.inputs, i, src.size(), Art.ACCENT)
 	else:
 		for i in _goal_count():
 			var p := goal_slot_pos(i)
@@ -682,6 +723,20 @@ func _draw_strip(top: bool) -> void:
 				Art.draw_bead(self, p, level.goal[i], r, 0.5)
 			else:
 				_draw_empty_slot(p, level.goal[0], r)
+			if i < level.goal.size():
+				_draw_cell_names(p, level.goal[i], r, level.outputs, i, _goal_count(), Art.GOLD)
+
+
+## Names above the cells of a row bead (L1, L2 / A, B / Q1, Q0), so it's clear
+## which socket each cell belongs to. Every slot when there are few, else the
+## first one only.
+func _draw_cell_names(p: Vector2, b: Bead, r: float, names: Array, i: int, count: int, col: Color) -> void:
+	if not b.is_row() or names.size() != b.cells.size() or (i > 0 and count > 4):
+		return
+	var top := p.y - Art.row_size(b.cells.size(), r).y * 0.5 - 1.0
+	for k in names.size():
+		var c := Art.row_cell_pos(p, b.cells.size(), r, k)
+		Art.text(self, Vector2(c.x, top - 5), str(names[k]), 10, Color(col, 0.85), 0, Art.bold())
 
 
 func _draw_empty_slot(p: Vector2, b: Bead, r: float) -> void:
@@ -693,9 +748,13 @@ func _draw_empty_slot(p: Vector2, b: Bead, r: float) -> void:
 		draw_arc(p, r + 2, 0, TAU, 32, Art.PANEL_LINE, 1.5, true)
 
 
-## Volts on every live wire and ohms beside every part, from the live solution.
+## What a multimeter would read, from the live solution. On each wire: its
+## voltage (black probe on −) and the current flowing along it. Beside each
+## part: its resistance, the voltage across it and the current through it. An
+## open switch reads the whole gap across it and 0 A, as a real meter would.
 func _draw_power_tags(ci: CanvasItem) -> void:
 	var wire_v: Array = power_view.get("wire_v", [])
+	var wire_i: Array = power_view.get("wire_i", [])
 	var short: bool = power_view.get("short", false)
 	var drawn := {}
 	for i in graph.wires.size():
@@ -710,18 +769,73 @@ func _draw_power_tags(ci: CanvasItem) -> void:
 		if drawn.has(key):
 			continue
 		drawn[key] = true
-		_tag(ci, p + Vector2(10, 0), "%s V" % _num(v), Art.BEADS["on"] if v > 0.05 else Art.MUTED, -1)
+		var a: float = wire_i[i] if i < wire_i.size() else 0.0
+		_tag(ci, p + Vector2(10, 0), "%s V · %s" % [_num(v), _amps(a)], Art.BEADS["on"] if v > 0.05 else Art.MUTED, -1)
+	if not short and not power_view.is_empty():
+		_tag(ci, src_port() + Vector2(34, 13), "%s V" % _num(level.battery), Art.BAD.lightened(0.2), -1)
+		_tag(ci, goal_port() + Vector2(34, -13), "0 V", Art.BEADS["blue"].lightened(0.3), -1)
+	var term_v: Dictionary = power_view.get("term_v", {})
+	var amps: Dictionary = power_view.get("amps", {})
+	var coil: Dictionary = power_view.get("coil", {})
 	for id in nodes:
 		var n: BlockNode = nodes[id]
+		if n.modulate.a < 0.5:
+			continue
+		var lines: Array = []
+		var key: String = id + (":c" if n.type == "relay" else "")
+		var vs: Array = term_v.get(key, [NAN, NAN])
+		var across: float = vs[0] - vs[1]
 		var ohms := BlockDefs.ohms(n.type, n.param)
-		if ohms > 0.0 and n.modulate.a > 0.5:
-			var t := "%s \u03a9" % _num(ohms)
-			if n.type == "relay":
-				t = "coil " + t
-			_tag(ci, n.position + Vector2(n.size.x + 4, n.size.y * 0.5), t, Art.MUTED, -1)
+		match n.type:
+			"switch":
+				var closed: bool = power_view.get("closed", {}).get(id, false)
+				lines.append("closed" if closed else "open")
+			"relay":
+				lines.append("coil %s Ω" % _num(ohms))
+			_:
+				if ohms > 0.0:
+					lines.append("%s Ω" % _num(ohms))
+		if not is_nan(across) and not short:
+			var i: float = coil.get(id, 0.0) if n.type == "relay" else amps.get(id, 0.0)
+			lines.append("%s V across · %s" % [_num(absf(across)), _amps(absf(i))])
+		var y0: float = n.size.y * 0.5 - (lines.size() - 1) * 10.0
+		for k in lines.size():
+			_tag(ci, n.position + Vector2(n.size.x + 4, y0 + k * 20.0), lines[k], Art.MUTED if k == 0 else Art.TEXT, -1)
 	if short:
 		var a := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
 		_tag(ci, Vector2(size.x * 0.5, STRIP_H + 30), "SHORT CIRCUIT", Color(Art.BAD, 0.6 + 0.4 * a), 0)
+
+
+## Current as a meter shows it: mA below 1 A.
+static func _amps(a: float) -> String:
+	a = absf(a)
+	if a < 0.0005:
+		return "0 A"
+	if a < 0.995:
+		return "%d mA" % int(roundf(a * 1000.0))
+	return "%s A" % _num(a)
+
+
+## Memory: a 1 or 0 on every wire, from the tick being shown.
+func _draw_bit_tags(ci: CanvasItem) -> void:
+	if _drag_wire != null:
+		return
+	var wv: Array = bit_view.get("wire_v", [])
+	var drawn := {}
+	for i in graph.wires.size():
+		if i >= wv.size():
+			break
+		var pts := wire_pts(i)
+		var p := pts[pts.size() / 2]
+		var key := "%d,%d" % [int(p.x / 30.0), int(p.y / 30.0)]
+		if drawn.has(key):
+			continue
+		drawn[key] = true
+		var one := int(wv[i]) == 1
+		_tag(ci, p + Vector2(10, 0), "1" if one else "0", Art.BEADS["on"] if one else Art.MUTED, -1)
+	if bit_view.get("unstable", false) and runner != null:
+		var a := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
+		_tag(ci, Vector2(size.x * 0.5, STRIP_H + 30), "NEVER SETTLES", Color(Art.BAD, 0.6 + 0.4 * a), 0)
 
 
 static func _num(v: float) -> String:
@@ -774,6 +888,8 @@ func _draw_overlay() -> void:
 			Art.text(ci, gp + Vector2(16, -13), name, 15 if level.is_power() else 13, Art.BEADS["blue"].lightened(0.3) if level.is_power() else Art.GOLD, -1, Art.bold())
 	if level.is_power():
 		_draw_power_tags(ci)
+	if level.is_memory():
+		_draw_bit_tags(ci)
 	for id in nodes:
 		var n: BlockNode = nodes[id]
 		if n.modulate.a < 0.99 and not n.lifted:

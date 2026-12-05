@@ -1,0 +1,70 @@
+{
+  "id": 5,
+  "pack": "memory",
+  "title": "One Tick Late",
+  "concept": "The flip-flop",
+  "brief": "Latches change the moment their inputs do, which gets messy when millions of them talk to each other. So computers add a clock: a steady tick, and memory only changes on the tick. The {dff} is that kind of memory. All through a tick it shows what it stored at the end of the last one, then stores its D input as the tick ends. Make Q show D one tick late.",
+  "hint": "One {dff} between INPUT and GOAL.",
+  "inputs": [
+    "D"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    "1",
+    "0",
+    "1",
+    "1",
+    "0",
+    "0",
+    "1",
+    "0"
+  ],
+  "goal": [
+    "0",
+    "1",
+    "0",
+    "1",
+    "1",
+    "0",
+    "0",
+    "1"
+  ],
+  "tools": {
+    "dff": 1,
+    "not": 1
+  },
+  "stars": [
+    1,
+    2
+  ],
+  "new_blocks": [
+    "dff"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "dff",
+        "param": "",
+        "x": -60,
+        "y": 200
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

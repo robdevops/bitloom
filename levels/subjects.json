@@ -57,6 +57,25 @@
     "layer": "The layer under the code: your programs end up as gates."
   },
   {
+    "id": "memory",
+    "pack": "memory",
+    "section": 0,
+    "first": "res://levels/memory/01_stay_on.json",
+    "title": "Memory",
+    "tagline": "How a computer remembers",
+    "doing": "You're building the part of a computer that remembers. Every circuit so far forgot everything the moment its inputs changed. Here you'll wire a gate's output back into its own input, and that loop holds on to a bit.",
+    "used_for": "Everything that has to be remembered: the RAM in your phone, the save in your game, the score on screen, the countdown on a microwave. A computer's memory is billions of these little loops.",
+    "how": "Each INPUT row is one tick of time, played in order. Wires may loop back upwards, and every wire shows the 1 or 0 it carries.",
+    "learn": [
+      "or",
+      "nor",
+      "dff",
+      "xor",
+      "branch"
+    ],
+    "layer": "The layer above gates: the step between logic and a machine that runs programs."
+  },
+  {
     "id": "power",
     "pack": "power",
     "section": 0,

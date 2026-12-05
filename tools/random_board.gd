@@ -11,7 +11,7 @@ static func make(level: LevelData, max_blocks := 6) -> CircuitGraph:
 	var g := level.new_graph()
 	var ids: Array = [CircuitGraph.SRC]
 	for k in randi_range(1, max_blocks):
-		var fam: Array = BlockDefs.CODING_TOOLS if level.pack == "logic" else (BlockDefs.GATE_TOOLS if level.pack == "gates" else BlockDefs.POWER_TOOLS)
+		var fam: Array = BlockDefs.tools_for(level.pack)
 		var t: String = fam.pick_random()
 		var opts: Array = level.param_options(t) + BlockDefs.param_options(t, level.source_preview()) + ODD_PARAMS
 		ids.append(g.add_block(t, str(opts.pick_random()), Vector2(randi_range(-300, 300), randi_range(0, 400))))

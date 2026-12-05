@@ -1,0 +1,132 @@
+{
+  "id": 3,
+  "pack": "memory",
+  "title": "SR Latch",
+  "concept": "Two gates holding hands",
+  "brief": "Engineers build set-reset memory from just two {nor} gates, each feeding the other. If Q is 1, it holds the other gate at 0, which holds Q at 1: the pair locks itself in place until S or R pushes it over. This is the SR latch, the first memory circuit in early computers. The first tick is a reset, so it starts from a known state.",
+  "hint": "{nor} with R and the other {nor}'s output gives Q. {branch} Q to the GOAL and into a second {nor} with S. That second {nor}'s output goes back into the first.",
+  "inputs": [
+    "S",
+    "R"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    [
+      "0",
+      "1"
+    ],
+    [
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "0"
+    ],
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "0"
+    ]
+  ],
+  "goal": [
+    "0",
+    "0",
+    "1",
+    "1",
+    "1",
+    "0",
+    "0",
+    "1"
+  ],
+  "tools": {
+    "nor": 2,
+    "and": 1,
+    "branch": 1
+  },
+  "stars": [
+    3,
+    4
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "nor",
+        "param": "",
+        "x": 60,
+        "y": 80
+      },
+      {
+        "id": "b2",
+        "type": "branch",
+        "param": "",
+        "x": 60,
+        "y": 220
+      },
+      {
+        "id": "b3",
+        "type": "nor",
+        "param": "",
+        "x": -220,
+        "y": 220
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        1,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "src",
+        0,
+        "b3",
+        0
+      ],
+      [
+        "b2",
+        1,
+        "b3",
+        1
+      ],
+      [
+        "b3",
+        0,
+        "b1",
+        1
+      ]
+    ]
+  }
+}

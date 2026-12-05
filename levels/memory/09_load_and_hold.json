@@ -1,0 +1,192 @@
+{
+  "id": 9,
+  "pack": "memory",
+  "title": "Load and Hold",
+  "concept": "A register",
+  "brief": "A register is a memory cell with a load button: when L is 1, it takes in D at the end of the tick. When L is 0, it holds on to what it has. A processor keeps the numbers it's working on in registers, and loads a new one only when an instruction says so.",
+  "hint": "Feed the {dff}'s D from (D {and} L) {or} (Q {and} {not} L). {branch} L for its two uses, and {branch} Q to the GOAL and back into the second {and}.",
+  "inputs": [
+    "D",
+    "L"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    [
+      "1",
+      "1"
+    ],
+    [
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "1"
+    ],
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0"
+    ]
+  ],
+  "goal": [
+    "0",
+    "1",
+    "1",
+    "1",
+    "0",
+    "1",
+    "1",
+    "0"
+  ],
+  "tools": {
+    "dff": 1,
+    "and": 2,
+    "or": 1,
+    "not": 1,
+    "branch": 2
+  },
+  "stars": [
+    7,
+    8
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "branch",
+        "param": "",
+        "x": 100,
+        "y": 40
+      },
+      {
+        "id": "b2",
+        "type": "and",
+        "param": "",
+        "x": -200,
+        "y": 160
+      },
+      {
+        "id": "b3",
+        "type": "not",
+        "param": "",
+        "x": 100,
+        "y": 160
+      },
+      {
+        "id": "b4",
+        "type": "and",
+        "param": "",
+        "x": 100,
+        "y": 280
+      },
+      {
+        "id": "b5",
+        "type": "or",
+        "param": "",
+        "x": -60,
+        "y": 360
+      },
+      {
+        "id": "b6",
+        "type": "dff",
+        "param": "",
+        "x": -60,
+        "y": 460
+      },
+      {
+        "id": "b7",
+        "type": "branch",
+        "param": "",
+        "x": -60,
+        "y": 560
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        1,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        1
+      ],
+      [
+        "b1",
+        1,
+        "b3",
+        0
+      ],
+      [
+        "b3",
+        0,
+        "b4",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "b5",
+        0
+      ],
+      [
+        "b4",
+        0,
+        "b5",
+        1
+      ],
+      [
+        "b5",
+        0,
+        "b6",
+        0
+      ],
+      [
+        "b6",
+        0,
+        "b7",
+        0
+      ],
+      [
+        "b7",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "b7",
+        1,
+        "b4",
+        1
+      ]
+    ]
+  }
+}

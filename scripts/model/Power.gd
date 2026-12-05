@@ -233,6 +233,21 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 		elif b == plus:
 			out["battery_i"] -= amps
 	out["short"] = absf(out["battery_i"]) > SHORT_AMPS
+	# what a multimeter would read at each part's two ends (black probe on -):
+	# open switches and contacts too, since that's where a meter shows the gap
+	var term_v := {}
+	for id in g.user_blocks():
+		var t: String = g.blocks[id]["type"]
+		var pairs: Array = [["", 0]]
+		if t == "relay":
+			pairs = [[":c", 0], [":k", 1]]
+		for pr in pairs:
+			var vs: Array = []
+			for is_in in [true, false]:
+				var r := _find(uf, _key(id, is_in, pr[1]))
+				vs.append(volt.call(r) if live.has(r) and (index.has(r) or r == plus or r == minus) else NAN)
+			term_v[id + pr[0]] = vs
+	out["term_v"] = term_v
 	for w in g.wires:
 		var r := _find(uf, _key(w["from"], false, w["fp"]))
 		out["wire_v"].append(volt.call(r) if live.has(r) and (index.has(r) or r == plus or r == minus) else NAN)
