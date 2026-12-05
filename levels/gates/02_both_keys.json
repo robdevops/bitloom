@@ -1,0 +1,81 @@
+{
+  "id": 2,
+  "pack": "gates",
+  "title": "Both Keys",
+  "concept": "AND and truth tables",
+  "brief": "A vault opens only when both keys are turned. That's {and}: it gives 1 only when A and B are both 1. The IN strip lists every combination of A and B, one row each. A list of every input and the answer for each is called a truth table.",
+  "hint": "One {and}: A into its A, B into its B, and its output to the GOAL.",
+  "inputs": [
+    "A",
+    "B"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    "0",
+    "0",
+    "0",
+    "1"
+  ],
+  "tools": {
+    "and": 1,
+    "or": 1
+  },
+  "stars": [
+    1,
+    1
+  ],
+  "new_blocks": [
+    "and"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "and",
+        "param": "",
+        "x": -58,
+        "y": 150
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        1,
+        "b1",
+        1
+      ],
+      [
+        "b1",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "id": 2,
+  "pack": "power",
+  "title": "Switch On",
+  "concept": "Opening and closing a loop",
+  "brief": "A {switch} opens and closes the loop. When it's open there's a gap, so no current can flow anywhere in that loop. The IN strip shows when switch A is on (1) and off (0). Make the bulb follow the switch.",
+  "hint": "+ to the {switch}, the switch to the {bulb}, the bulb to −. All in one loop.",
+  "battery": 6,
+  "inputs": [
+    "A"
+  ],
+  "outputs": [
+    "L1"
+  ],
+  "source": [
+    "0",
+    "1",
+    "0",
+    "1"
+  ],
+  "goal": [
+    "X",
+    "L",
+    "X",
+    "L"
+  ],
+  "tools": {
+    "bulb": 1,
+    "switch": 1
+  },
+  "options": {
+    "bulb": [
+      "L1"
+    ],
+    "switch": [
+      "sw=A"
+    ]
+  },
+  "stars": [
+    2,
+    2
+  ],
+  "new_blocks": [
+    "switch"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "switch",
+        "param": "sw=A",
+        "x": -58,
+        "y": 110
+      },
+      {
+        "id": "b2",
+        "type": "bulb",
+        "param": "L1",
+        "x": -58,
+        "y": 260
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

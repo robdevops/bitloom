@@ -28,11 +28,15 @@ const BEADS := {
 	"red": Color("ff5470"), "orange": Color("ff9a3c"), "yellow": Color("ffd23f"),
 	"green": Color("37d67a"), "cyan": Color("2ed3e6"), "blue": Color("4f8dff"),
 	"purple": Color("a970ff"), "grey": Color("7d879b"), "white": Color("e9edf5"),
+	"off": Color("3a4562"), "on": Color("ffcf4a"),
+	"lit": Color("fff3b0"), "dim": Color("c08a2c"), "unlit": Color("2c3346"),
 }
 const CATS := {
 	"flow": Color("8b6cff"), "combine": Color("22b5d8"), "transform": Color("ff8a3d"),
 	"sink": Color("ef476f"), "io": Color("3a455c"),
 	"list": Color("c99a1e"), "dict": Color("2fae6a"), "class": Color("c654a8"),
+	"gate": Color("5c7cfa"), "wiring": Color("5f7391"),
+	"light": Color("d9a21b"), "resist": Color("d2693c"), "control": Color("2fae8a"),
 }
 
 static var _bold: FontVariation = null
@@ -150,6 +154,8 @@ static func draw_bead(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha := 1.
 	ci.draw_circle(c + Vector2(-r * 0.32, -r * 0.38), r * 0.24, Color(1, 1, 1, 0.5 * alpha), true, -1.0, true)
 	if b.value >= 0:
 		text(ci, c + Vector2(0, -r * 0.05), str(b.value), int(r * 1.0), Color(ink_for(col), alpha), 0, bold())
+	if b.color == "lit" or b.color == "dim" or b.color == "unlit":
+		_draw_bulb_glyph(ci, c, r, b.color, alpha)
 
 
 static func _draw_row(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha: float) -> void:
@@ -166,6 +172,19 @@ static func _draw_row(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha: floa
 		ci.draw_rect(Rect2(cr.position + Vector2(5, 4), Vector2(cell * 0.35, 3)), Color(1, 1, 1, 0.45 * alpha))
 		if cc["v"] >= 0:
 			text(ci, cr.get_center(), str(cc["v"]), int(cell * 0.62), Color(ink_for(col), alpha), 0, bold())
+		if cc["c"] == "lit" or cc["c"] == "dim" or cc["c"] == "unlit":
+			_draw_bulb_glyph(ci, cr.get_center(), cell * 0.5, cc["c"], alpha)
+
+
+## A tiny filament on a bulb-state bead, with rays when it is fully lit.
+static func _draw_bulb_glyph(ci: CanvasItem, c: Vector2, r: float, state: String, alpha: float) -> void:
+	var ink := Color(INK, 0.55 * alpha) if state != "unlit" else Color(MUTED, 0.6 * alpha)
+	ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.35, r * 0.25), c + Vector2(-r * 0.15, -r * 0.2),
+		c + Vector2(0, r * 0.1), c + Vector2(r * 0.15, -r * 0.2), c + Vector2(r * 0.35, r * 0.25)]), ink, maxf(1.2, r * 0.12), true)
+	if state == "lit":
+		for k in 8:
+			var d := Vector2.from_angle(k * TAU / 8.0)
+			ci.draw_line(c + d * r * 1.12, c + d * r * 1.38, Color(BEADS["on"], 0.8 * alpha), maxf(1.2, r * 0.1), true)
 
 
 # ------------------------------------------------------------------ wires
@@ -196,10 +215,94 @@ static func diamond(c: Vector2, h: float) -> PackedVector2Array:
 	return PackedVector2Array([c + Vector2(0, -h), c + Vector2(h, 0), c + Vector2(0, h), c + Vector2(-h, 0), c + Vector2(0, -h)])
 
 
+## Logic gate symbols, pointing down (signals flow from top to bottom).
+static func _gate_icon(ci: CanvasItem, kind: String, c: Vector2, h: float, col: Color, w: float) -> void:
+	var bubble := kind in ["not", "nand", "nor"]
+	var base := kind.trim_prefix("n") if kind in ["nand", "nor"] else kind
+	var top := c.y - h * 0.85
+	var x0 := c.x - h * 0.62
+	var x1 := c.x + h * 0.62
+	var tip := c.y + h * (0.45 if bubble else 0.8)
+	var pts := PackedVector2Array()
+	match base:
+		"not":
+			pts = PackedVector2Array([Vector2(x0, top), Vector2(x1, top), Vector2(c.x, tip), Vector2(x0, top)])
+		"and":
+			var mid := top + h * 0.6
+			pts.append(Vector2(x0, mid))
+			pts.append(Vector2(x0, top))
+			pts.append(Vector2(x1, top))
+			pts.append(Vector2(x1, mid))
+			for i in range(1, 13):
+				var a := PI * i / 12.0
+				pts.append(Vector2(c.x + cos(a) * h * 0.62, mid + sin(a) * (tip - mid)))
+		"or", "xor":
+			for i in 13:
+				var k := i / 12.0
+				pts.append(Vector2(lerpf(x0, x1, k), top + sin(k * PI) * h * 0.28))
+			for i in range(1, 11):
+				var k := i / 10.0
+				pts.append(Vector2(lerpf(x1, c.x, k), lerpf(top, tip, pow(k, 0.8))))
+			for i in range(1, 11):
+				var k := i / 10.0
+				pts.append(Vector2(lerpf(c.x, x0, k), lerpf(tip, top, 1.0 - pow(1.0 - k, 1.25))))
+			if base == "xor":
+				var arc := PackedVector2Array()
+				for i in 13:
+					var k := i / 12.0
+					arc.append(Vector2(lerpf(x0, x1, k), top - h * 0.22 + sin(k * PI) * h * 0.28))
+				ci.draw_polyline(arc, col, w * 0.8, true)
+	ci.draw_polyline(pts, col, w, true)
+	if bubble:
+		ci.draw_arc(Vector2(c.x, tip + h * 0.2), h * 0.18, 0, TAU, 14, col, w * 0.8, true)
+
+
 ## Block icons, drawn into a square of side s centred on c.
 static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: Color, w := 3.5) -> void:
 	var h := s * 0.5
 	match type:
+		"not", "and", "or", "xor", "nand", "nor":
+			_gate_icon(ci, type, c, h, col, w)
+		"branch":
+			ci.draw_line(c + Vector2(0, -h * 0.85), c + Vector2(0, -h * 0.05), col, w, true)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-h * 0.6, h * 0.8), c + Vector2(-h * 0.6, h * 0.35), c + Vector2(h * 0.6, h * 0.35), c + Vector2(h * 0.6, h * 0.8)]), col, w, true)
+			ci.draw_line(c + Vector2(0, -h * 0.05), c + Vector2(0, h * 0.35), col, w, true)
+			ci.draw_circle(c + Vector2(0, h * 0.35), w * 1.1, col, true, -1.0, true)
+		"bulb":
+			ci.draw_arc(c + Vector2(0, -h * 0.2), h * 0.55, PI * 0.72, PI * 2.28, 24, col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.3, h * 0.28), c + Vector2(-h * 0.3, h * 0.6), col, w, true)
+			ci.draw_line(c + Vector2(h * 0.3, h * 0.28), c + Vector2(h * 0.3, h * 0.6), col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.3, h * 0.6), c + Vector2(h * 0.3, h * 0.6), col, w, true)
+			ci.draw_line(c + Vector2(-h * 0.2, h * 0.85), c + Vector2(h * 0.2, h * 0.85), col, w, true)
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-h * 0.22, h * 0.25), c + Vector2(-h * 0.1, -h * 0.25), c + Vector2(0, h * 0.05), c + Vector2(h * 0.1, -h * 0.25), c + Vector2(h * 0.22, h * 0.25)]), col, w * 0.6, true)
+		"resistor":
+			var zz := PackedVector2Array([c + Vector2(0, -h * 0.95), c + Vector2(0, -h * 0.6)])
+			for i in 6:
+				zz.append(c + Vector2(h * 0.45 * (1 if i % 2 == 0 else -1), -h * 0.48 + i * h * 0.19))
+			zz.append(c + Vector2(0, h * 0.6))
+			zz.append(c + Vector2(0, h * 0.95))
+			ci.draw_polyline(zz, col, w * 0.85, true)
+		"switch", "switch_closed":
+			var p0 := c + Vector2(0, -h * 0.85)
+			var pivot := c + Vector2(0, -h * 0.35)
+			var contact := c + Vector2(0, h * 0.45)
+			ci.draw_line(p0, pivot, col, w, true)
+			ci.draw_line(contact, c + Vector2(0, h * 0.9), col, w, true)
+			ci.draw_circle(pivot, w * 1.1, col, true, -1.0, true)
+			ci.draw_circle(contact, w * 1.1, col, true, -1.0, true)
+			var lever_end := contact if type == "switch_closed" else c + Vector2(h * 0.62, h * 0.3)
+			ci.draw_line(pivot, lever_end, col, w, true)
+		"relay", "relay_closed":
+			# a coil (loops) beside a switch contact
+			for i in 3:
+				ci.draw_arc(c + Vector2(-h * 0.45, -h * 0.5 + i * h * 0.42), h * 0.24, -PI * 0.5, PI * 0.5, 10, col, w * 0.75, true)
+			ci.draw_line(c + Vector2(-h * 0.45, -h * 0.95), c + Vector2(-h * 0.45, -h * 0.74), col, w * 0.75, true)
+			ci.draw_line(c + Vector2(-h * 0.45, h * 0.6), c + Vector2(-h * 0.45, h * 0.95), col, w * 0.75, true)
+			var piv := c + Vector2(h * 0.45, -h * 0.4)
+			var con := c + Vector2(h * 0.45, h * 0.45)
+			ci.draw_circle(piv, w * 0.9, col, true, -1.0, true)
+			ci.draw_circle(con, w * 0.9, col, true, -1.0, true)
+			ci.draw_line(piv, con if type == "relay_closed" else c + Vector2(h * 0.95, h * 0.25), col, w * 0.85, true)
 		"if":
 			ci.draw_polyline(diamond(c, h * 0.9), col, w, true)
 			text(ci, c, "?", int(s * 0.46), col, 0, bold())

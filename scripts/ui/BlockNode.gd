@@ -12,6 +12,17 @@ var param := ""
 var flash := 0.0
 var lifted := false
 var doomed := false # being dragged over the toolbar to delete
+## Power Plant state, set by the Stage from the live solution.
+var glow := "": ## a bulb: "lit", "dim", "unlit" or ""
+	set(v):
+		if v != glow:
+			glow = v
+			queue_redraw()
+var closed := false: ## a switch or relay contact
+	set(v):
+		if v != closed:
+			closed = v
+			queue_redraw()
 var _tween: Tween
 
 
@@ -97,14 +108,26 @@ func _draw() -> void:
 	var def := BlockDefs.get_def(type)
 	var cat: Color = Art.CATS[def["cat"]]
 	var r := Rect2(Vector2.ZERO, size)
+	if type == "bulb" and (glow == "lit" or glow == "dim"):
+		# light spilling out around a glowing bulb
+		var strength := 1.0 if glow == "lit" else 0.45
+		var c := Vector2(19.5, size.y * 0.5)
+		for k in 5:
+			draw_circle(c, 18.0 + k * 9.0 * strength + 6.0, Color(Art.BEADS["on"], 0.09 * strength), true, -1.0, true)
 	var body := Art.PANEL.lerp(Art.BAD.darkened(0.4), 0.6) if doomed else Art.PANEL
 	if lifted:
 		body = body.lightened(0.05)
 	Art.panel(self, r, body, 10, cat.darkened(0.15).lerp(Color.WHITE, flash * 0.6), 2 + int(flash * 2.0), 10 if lifted else 5)
 	# icon tile
 	var tile := Rect2(6, 9, 27, 36)
-	Art.panel(self, tile, cat, 8)
-	Art.draw_icon(self, type, tile.get_center(), 19, Color.WHITE, 2.2)
+	var tile_col := cat
+	if type == "bulb" and glow != "":
+		tile_col = {"lit": Art.BEADS["lit"], "dim": Art.BEADS["dim"], "unlit": cat.darkened(0.35)}.get(glow, cat)
+	Art.panel(self, tile, tile_col, 8)
+	var icon_kind := type
+	if type in ["switch", "relay"] and closed:
+		icon_kind = type + "_closed"
+	Art.draw_icon(self, icon_kind, tile.get_center(), 19, Art.INK if tile_col.get_luminance() > 0.6 else Color.WHITE, 2.2)
 	# name
 	var has_chip := BlockDefs.has_params(type)
 	var avail := size.x - 42.0

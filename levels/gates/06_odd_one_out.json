@@ -1,0 +1,82 @@
+{
+  "id": 6,
+  "pack": "gates",
+  "title": "Odd One Out",
+  "concept": "XOR: exclusive or",
+  "brief": "{xor} gives 1 when its inputs are different, and 0 when they're the same. It's like a light on a staircase with a switch at the top and the bottom: flipping either one changes the light.",
+  "hint": "One {xor}.",
+  "inputs": [
+    "A",
+    "B"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    "0",
+    "1",
+    "1",
+    "0"
+  ],
+  "tools": {
+    "xor": 1,
+    "or": 1,
+    "and": 1
+  },
+  "stars": [
+    1,
+    1
+  ],
+  "new_blocks": [
+    "xor"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "xor",
+        "param": "",
+        "x": -58,
+        "y": 150
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        1,
+        "b1",
+        1
+      ],
+      [
+        "b1",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

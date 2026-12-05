@@ -15,6 +15,7 @@ var _tools: Array[ToolButton] = []
 var tool_w := TOOL_W_MIN ## toolbar width: grows to two columns when there are many blocks
 var _btn_back: PillButton
 var _btn_run: PillButton
+var _btn_sound: PillButton
 var _btn_next: PillButton ## shown whenever this puzzle has been solved before
 var _btn_clear: PillButton
 var _btn_hint: PillButton
@@ -34,7 +35,8 @@ func setup(m, i: int) -> void:
 	main = m
 	index = i
 	level = Game.level(i)
-	graph = CircuitGraph.new() # every puzzle opens on an empty board
+	graph = level.new_graph() # every puzzle opens on an empty board
+	Game.current_pack = level.pack
 
 
 func _ready() -> void:
@@ -58,6 +60,8 @@ func _ready() -> void:
 	_btn_back.pressed.connect(_go_back)
 	_btn_info = PillButton.make("", "info", Vector2(44, 40))
 	_btn_info.pressed.connect(func(): _show_brief())
+	_btn_sound = PillButton.make_sound_toggle(Vector2(44, 40))
+	add_child(_btn_sound)
 	_btn_hint = PillButton.make("Hint", "hint", Vector2(84, 40))
 	_btn_hint.pressed.connect(_on_hint)
 	_btn_clear = PillButton.make("Clear", "clear", Vector2(88, 40))
@@ -66,7 +70,7 @@ func _ready() -> void:
 	_btn_run.text_color = Art.INK
 	_btn_run.font_size = 17
 	_btn_run.pressed.connect(_on_run)
-	var last := index + 1 >= Game.levels.size()
+	var last := Game.is_pack_end(index)
 	_btn_next = PillButton.make("Levels" if last else "Next", "levels" if last else "next", Vector2(96, 40), Art.ACCENT)
 	_btn_next.text_color = Art.INK
 	_btn_next.font_size = 15
@@ -115,7 +119,7 @@ func _layout() -> void:
 	stage.set_meta("base_x", tool_w)
 	_btn_back.position = Vector2(10, 7)
 	var x := w - 10.0
-	for b in [_btn_run, _btn_next, _btn_clear, _btn_hint, _btn_info]:
+	for b in [_btn_run, _btn_next, _btn_clear, _btn_hint, _btn_info, _btn_sound]:
 		if not b.visible:
 			continue
 		x -= b.size.x
@@ -161,7 +165,7 @@ func _draw() -> void:
 	Art.text(self, Vector2(66, 39), level.concept, 12, Art.ACCENT, -1)
 	# block count and star target, placed left of the buttons
 	var used := graph.user_blocks().size()
-	var right := _btn_info.position.x - 16.0
+	var right := _btn_sound.position.x - 16.0
 	var stars := level.star_rating(used) if level.stars[0] < 99 else 3
 	var info := "Blocks: %d" % used
 	Art.text(self, Vector2(right, 18), info, 13, Art.MUTED, 1, Art.bold())
@@ -236,7 +240,7 @@ func _on_run() -> void:
 
 
 func _go_next() -> void:
-	if index + 1 < Game.levels.size():
+	if not Game.is_pack_end(index):
 		main.show_puzzle(index + 1)
 	else:
 		_go_back()
@@ -264,7 +268,7 @@ func _set_state(s: String) -> void:
 		_dismiss_win_banner()
 	match s:
 		"won":
-			var last := index + 1 >= Game.levels.size()
+			var last := Game.is_pack_end(index)
 			_btn_run.set_label("Levels" if last else "Next", "levels" if last else "next")
 			_btn_run.color = Art.ACCENT
 			_btn_run.bump(1.12)
@@ -304,6 +308,8 @@ func _on_finished() -> void:
 func _failure_reason() -> String:
 	var out: Array = _result["output"]
 	var goal := level.goal
+	if level.is_power():
+		return _power_reason()
 	if out.is_empty():
 		var why := _mismatched_if()
 		if why != "":
@@ -315,6 +321,25 @@ func _failure_reason() -> String:
 	if out.size() < goal.size():
 		return "Only %d of %d goal slots were filled." % [out.size(), goal.size()]
 	return "%d extra bead%s reached the goal." % [out.size() - goal.size(), "" if out.size() - goal.size() == 1 else "s"]
+
+
+func _power_reason() -> String:
+	var moments: Array = _result["moments"]
+	for k in moments.size():
+		if moments[k]["short"]:
+			return "Short circuit! In step %d current ran from + to \u2212 without going through a bulb or resistor. Real batteries get dangerously hot like that: make sure every path passes through something." % (k + 1)
+	var out: Array = _result["output"]
+	var lit := false
+	for b in out:
+		var key := (b as Bead).key().replace("unlit", "")
+		lit = lit or key.contains("lit") or key.contains("dim")
+	if not lit:
+		return "No bulb lit up. Current needs a complete loop: from +, through the bulb, and back to \u2212."
+	for k in mini(out.size(), level.goal.size()):
+		if (out[k] as Bead).key() != (level.goal[k] as Bead).key():
+			var when := "" if level.inputs.is_empty() else " in step %d" % (k + 1)
+			return "So close! The bulbs should be %s%s, but they were %s. Check the volts on the wires." % [(level.goal[k] as Bead).describe(), when, (out[k] as Bead).describe()]
+	return "Not quite. Compare the BULBS strip with what lit up."
 
 
 ## Explains an If that sent everything to NO because it asked the wrong kind
@@ -719,15 +744,15 @@ func _show_win_banner(stars: int, used: int) -> void:
 		msg += " Can you do it with %d or fewer for three stars?" % level.stars[0]
 	else:
 		msg += " Perfectly efficient!"
-	if index + 1 >= Game.levels.size():
-		msg += " That's every puzzle! Logic Gates and Electronics are coming next."
+	if Game.is_pack_end(index):
+		msg += " That's every puzzle in %s! Try another pack from the puzzle list." % LevelData.PACK_NAMES[level.pack]
 	var ml := _label(msg, 17, Art.MUTED, false, 460)
 	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(ml)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
-	var last := index + 1 >= Game.levels.size()
+	var last := Game.is_pack_end(index)
 	var tweak := PillButton.make("Keep tweaking", "", Vector2(170, 52))
 	tweak.font_size = 17
 	tweak.pressed.connect(_dismiss_win_banner)

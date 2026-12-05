@@ -25,7 +25,9 @@ const BEAD_R := 14.0
 var level: LevelData
 var graph: CircuitGraph
 var nodes := {} # id -> BlockNode
-var runner: Runner = null
+var runner = null # Runner or PowerRunner while a run plays
+## Power Plant: the live solution shown on the board (volts, glowing bulbs).
+var power_view: Dictionary = {}
 var trash_hover := false
 
 var _overlay: Control
@@ -52,12 +54,33 @@ func _ready() -> void:
 func setup(lvl: LevelData, g: CircuitGraph) -> void:
 	level = lvl
 	graph = g
+	graph.set_io(level)
+	if not edited.is_connected(_refresh_power):
+		edited.connect(_refresh_power)
 	for n in nodes.values():
 		n.queue_free()
 	nodes.clear()
 	for id in graph.user_blocks():
 		_make_node(id)
 	_layout_nodes()
+	_refresh_power()
+
+
+## Re-solves the circuit for the first IN-strip row, so the tags and bulbs
+## respond while the player builds, not only during a run.
+func _refresh_power() -> void:
+	if level == null or not level.is_power():
+		return
+	var first: Bead = level.source_preview()[0] if not level.source_preview().is_empty() else Bead.bit(1)
+	show_power(PowerSolver.solve(graph, level, PowerSolver.switches_of(level, first)))
+
+
+func show_power(view: Dictionary) -> void:
+	power_view = view
+	for id in nodes:
+		var n: BlockNode = nodes[id]
+		n.glow = view.get("bright", {}).get(id, "")
+		n.closed = bool(view.get("closed", {}).get(id, view.get("contact", {}).get(id, false)))
 
 
 func is_busy() -> bool:
@@ -74,19 +97,24 @@ func to_board(p: Vector2) -> Vector2:
 	return Vector2(p.x - size.x * 0.5, p.y - STRIP_H)
 
 
-func src_port() -> Vector2:
-	return Vector2(size.x * 0.5, STRIP_H - 6)
+const SOCKET_GAP := 92.0 ## spacing of several IN or GOAL sockets
 
 
-func goal_port() -> Vector2:
-	return Vector2(size.x * 0.5, size.y - STRIP_H + 6)
+func src_port(j := 0) -> Vector2:
+	var n := graph.n_src if graph != null else 1
+	return Vector2(size.x * 0.5 + (j - (n - 1) * 0.5) * SOCKET_GAP, STRIP_H - 6)
+
+
+func goal_port(j := 0) -> Vector2:
+	var n := graph.n_goal if graph != null else 1
+	return Vector2(size.x * 0.5 + (j - (n - 1) * 0.5) * SOCKET_GAP, size.y - STRIP_H + 6)
 
 
 func port_pos(id: String, is_input: bool, idx: int) -> Vector2:
 	if id == CircuitGraph.SRC:
-		return src_port()
+		return src_port(idx)
 	if id == CircuitGraph.GOAL:
-		return goal_port()
+		return goal_port(idx)
 	var n: BlockNode = nodes[id]
 	return n.position + n.port_local(is_input, idx)
 
@@ -241,10 +269,10 @@ func start_run(speed: float) -> Dictionary:
 		for k in range(1, pts.size()):
 			length += pts[k].distance_to(pts[k - 1])
 		travel[i] = clampf(length / 430.0, 0.3, 1.3)
-	var res := graph.evaluate(level.fresh_source(), level.goal, travel)
+	var res := level.run(graph, travel)
 	if res.has("error"):
 		return res
-	runner = Runner.new(self, res)
+	runner = PowerRunner.new(self, res) if res.get("power", false) else Runner.new(self, res)
 	runner.speed = speed
 	Sfx.play("whoosh", 1.2, -4.0)
 	return res
@@ -252,6 +280,7 @@ func start_run(speed: float) -> Dictionary:
 
 func stop_run() -> void:
 	runner = null
+	_refresh_power()
 
 
 # ------------------------------------------------------------------ input
@@ -295,8 +324,10 @@ func _port_at(p: Vector2, want := "") -> Dictionary:
 		if body.has_point(p):
 			best_d = PORT_R + 4.0
 	var candidates: Array = []
-	candidates.append({"id": CircuitGraph.SRC, "io": "out", "idx": 0})
-	candidates.append({"id": CircuitGraph.GOAL, "io": "in", "idx": 0})
+	for j in graph.n_src:
+		candidates.append({"id": CircuitGraph.SRC, "io": "out", "idx": j})
+	for j in graph.n_goal:
+		candidates.append({"id": CircuitGraph.GOAL, "io": "in", "idx": j})
 	for id in nodes:
 		var t: String = nodes[id].type
 		for k in BlockDefs.n_in(t):
@@ -343,7 +374,7 @@ func _press(p: Vector2) -> void:
 	var port := _port_at(p)
 	if not port.is_empty():
 		if port["io"] == "out":
-			var wi := graph.wire_from(port["id"], port["idx"])
+			var wi := -1 if graph.multi else graph.wire_from(port["id"], port["idx"])
 			if wi >= 0:
 				graph.wires.remove_at(wi)
 				Sfx.play("unplug")
@@ -418,7 +449,10 @@ func _release(p: Vector2) -> void:
 				tp = _drag_wire["tp"]
 			if graph.can_connect(from, fp, to, tp) != "":
 				Sfx.play("error")
-				message.emit("Circuits flow one way: a wire can't loop back into an earlier block.")
+				if level.is_power():
+					message.emit("Wire downwards, from + towards \u2212: a wire can't loop back up into an earlier part.")
+				else:
+					message.emit("Circuits flow one way: a wire can't loop back into an earlier block.")
 			else:
 				graph.connect_ports(from, fp, to, tp)
 				Sfx.play("plug")
@@ -592,11 +626,20 @@ func _draw() -> void:
 				col = Art.WIRE_YES
 			elif pn == "no":
 				col = Art.WIRE_NO
-		var is_hot := runner != null and runner.hot.has(i)
-		if is_hot:
+		var is_hot: bool = runner != null and runner.hot.has(i)
+		if level.is_power():
+			# a wire carrying current glows, more for more amps
+			var wi_amps: Array = power_view.get("wire_i", [])
+			var amps: float = wi_amps[i] if i < wi_amps.size() else 0.0
+			is_hot = amps > 0.05 and not power_view.get("short", false)
+			if is_hot:
+				draw_polyline(pts, Color(Art.BEADS["on"], clampf(0.08 + amps * 0.12, 0.0, 0.3)), 16.0, true)
+			col = Art.WIRE.lerp(Art.BAD, 0.6) if power_view.get("short", false) and runner != null else Art.WIRE
+		elif is_hot:
 			draw_polyline(pts, Color(Art.WIRE_HOT, 0.18), 18.0, true)
 		draw_polyline(pts, Color(0, 0, 0, 0.5), 11.0, true)
-		draw_polyline(pts, col.lerp(Art.WIRE_HOT, 0.55) if is_hot else col, 6.0, true)
+		var hot_col := Art.BEADS["on"] if level.is_power() else Art.WIRE_HOT
+		draw_polyline(pts, col.lerp(hot_col, 0.55) if is_hot else col, 6.0, true)
 		draw_polyline(pts, Color(1, 1, 1, 0.12), 2.0, true)
 
 
@@ -605,7 +648,11 @@ func _draw_strip(top: bool) -> void:
 	var rect := Rect2(8, 5, w - 16, STRIP_H - 11) if top else Rect2(8, size.y - STRIP_H + 6, w - 16, STRIP_H - 11)
 	Art.panel(self, rect, Art.PANEL, 12, Art.PANEL_LINE, 2, 4)
 	var label := "IN" if top else "GOAL"
+	if level.is_power():
+		label = ("SWITCHES" if not level.inputs.is_empty() else "POWER") if top else "BULBS"
 	Art.text(self, Vector2(rect.position.x + 14, rect.get_center().y), label, 13, Art.ACCENT if top else Art.GOLD, -1, Art.bold())
+	if top and level.is_power():
+		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), "%d V battery" % int(level.battery), 13, Art.MUTED, 1, Art.bold())
 	var r := _bead_r()
 	if top:
 		var src := level.source_preview()
@@ -634,6 +681,50 @@ func _draw_empty_slot(p: Vector2, b: Bead, r: float) -> void:
 		draw_arc(p, r + 2, 0, TAU, 32, Art.PANEL_LINE, 1.5, true)
 
 
+## Volts on every live wire and ohms beside every part, from the live solution.
+func _draw_power_tags(ci: CanvasItem) -> void:
+	var wire_v: Array = power_view.get("wire_v", [])
+	var short: bool = power_view.get("short", false)
+	var drawn := {}
+	for i in graph.wires.size():
+		if _drag_wire != null:
+			break
+		var v: float = wire_v[i] if i < wire_v.size() else NAN
+		if is_nan(v) or short:
+			continue
+		var pts := wire_pts(i)
+		var p := pts[pts.size() / 2]
+		var key := "%d,%d" % [int(p.x / 30.0), int(p.y / 30.0)]
+		if drawn.has(key):
+			continue
+		drawn[key] = true
+		_tag(ci, p + Vector2(10, 0), "%s V" % _num(v), Art.BEADS["on"] if v > 0.05 else Art.MUTED, -1)
+	for id in nodes:
+		var n: BlockNode = nodes[id]
+		var ohms := BlockDefs.ohms(n.type, n.param)
+		if ohms > 0.0 and n.modulate.a > 0.5:
+			var t := "%s \u03a9" % _num(ohms)
+			if n.type == "relay":
+				t = "coil " + t
+			_tag(ci, n.position + Vector2(n.size.x + 4, n.size.y * 0.5), t, Art.MUTED, -1)
+	if short:
+		var a := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
+		_tag(ci, Vector2(size.x * 0.5, STRIP_H + 30), "SHORT CIRCUIT", Color(Art.BAD, 0.6 + 0.4 * a), 0)
+
+
+static func _num(v: float) -> String:
+	if absf(v - roundf(v)) < 0.05:
+		return str(int(roundf(v)))
+	return "%.1f" % v
+
+
+func _tag(ci: CanvasItem, p: Vector2, t: String, col: Color, align: int) -> void:
+	var w := Art.text_width(t, 11, Art.bold()) + 10.0
+	var x := p.x if align < 0 else p.x - w * 0.5
+	Art.panel(ci, Rect2(x, p.y - 9, w, 18), Color(Art.BG, 0.85), 6, Color(col, 0.5), 1)
+	Art.text(ci, Vector2(x + 5, p.y), t, 11, col, -1, Art.bold())
+
+
 func _draw_port(ci: CanvasItem, p: Vector2, connected: bool, hl: bool, is_input: bool) -> void:
 	var r := PORT_R * (1.3 if hl else 1.0)
 	ci.draw_circle(p, r + 4, Color(0, 0, 0, 0.45), true, -1.0, true)
@@ -647,11 +738,30 @@ func _draw_overlay() -> void:
 	var ci := _overlay
 	var hp: Dictionary = _hover_port if _hover_port != null else {}
 	# sockets
-	var srcp := src_port()
-	if _src_pulse > 0.0:
-		ci.draw_circle(srcp, PORT_R + 10 * _src_pulse, Color(Art.ACCENT, 0.3 * _src_pulse), true, -1.0, true)
-	_draw_port(ci, srcp, graph.wire_from(CircuitGraph.SRC, 0) >= 0, hp.get("id", "") == CircuitGraph.SRC, false)
-	_draw_port(ci, goal_port(), graph.wire_to(CircuitGraph.GOAL, 0) >= 0, hp.get("id", "") == CircuitGraph.GOAL, true)
+	for j in graph.n_src:
+		var srcp := src_port(j)
+		if _src_pulse > 0.0:
+			ci.draw_circle(srcp, PORT_R + 10 * _src_pulse, Color(Art.ACCENT, 0.3 * _src_pulse), true, -1.0, true)
+		_draw_port(ci, srcp, graph.wire_from(CircuitGraph.SRC, j) >= 0, hp.get("id", "") == CircuitGraph.SRC and hp.get("idx", -1) == j, false)
+		var name := ""
+		if level.is_power():
+			name = "+"
+		elif graph.n_src > 1 and j < level.inputs.size():
+			name = level.inputs[j]
+		if name != "":
+			Art.text(ci, srcp + Vector2(16, 13), name, 15 if name == "+" else 13, Art.BAD.lightened(0.2) if name == "+" else Art.ACCENT, -1, Art.bold())
+	for j in graph.n_goal:
+		var gp := goal_port(j)
+		_draw_port(ci, gp, graph.wire_to(CircuitGraph.GOAL, j) >= 0, hp.get("id", "") == CircuitGraph.GOAL and hp.get("idx", -1) == j, true)
+		var name := ""
+		if level.is_power():
+			name = "\u2212"
+		elif graph.n_goal > 1 and j < level.outputs.size():
+			name = level.outputs[j]
+		if name != "":
+			Art.text(ci, gp + Vector2(16, -13), name, 15 if level.is_power() else 13, Art.BEADS["blue"].lightened(0.3) if level.is_power() else Art.GOLD, -1, Art.bold())
+	if level.is_power():
+		_draw_power_tags(ci)
 	for id in nodes:
 		var n: BlockNode = nodes[id]
 		if n.modulate.a < 0.99 and not n.lifted:
@@ -693,6 +803,8 @@ func _draw_overlay() -> void:
 
 	# beads in flight and landed
 	var br := _bead_r()
+	if runner is PowerRunner:
+		runner.draw_overlay(ci)
 	if runner != null:
 		for s in runner.states:
 			if s.has("pos"):

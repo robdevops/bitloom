@@ -16,8 +16,7 @@ func _ready() -> void:
 	_play.font_size = 30
 	_play.pressed.connect(func(): main.show_levels())
 	add_child(_play)
-	_sound = PillButton.make("", "sound" if Sfx.enabled else "mute", Vector2(72, 64))
-	_sound.pressed.connect(_toggle_sound)
+	_sound = PillButton.make_sound_toggle(Vector2(72, 64))
 	add_child(_sound)
 	for c in ["r", "o", "y", "g", "c", "b", "p", "r", "y", "b", "g", "p"]:
 		_beads.append(Bead.parse(c))
@@ -28,13 +27,6 @@ func _ready() -> void:
 func _layout() -> void:
 	_play.position = Vector2(size.x * 0.5 - _play.size.x * 0.5, size.y * 0.66)
 	_sound.position = Vector2(size.x - _sound.size.x - 20, size.y - _sound.size.y - 20)
-
-
-func _toggle_sound() -> void:
-	Sfx.enabled = not Sfx.enabled
-	_sound.set_label("", "sound" if Sfx.enabled else "mute")
-	Game.save_settings()
-	Sfx.play("tap")
 
 
 func _process(delta: float) -> void:

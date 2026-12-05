@@ -197,6 +197,65 @@ func _ready() -> void:
 	print("CHECK Reset clears stars: ", Game.total_stars() == 0)
 	await _wait(0.5)
 	await _shot("15_levels_reset")
+	Game.tutorial_done = true
+	for i in Game.levels.size():
+		Game.set_stars(i, 2 if i % 3 == 0 else 3)
+
+	# Gate House and Power Plant
+	main.show_levels()
+	await _wait(0.4)
+	main.current.show_pack("gates")
+	await _wait(0.5)
+	await _shot("20_gates_levels")
+	var g0: int = Game.pack_start("gates")
+	var gp = await _open_solved(g0 + 8) # half adder
+	await _shot("21_half_adder")
+	gp._on_run()
+	await _wait(2.2)
+	await _shot("22_half_adder_running")
+	await _wait_finished(gp)
+	print("CHECK half adder solves: ", gp._state == "won")
+	gp = await _open_solved(g0 + 9)
+	await _shot("23_full_adder")
+	var p0: int = Game.pack_start("power")
+	main.show_levels()
+	await _wait(0.4)
+	main.current.show_pack("power")
+	await _wait(0.5)
+	await _shot("24_power_levels")
+	var pp = await _open_solved(p0 + 3) # series
+	await _shot("25_series_volts")
+	pp = await _open_solved(p0 + 4) # parallel
+	pp._on_run()
+	await _wait(1.4)
+	await _shot("26_parallel_running")
+	await _wait_finished(pp)
+	print("CHECK parallel solves: ", pp._state == "won")
+	pp = await _open_solved(p0 + 9) # changeover
+	pp._on_run()
+	await _wait(2.0)
+	await _shot("27_changeover_running")
+	await _wait_finished(pp)
+	print("CHECK changeover solves: ", pp._state == "won")
+	# a short circuit is caught, explained, and never crashes
+	main.show_puzzle(p0 + 1)
+	await _wait(0.6)
+	pp = main.current
+	pp._close_dialog()
+	pp.graph.add_block("switch", "sw=A", Vector2(-58, 150), "s1")
+	pp.graph.connect_ports("src", 0, "s1", 0)
+	pp.graph.connect_ports("s1", 0, "goal", 0)
+	pp.stage.setup(Game.level(p0 + 1), pp.graph)
+	await _wait(0.3)
+	pp._on_run()
+	await _wait(2.3)
+	await _shot("28_short_circuit")
+	await _wait_finished(pp)
+	print("CHECK short circuit explained: ", pp._failure_reason().begins_with("Short circuit"))
+	var was := Sfx.enabled
+	pp._btn_sound.pressed.emit()
+	print("CHECK sound toggle: ", Sfx.enabled != was)
+	pp._btn_sound.pressed.emit()
 	await _input_check()
 	get_tree().quit()
 
@@ -266,6 +325,7 @@ func _open_solved(i: int):
 	var p = main.current
 	p._close_dialog()
 	var g := CircuitGraph.from_dict(Game.level(i).solution)
+	g.set_io(Game.level(i))
 	p.graph = g
 	p.stage.setup(Game.level(i), g)
 	p._refresh_tools()

@@ -25,6 +25,35 @@ const LOGIC_PACK := [
 	"res://levels/data/20_price_list.json",
 	"res://levels/data/21_class_act.json",
 ]
+const GATE_PACK := [
+	"res://levels/gates/01_flip_it.json",
+	"res://levels/gates/02_both_keys.json",
+	"res://levels/gates/03_either_way.json",
+	"res://levels/gates/04_three_keys.json",
+	"res://levels/gates/05_not_both.json",
+	"res://levels/gates/06_odd_one_out.json",
+	"res://levels/gates/07_build_xor.json",
+	"res://levels/gates/08_nand_magic.json",
+	"res://levels/gates/09_half_adder.json",
+	"res://levels/gates/10_full_adder.json",
+]
+const POWER_PACK := [
+	"res://levels/power/01_first_light.json",
+	"res://levels/power/02_switch_on.json",
+	"res://levels/power/03_dimmer.json",
+	"res://levels/power/04_in_a_row.json",
+	"res://levels/power/05_side_by_side.json",
+	"res://levels/power/06_shortcut.json",
+	"res://levels/power/07_both_switches.json",
+	"res://levels/power/08_either_switch.json",
+	"res://levels/power/09_inverter.json",
+	"res://levels/power/10_changeover.json",
+]
+## Every puzzle in play order; saves refer to puzzles by their place in this.
+const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK
+const PACKS := ["logic", "gates", "power"]
+const PACK_NAMES := {"logic": "Coding", "gates": "Logic Gates", "power": "Electronics"}
+
 ## From this puzzle on, every block type is in the toolbox, with no limit.
 const OPEN_TOOLBOX_FROM := 12
 const UNLIMITED := 99
@@ -42,6 +71,11 @@ var tools: Dictionary[String, int] = {} # block type -> how many may be placed
 var stars: Array = [99, 99] # max blocks for 3 stars, for 2 stars
 var new_blocks: Array = []
 var options: Dictionary = {} # optional per-type override of param options
+## Gate House and Power Plant: names of the IN sockets (bits, or switches)
+## and of the GOAL sockets (bits, or bulbs). One unnamed socket each otherwise.
+var inputs: Array = []
+var outputs: Array = []
+var battery := 6.0 ## Power Plant: volts
 var solution: Dictionary = {}
 var path := ""
 
@@ -70,8 +104,11 @@ static func load_file(p: String) -> LevelData:
 	var raw: Dictionary = d.get("tools", {})
 	for t in raw:
 		l.tools[str(t)] = int(raw[t])
-	if l.id >= OPEN_TOOLBOX_FROM:
-		for t in BlockDefs.TOOL_ORDER:
+	l.inputs = d.get("inputs", [])
+	l.outputs = d.get("outputs", [])
+	l.battery = float(d.get("battery", 6.0))
+	if l.pack == "logic" and l.id >= OPEN_TOOLBOX_FROM:
+		for t in BlockDefs.CODING_TOOLS:
 			if not l.tools.has(t):
 				l.tools[t] = UNLIMITED
 	var s: Array = d.get("stars", [99, 99])
@@ -92,6 +129,34 @@ func fresh_source() -> Array:
 	for spec in source_specs:
 		out.append(Bead.parse(spec))
 	return out
+
+
+## Sockets on the IN strip and on the GOAL strip.
+func n_in_ports() -> int:
+	return 1 if pack == "power" or inputs.size() <= 1 else inputs.size()
+
+
+func n_out_ports() -> int:
+	return 1 if pack == "power" or outputs.size() <= 1 else outputs.size()
+
+
+func is_power() -> bool:
+	return pack == "power"
+
+
+## A fresh empty circuit with the right sockets for this puzzle.
+func new_graph() -> CircuitGraph:
+	var g := CircuitGraph.new()
+	g.set_io(self)
+	return g
+
+
+## Runs a circuit on this puzzle (any pack). Same result shape everywhere.
+func run(g: CircuitGraph, travel: Dictionary = {}) -> Dictionary:
+	g.set_io(self)
+	if is_power():
+		return PowerSolver.evaluate(g, self)
+	return g.evaluate(fresh_source(), goal, travel)
 
 
 func source_preview() -> Array:

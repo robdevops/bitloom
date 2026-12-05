@@ -34,7 +34,11 @@ Stars and unlocks are saved to `user://progress.cfg`; circuits are not, so every
 
 ## What's in this build
 
-- **Logic Lab pack (coding layer):** 21 levels. Levels 1–11 cover text as a list of letters, filtering, partitioning, chained conditions, stacks, loops, interleaving, indexing, pipelines and sorting tabular data. Levels 12–21 teach Python data types: `len()`, slicing, `enumerate()` and tuples, `set()`, `max()`/`min()`, `sum()`, `map()`, list comprehensions, dictionaries and classes. From level 12 every block is in the toolbox. See [docs/DESIGN.md](docs/DESIGN.md) for the level table, block reference, and the planned **Logic Gates** and **Electronics** packs. Each layer is a separate pack, and layers never mix within a level.
+- **Logic Lab pack (coding layer):** 21 levels. Levels 1–11 cover text as a list of letters, filtering, partitioning, chained conditions, stacks, loops, interleaving, indexing, pipelines and sorting tabular data. Levels 12–21 teach Python data types: `len()`, slicing, `enumerate()` and tuples, `set()`, `max()`/`min()`, `sum()`, `map()`, list comprehensions, dictionaries and classes. From level 12 every block is in the toolbox. See [docs/DESIGN.md](docs/DESIGN.md) for the level table and block reference.
+- **Logic Gates pack (Gate House):** 10 levels on 0/1 bits with NOT, AND, OR, XOR, NAND, NOR and Branch. It runs from Flip It (NOT) to building XOR from other gates, NAND universality, a half adder and a full adder.
+- **Electronics pack (Power Plant):** 10 levels with a 6 V battery, bulbs, resistors, switches and relays, worked out by a real DC circuit solver. Each wire shows a live volts tag and each part an ohms tag. Charge flows faster where there is more current, and a short circuit is caught and explained. The pack runs from First Light to a relay changeover.
+- Each layer is a separate pack, chosen with the tabs on the level list, and layers never mix within a level.
+- A sound on/off button sits on the title screen, the level list and the puzzle top bar.
 - **Look:** crisp vector graphics throughout, with no bitmaps. Spring and squash tweens, particles and confetti.
 - **Sound:** all sound effects are synthesised at runtime, so the game ships no audio assets.
 - **Mobile-ready controls:** large touch targets, and no interaction needs hover.
@@ -75,4 +79,4 @@ tests/            headless test suite
 tools/            screenshot / smoke-test driver
 ```
 
-To add a level, write a JSON file (the format is in DESIGN.md §11), add its path to `LevelData.LOGIC_PACK`, and run the tests.
+To add a level, write a JSON file (the format is in DESIGN.md §11), add its path to `LevelData.LOGIC_PACK`, `GATE_PACK` or `POWER_PACK`, and run the tests.

@@ -1,0 +1,63 @@
+{
+  "id": 1,
+  "pack": "gates",
+  "title": "Flip It",
+  "concept": "NOT: the inverter",
+  "brief": "Welcome to the Gate House. Here every bead is a bit: 1 means on and 0 means off. Everything a computer does is built from bits and tiny switches called gates. {not} flips a bit, so 0 becomes 1 and 1 becomes 0. Flip every bit on its way to the GOAL.",
+  "hint": "One {not}, from A to the GOAL.",
+  "inputs": [
+    "A"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    "0",
+    "1",
+    "1",
+    "0",
+    "1"
+  ],
+  "goal": [
+    "1",
+    "0",
+    "0",
+    "1",
+    "0"
+  ],
+  "tools": {
+    "not": 1
+  },
+  "stars": [
+    1,
+    1
+  ],
+  "new_blocks": [
+    "not"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "not",
+        "param": "",
+        "x": -58,
+        "y": 150
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

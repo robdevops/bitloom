@@ -7,11 +7,17 @@ var _cards: Array = []
 var _back: PillButton
 var _x0 := 0.0
 var _reset: PillButton
+var _sound: PillButton
 var _reset_armed := 0.0
 
 const SECTION_Y := 128.0
 const COLS := 6
-const SECTIONS: Array[String] = ["BASICS: DECISIONS, LOOPS AND ORDER", "DATA: LISTS, DICTIONARIES AND CLASSES"]
+const SECTIONS := {
+	"logic": ["BASICS: DECISIONS, LOOPS AND ORDER", "DATA: LISTS, DICTIONARIES AND CLASSES"],
+	"gates": ["GATES: NOT, AND, OR, AND ADDING IN BINARY"],
+	"power": ["CIRCUITS: BULBS, SWITCHES, OHMS AND RELAYS"],
+}
+var _tab_rects := {} # pack -> Rect2
 
 
 func _ready() -> void:
@@ -25,6 +31,8 @@ func _ready() -> void:
 	_reset.accessibility_description = "Clears every star so all puzzles start locked again"
 	_reset.pressed.connect(_on_reset)
 	add_child(_reset)
+	_sound = PillButton.make_sound_toggle(Vector2(52, 44))
+	add_child(_sound)
 	for i in Game.levels.size():
 		var c := LevelCard.new()
 		c.index = i
@@ -38,18 +46,27 @@ func _ready() -> void:
 func _layout() -> void:
 	_back.position = Vector2(20, 14)
 	_reset.position = Vector2(size.x - 40 - _reset.size.x, 70)
+	_sound.position = Vector2(_reset.position.x - 10 - _sound.size.x, 70)
 	var gap := 12.0
 	var cw := minf(204.0, (size.x - 60.0 - (COLS - 1) * gap) / COLS)
 	var ch := 112.0
 	var total_w := COLS * cw + (COLS - 1) * gap
 	var x0 := (size.x - total_w) * 0.5
 	_x0 = x0
+	var pack := Game.current_pack
 	for i in _cards.size():
 		var c: LevelCard = _cards[i]
 		c.size = Vector2(cw, ch)
+		var lvl: LevelData = Game.level(i)
+		c.visible = lvl.pack == pack
+		if not c.visible:
+			continue
 		# each section starts on a new row, under its header
-		var sec := 0 if i < LevelData.OPEN_TOOLBOX_FROM - 1 else 1
-		var local := i - (0 if sec == 0 else LevelData.OPEN_TOOLBOX_FROM - 1)
+		var sec := 0
+		var local := lvl.id - 1
+		if pack == "logic" and lvl.id >= LevelData.OPEN_TOOLBOX_FROM:
+			sec = 1
+			local = lvl.id - LevelData.OPEN_TOOLBOX_FROM
 		var y := _section_y(sec) + 26.0 + (local / COLS) * (ch + gap)
 		c.position = Vector2(x0 + (local % COLS) * (cw + gap), y)
 
@@ -92,6 +109,21 @@ func _process(delta: float) -> void:
 			_reset.set_label("Reset", "reset")
 
 
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+		for pack in _tab_rects:
+			if (_tab_rects[pack] as Rect2).has_point(e.position) and pack != Game.current_pack:
+				show_pack(pack)
+				accept_event()
+
+
+func show_pack(pack: String) -> void:
+	Game.current_pack = pack
+	Sfx.play("tap")
+	_layout()
+	queue_redraw()
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		main.show_title()
@@ -100,27 +132,28 @@ func _unhandled_input(e: InputEvent) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Art.BG)
 	Art.text(self, Vector2(100, 44), "Choose a puzzle", 30, Art.TEXT, -1, Art.bold())
-	var total := "%d / %d" % [Game.total_stars(), Game.levels.size() * 3]
+	var pack := Game.current_pack
+	var total := "%d / %d" % [Game.pack_stars(pack), Game.pack_indexes(pack).size() * 3]
 	Art.text(self, Vector2(size.x - 40, 44), total, 22, Art.GOLD, 1, Art.bold())
 	Art.draw_star(self, Vector2(size.x - 40 - Art.text_width(total, 22, Art.bold()) - 22, 44), 13, true)
-	for k in SECTIONS.size():
+	var secs: Array = SECTIONS[pack]
+	for k in secs.size():
 		var y := _section_y(k)
-		Art.text(self, Vector2(_x0 + 4, y + 10), SECTIONS[k], 13, Art.ACCENT, -1, Art.bold())
+		Art.text(self, Vector2(_x0 + 4, y + 10), secs[k], 13, Art.ACCENT, -1, Art.bold())
 	# the three layers: one pack per layer, never mixed in one puzzle
-	var tabs := [["Coding", true], ["Logic Gates", false], ["Electronics", false]]
 	var x := 104.0
-	for tab in tabs:
-		var label: String = tab[0]
-		var tw := Art.text_width(label, 18, Art.bold()) + (44.0 if tab[1] else 110.0)
+	_tab_rects.clear()
+	for p in LevelData.PACKS:
+		var label: String = LevelData.PACK_NAMES[p]
+		var tw := Art.text_width(label, 18, Art.bold()) + 44.0
 		var r := Rect2(x, 70, tw, 44)
-		if tab[1]:
+		_tab_rects[p] = r
+		if p == pack:
 			Art.panel(self, r, Art.ACCENT, 22)
 			Art.text(self, r.get_center(), label, 18, Art.INK, 0, Art.bold())
 		else:
 			Art.panel(self, r, Art.PANEL, 22, Art.PANEL_LINE, 2)
-			Art.text(self, Vector2(r.position.x + 22, r.get_center().y), label, 18, Art.MUTED, -1, Art.bold())
-			Art.panel(self, Rect2(r.end.x - 72, r.position.y + 9, 58, 26), Art.PANEL_HI, 13)
-			Art.text(self, Vector2(r.end.x - 43, r.get_center().y), "SOON", 13, Art.MUTED, 0, Art.bold())
+			Art.text(self, r.get_center(), label, 18, Art.MUTED, 0, Art.bold())
 		x += tw + 14.0
 
 
@@ -134,7 +167,7 @@ class LevelCard extends Control:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		offset_transform_enabled = true
 		offset_transform_pivot_ratio = Vector2(0.5, 0.5)
-		accessibility_name = "Puzzle %d: %s" % [index + 1, Game.level(index).title]
+		accessibility_name = "Puzzle %d: %s" % [Game.level(index).id, Game.level(index).title]
 		mouse_entered.connect(func(): _hover = true; queue_redraw())
 		mouse_exited.connect(func(): _hover = false; queue_redraw())
 
@@ -164,9 +197,9 @@ class LevelCard extends Control:
 		Art.panel(self, r, col, 16, Color(border, 0.8 if open else 0.3), 2, 6 if open else 0)
 		if not open:
 			Art.draw_ui_icon(self, "lock", size * 0.5 - Vector2(0, 10), 30, Art.PANEL_LINE)
-			Art.text(self, Vector2(size.x * 0.5, size.y - 22), "Puzzle %d" % (index + 1), 14, Art.PANEL_LINE.lightened(0.15), 0, Art.bold())
+			Art.text(self, Vector2(size.x * 0.5, size.y - 22), "Puzzle %d" % lvl.id, 14, Art.PANEL_LINE.lightened(0.15), 0, Art.bold())
 			return
-		Art.text(self, Vector2(16, 26), str(index + 1), 26, Art.TEXT, -1, Art.bold())
+		Art.text(self, Vector2(16, 26), str(lvl.id), 26, Art.TEXT, -1, Art.bold())
 		# a few beads from the puzzle as a preview
 		var src := lvl.source_preview()
 		for k in mini(src.size(), 5):

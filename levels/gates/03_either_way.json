@@ -1,0 +1,81 @@
+{
+  "id": 3,
+  "pack": "gates",
+  "title": "Either Way",
+  "concept": "OR",
+  "brief": "A doorbell with a button at the front and one at the back rings if either is pressed, or both. That's {or}: it gives 0 only when A and B are both 0. Check the truth table on the GOAL strip.",
+  "hint": "One {or}, with A and B as its inputs.",
+  "inputs": [
+    "A",
+    "B"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    [
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    "0",
+    "1",
+    "1",
+    "1"
+  ],
+  "tools": {
+    "and": 1,
+    "or": 1
+  },
+  "stars": [
+    1,
+    1
+  ],
+  "new_blocks": [
+    "or"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "or",
+        "param": "",
+        "x": -58,
+        "y": 150
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        1,
+        "b1",
+        1
+      ],
+      [
+        "b1",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

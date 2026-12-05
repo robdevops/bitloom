@@ -12,8 +12,86 @@ func _init() -> void:
 	_test_blocks()
 	_test_levels()
 	_test_progress_and_sound()
+	_test_power()
+	_test_gates()
 	print("\n%d passed, %d failed" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
+
+
+func _near(a: float, b: float) -> bool:
+	return absf(a - b) < 0.02
+
+
+func _power_level(n: int) -> LevelData:
+	return LevelData.load_file(LevelData.POWER_PACK[n - 1])
+
+
+func _test_power() -> void:
+	# series: two 6 ohm bulbs on 6 V share 0.5 A, the middle wire sits at 3 V
+	var lv := _power_level(4)
+	var g := CircuitGraph.from_dict(lv.solution)
+	g.set_io(lv)
+	var s := PowerSolver.solve(g, lv, {})
+	_check(_near(absf(s["amps"]["b1"]), 0.5), "series current is 0.5 A")
+	_check(_near(s["volts"]["b1"][1], 3.0), "series midpoint is 3 V")
+	_check(s["bright"]["b1"] == "dim", "series bulbs are dim")
+	# parallel: each bulb gets 1 A, the battery gives 2 A
+	lv = _power_level(5)
+	g = CircuitGraph.from_dict(lv.solution)
+	g.set_io(lv)
+	s = PowerSolver.solve(g, lv, {})
+	_check(_near(absf(s["amps"]["b1"]), 1.0) and _near(absf(s["amps"]["b2"]), 1.0), "parallel bulbs get 1 A each")
+	_check(_near(s["battery_i"], 2.0), "parallel battery current 2 A")
+	# junctions: two wires on one socket are allowed in circuits
+	_check(g.wires_at("src", false, 0) == 2, "a socket can take two wires")
+	# a bare wire from + to - is a short circuit and never a win
+	var w := lv.new_graph()
+	w.connect_ports("src", 0, "goal", 0)
+	_check(PowerSolver.solve(w, lv, {})["short"], "bare wire is a short circuit")
+	# a closed switch straight across the battery is a short too
+	var lv2 := _power_level(2)
+	var sw := lv2.new_graph()
+	var id := sw.add_block("switch", "sw=A", Vector2.ZERO)
+	sw.connect_ports("src", 0, id, 0)
+	sw.connect_ports(id, 0, "goal", 0)
+	_check(PowerSolver.solve(sw, lv2, {"A": 1})["short"], "switch across battery shorts when closed")
+	_check(not PowerSolver.solve(sw, lv2, {"A": 0})["short"], "open switch is no short")
+	# Ohm's law with a 12 ohm resistor: 6 / 18 = 0.33 A
+	var lv3 := _power_level(3)
+	var rg := CircuitGraph.from_dict(lv3.solution)
+	rg.set_io(lv3)
+	for bid in rg.user_blocks():
+		if rg.blocks[bid]["type"] == "resistor":
+			rg.blocks[bid]["param"] = "r=12"
+	var rs := PowerSolver.solve(rg, lv3, {})
+	_check(_near(absf(rs["amps"]["b2"]), 1.0 / 3.0), "Ohm's law: 6 V over 18 ohms")
+	# relay: the inverter's bulb is lit only while A is off
+	var lv9 := _power_level(9)
+	var r9 := lv9.run(CircuitGraph.from_dict(lv9.solution))
+	_check(r9["success"], "inverter works")
+	var nc := CircuitGraph.from_dict(lv9.solution)
+	for bid in nc.user_blocks():
+		if nc.blocks[bid]["type"] == "relay":
+			nc.blocks[bid]["param"] = "relay=NO"
+	_check(not lv9.run(nc)["success"], "a normally-open relay does not invert")
+	# dangling parts don't break the maths
+	var d := lv2.new_graph()
+	var b := d.add_block("bulb", "L1", Vector2.ZERO)
+	d.connect_ports("src", 0, b, 0)
+	var ds := PowerSolver.solve(d, lv2, {"A": 1})
+	_check(not ds["short"] and ds["bright"][b] == "unlit", "a bulb with no way back stays dark")
+
+
+func _test_gates() -> void:
+	var lv := LevelData.load_file(LevelData.GATE_PACK[8]) # half adder: two GOAL sockets
+	var r := lv.run(CircuitGraph.from_dict(lv.solution))
+	_check(r["success"] and (r["output"][3] as Bead).key() == "row:off0,on1", "half adder 1 + 1 = 10")
+	for t in ["and", "or", "xor", "nand", "nor"]:
+		var outs := []
+		for ab in [[0, 0], [0, 1], [1, 0], [1, 1]]:
+			outs.append(BlockDefs.gate(t, ab[0], ab[1]))
+		var want: Array = {"and": [0, 0, 0, 1], "or": [0, 1, 1, 1], "xor": [0, 1, 1, 0], "nand": [1, 1, 1, 0], "nor": [1, 0, 0, 0]}[t]
+		_check(outs == want, "truth table of " + t)
 
 
 func _test_progress_and_sound() -> void:
@@ -130,14 +208,14 @@ func _test_blocks() -> void:
 
 
 func _test_levels() -> void:
-	for p in LevelData.LOGIC_PACK:
+	for p in LevelData.ALL:
 		var lvl := LevelData.load_file(p)
 		_check(lvl != null, "load " + p)
 		if lvl == null:
 			continue
-		var name := "L%d %s" % [lvl.id, lvl.title]
+		var name := "%s %d %s" % [lvl.pack, lvl.id, lvl.title]
 		var g := CircuitGraph.from_dict(lvl.solution)
-		var r := g.evaluate(lvl.fresh_source(), lvl.goal)
+		var r := lvl.run(g)
 		_check(not r.has("error") and r["success"], name + ": reference solution solves it")
 		_check(lvl.star_rating(g.user_blocks().size()) == 3, name + ": solution earns 3 stars")
 		for id in g.user_blocks():
@@ -147,12 +225,16 @@ func _test_levels() -> void:
 				_check(g.blocks[id]["param"] in lvl.param_options(t), name + ": param offered " + g.blocks[id]["param"])
 		for t in lvl.tools:
 			_check(g.count_type(t) <= lvl.tools[t], name + ": within tool limit " + t)
-		var empty := CircuitGraph.new().evaluate(lvl.fresh_source(), lvl.goal)
+		var empty := lvl.run(lvl.new_graph())
 		_check(not empty["success"], name + ": empty board fails")
-		if lvl.id > 1:
-			var wire := CircuitGraph.new()
+		if lvl.id > 1 or lvl.pack != "logic":
+			var wire := lvl.new_graph()
 			wire.connect_ports("src", 0, "goal", 0)
-			_check(not wire.evaluate(lvl.fresh_source(), lvl.goal)["success"], name + ": a plain wire is not enough")
+			_check(not lvl.run(wire)["success"], name + ": a plain wire is not enough")
+		for t in lvl.tools:
+			_check(BlockDefs.DEFS.has(t), name + ": tool exists " + t)
+			var fam: Array = BlockDefs.CODING_TOOLS if lvl.pack == "logic" else (BlockDefs.GATE_TOOLS if lvl.pack == "gates" else BlockDefs.POWER_TOOLS)
+			_check(t in fam, name + ": tool belongs to its pack " + t)
 		# a correct result must never be possible with fewer blocks than its 3-star target suggests is the minimum
 		_check(lvl.goal.size() > 0, name + ": has a goal")
 		_check_tokens(lvl.brief, name + " brief")

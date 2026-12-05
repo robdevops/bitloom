@@ -17,6 +17,29 @@ const DELAY := 0.22 ## time a bead spends inside a streaming block
 var blocks: Dictionary = {} # id -> {"type", "param", "pos": Vector2 (board coords)}
 var wires: Array = [] # [{"from", "fp", "to", "tp"}]
 var _next := 1
+## Sockets on the IN and GOAL strips (Gate House puzzles have several).
+var n_src := 1
+var n_goal := 1
+## Power Plant: a socket can take several wires (a junction), like real wiring.
+var multi := false
+
+
+func set_io(level) -> void:
+	n_src = level.n_in_ports()
+	n_goal = level.n_out_ports()
+	multi = level.is_power()
+
+
+func ports_in(id: String) -> int:
+	if id == GOAL:
+		return n_goal
+	return BlockDefs.n_in(blocks[id]["type"]) if blocks.has(id) else 0
+
+
+func ports_out(id: String) -> int:
+	if id == SRC:
+		return n_src
+	return BlockDefs.n_out(blocks[id]["type"]) if blocks.has(id) else 0
 
 
 func _init() -> void:
@@ -104,9 +127,21 @@ func can_connect(from: String, _fp: int, to: String, _tp: int) -> String:
 
 
 ## Each port holds at most one wire, so connecting replaces older wires.
+## In circuits (multi) sockets are junctions: wires add up instead.
 func connect_ports(from: String, fp: int, to: String, tp: int) -> void:
-	wires = wires.filter(func(w): return not ((w["from"] == from and w["fp"] == fp) or (w["to"] == to and w["tp"] == tp)))
+	if multi:
+		wires = wires.filter(func(w): return not (w["from"] == from and w["fp"] == fp and w["to"] == to and w["tp"] == tp))
+	else:
+		wires = wires.filter(func(w): return not ((w["from"] == from and w["fp"] == fp) or (w["to"] == to and w["tp"] == tp)))
 	wires.append({"from": from, "fp": fp, "to": to, "tp": tp})
+
+
+func wires_at(id: String, is_input: bool, port: int) -> int:
+	var n := 0
+	for w in wires:
+		if (is_input and w["to"] == id and w["tp"] == port) or (not is_input and w["from"] == id and w["fp"] == port):
+			n += 1
+	return n
 
 
 func topo_order() -> Array:
@@ -151,7 +186,7 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 	var inputs := {}
 	for id in blocks:
 		var ports: Array = []
-		for k in BlockDefs.n_in(blocks[id]["type"]):
+		for k in ports_in(id):
 			ports.append([])
 		inputs[id] = ports
 	var output: Array = []
@@ -162,18 +197,53 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 		var param: String = blocks[id]["param"]
 		var ins: Array = inputs[id]
 		var outs: Array = []
-		for k in BlockDefs.n_out(type):
+		for k in ports_out(id):
 			outs.append([])
 
 		match type:
 			"source":
 				for k in source.size():
-					insts.append(_inst(source[k], SRC, k))
-					outs[0].append({"i": insts.size() - 1, "ready": START_T + k * GAP})
+					var sb: Bead = source[k]
+					if n_src > 1:
+						# each socket carries one column of the row (A, B, C...)
+						var cells := sb.as_cells()
+						for j in n_src:
+							var part := Bead.from_cell(cells[j]) if j < cells.size() else Bead.bit(0)
+							insts.append(_inst(part, SRC, k))
+							insts[insts.size() - 1]["spawn_port"] = j
+							outs[j].append({"i": insts.size() - 1, "ready": START_T + k * GAP})
+					else:
+						insts.append(_inst(sb, SRC, k))
+						outs[0].append({"i": insts.size() - 1, "ready": START_T + k * GAP})
 			"goal":
-				for item in ins[0]:
-					insts[item["i"]]["end"] = {"kind": "goal", "slot": output.size(), "t": item["t"]}
-					output.append(insts[item["i"]]["bead"])
+				if n_goal == 1:
+					for item in ins[0]:
+						insts[item["i"]]["end"] = {"kind": "goal", "slot": output.size(), "t": item["t"]}
+						output.append(insts[item["i"]]["bead"])
+				else:
+					# one result row per step: the k-th bead from every socket
+					var rows := 0
+					for p in n_goal:
+						rows = maxi(rows, (ins[p] as Array).size())
+					for k in rows:
+						var cells: Array = []
+						var last_p := -1
+						var last_t := -INF
+						for p in n_goal:
+							if k < (ins[p] as Array).size():
+								var item: Dictionary = ins[p][k]
+								cells.append((insts[item["i"]]["bead"] as Bead).as_cells()[0])
+								if item["t"] >= last_t:
+									last_t = item["t"]
+									last_p = p
+							else:
+								cells.append({"c": "grey", "v": -1})
+						for p in n_goal:
+							if k < (ins[p] as Array).size():
+								var item: Dictionary = ins[p][k]
+								# the last part to arrive completes the slot; the others merge into it
+								insts[item["i"]]["end"] = {"kind": "goal" if p == last_p else "merge", "slot": k, "t": item["t"]}
+						output.append(Bead.row(cells))
 			"if":
 				for item in ins[0]:
 					var p := 0 if BlockDefs.test(param, insts[item["i"]]["bead"]) else 1
@@ -272,6 +342,31 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 					_absorb(insts, item, id)
 					insts.append(_inst(made, id, -1))
 					outs[0].append({"i": insts.size() - 1, "ready": item["t"] + DELAY})
+			"not":
+				for item in ins[0]:
+					var b: Bead = insts[item["i"]]["bead"]
+					_absorb(insts, item, id)
+					insts.append(_inst(Bead.bit(BlockDefs.gate("not", b.bit_value(), 0)), id, -1))
+					outs[0].append({"i": insts.size() - 1, "ready": item["t"] + DELAY})
+			"and", "or", "xor", "nand", "nor":
+				# bit k of A meets bit k of B, in lock-step
+				var a: Array = ins[0]
+				var c: Array = ins[1]
+				for k in maxi(a.size(), c.size()):
+					if k < a.size() and k < c.size():
+						var v := BlockDefs.gate(type, (insts[a[k]["i"]]["bead"] as Bead).bit_value(), (insts[c[k]["i"]]["bead"] as Bead).bit_value())
+						_absorb(insts, a[k], id)
+						_absorb(insts, c[k], id)
+						insts.append(_inst(Bead.bit(v), id, -1))
+						outs[0].append({"i": insts.size() - 1, "ready": maxf(a[k]["t"], c[k]["t"]) + DELAY})
+					else:
+						_absorb(insts, a[k] if k < a.size() else c[k], id)
+			"branch":
+				for item in ins[0]:
+					outs[0].append(_ready(item))
+					insts.append(_inst((insts[item["i"]]["bead"] as Bead).clone(), id, -1))
+					insts[insts.size() - 1]["spawn_port"] = 1
+					outs[1].append({"i": insts.size() - 1, "ready": item["t"] + DELAY})
 			"make":
 				var a: Array = ins[0]
 				var c: Array = ins[1]
@@ -384,5 +479,5 @@ static func from_dict(d: Dictionary) -> CircuitGraph:
 		var from := str(w[0])
 		var to := str(w[2])
 		if g.blocks.has(from) and g.blocks.has(to):
-			g.connect_ports(from, int(w[1]), to, int(w[3]))
+			g.wires.append({"from": from, "fp": int(w[1]), "to": to, "tp": int(w[3])})
 	return g

@@ -9,7 +9,10 @@ extends RefCounted
 const CODES := {
 	"r": "red", "o": "orange", "y": "yellow", "g": "green", "c": "cyan",
 	"b": "blue", "p": "purple", "k": "grey", "w": "white",
+	# Gate House bits, and Power Plant bulb states
+	"0": "off", "1": "on", "L": "lit", "D": "dim", "X": "unlit",
 }
+const BULB_WORDS := {"lit": "lit", "dim": "dim", "unlit": "off"}
 ## Canonical colour order, used for option lists and for sorting by colour.
 const ORDER := ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "grey", "white"]
 
@@ -50,9 +53,35 @@ static func parse(spec) -> Bead:
 static func parse_cell(s: String) -> Dictionary:
 	var col: String = CODES.get(s.substr(0, 1), "grey")
 	var v := -1
-	if s.length() > 1:
+	if s == "0" or s == "1":
+		v = int(s) # a bit shows its value
+	elif s.length() > 1:
 		v = int(s.substr(1))
 	return {"c": col, "v": v}
+
+
+## A bit: 0 (off) or 1 (on).
+static func bit(v: int) -> Bead:
+	var b := Bead.new()
+	b.color = "on" if v == 1 else "off"
+	b.value = 1 if v == 1 else 0
+	return b
+
+
+## A bulb's state: "lit", "dim" or "unlit".
+static func bulb(state: String) -> Bead:
+	var b := Bead.new()
+	b.color = state
+	return b
+
+
+func is_bit() -> bool:
+	return not is_row() and (color == "on" or color == "off")
+
+
+## The bit a bead carries (anything that isn't a 1 counts as 0).
+func bit_value() -> int:
+	return 1 if color == "on" or value == 1 else 0
 
 
 ## A plain grey bead showing a number (what len() and sum() give back).
@@ -126,8 +155,12 @@ func describe() -> String:
 	if is_row():
 		var parts := PackedStringArray()
 		for c in cells:
-			parts.append(str(c["v"]) if c["v"] >= 0 else str(c["c"]))
+			parts.append(str(c["v"]) if c["v"] >= 0 else BULB_WORDS.get(c["c"], str(c["c"])))
 		return "row [" + ", ".join(parts) + "]"
+	if is_bit():
+		return str(value)
+	if BULB_WORDS.has(color):
+		return BULB_WORDS[color]
 	if value >= 0:
 		return "%s %d" % [color, value]
 	return color

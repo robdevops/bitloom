@@ -1,0 +1,283 @@
+class_name PowerSolver
+extends RefCounted
+## The Power Plant's physics: a DC circuit solver.
+##
+## The IN socket is the battery's + terminal and the GOAL socket its -
+## terminal. Wires are ideal (zero ohms), so every group of joined terminals
+## is one electrical node. Bulbs, resistors and relay coils are resistors;
+## closed switches and relay contacts are nearly zero ohms; open ones are
+## gaps. Node voltages come from nodal analysis (Kirchhoff's current law,
+## solved with Gaussian elimination), and every current from Ohm's law.
+## Relays are settled by iterating: a coil's current decides its contact.
+##
+## Each step ("moment") of a puzzle sets the switches from one IN-strip row,
+## and the bulbs' brightness is compared with the GOAL strip.
+
+const CLOSED_OHMS := 0.01 ## a closed switch or contact: a very small resistance
+const SHORT_AMPS := 20.0 ## more than this from the battery is a short circuit
+const LIT_WATTS := 3.0 ## a 6 ohm bulb at about 0.7 A or more is fully lit
+const DIM_WATTS := 0.25 ## at about 0.2 A or more it glows dimly
+const PULL_AMPS := 0.25 ## a relay coil needs this much current to pull in
+const LEAK := 1e-9 ## keeps the maths solvable when part of a circuit is left dangling
+
+
+## Runs every moment of a puzzle. Same result shape as CircuitGraph.evaluate,
+## plus "moments" for the animation.
+static func evaluate(g: CircuitGraph, level) -> Dictionary:
+	var moments: Array = []
+	var output: Array = []
+	var any_short := false
+	for spec in level.source_specs:
+		var m := solve(g, level, switches_of(level, Bead.parse(spec)))
+		moments.append(m)
+		any_short = any_short or m["short"]
+		output.append(m["result"])
+	var slots: Array = []
+	var all_ok: bool = output.size() == level.goal.size() and not any_short
+	for k in maxi(output.size(), level.goal.size()):
+		var ok: bool = k < output.size() and k < level.goal.size() and (output[k] as Bead).key() == (level.goal[k] as Bead).key()
+		ok = ok and k < moments.size() and not moments[k]["short"]
+		slots.append(ok)
+		all_ok = all_ok and ok
+	return {"power": true, "moments": moments, "output": output, "slots": slots, "success": all_ok,
+		"insts": [], "dropped": 0, "short": any_short}
+
+
+## Which switches are on in one IN-strip row: {"A": 1, "B": 0}.
+static func switches_of(level, row: Bead) -> Dictionary:
+	var out := {}
+	var cells := row.as_cells()
+	for k in level.inputs.size():
+		out[level.inputs[k]] = 1 if k < cells.size() and int(cells[k]["v"]) == 1 else 0
+	return out
+
+
+## Solves the circuit for one moment.
+## Returns {short, bright: {id: state}, amps: {id: A}, volts: {id: [Vin, Vout]},
+##          closed: {id: bool}, wire_v: Array (NAN = not connected), wire_i: Array, battery_i, result: Bead}
+static func solve(g: CircuitGraph, level, on: Dictionary) -> Dictionary:
+	var ids: Array = g.user_blocks()
+	# relay contacts start where an unpowered relay leaves them, then settle
+	var contact := {}
+	for id in ids:
+		if g.blocks[id]["type"] == "relay":
+			contact[id] = g.blocks[id]["param"] == "relay=NC"
+	var s := {}
+	for pass_n in 8:
+		s = _solve_once(g, level, on, contact)
+		if s["short"]:
+			break
+		var changed := false
+		for id in contact:
+			var pulled: bool = absf(s["coil"].get(id, 0.0)) >= PULL_AMPS
+			var want: bool = pulled != (g.blocks[id]["param"] == "relay=NC")
+			if want != contact[id]:
+				contact[id] = want
+				changed = true
+		if not changed:
+			break
+	s["contact"] = contact
+	# bulbs and the result bead
+	var bright := {}
+	for id in ids:
+		if g.blocks[id]["type"] == "bulb":
+			var amps: float = 0.0 if s["short"] else absf(s["amps"].get(id, 0.0))
+			var watts := amps * amps * BlockDefs.BULB_OHMS
+			bright[id] = "lit" if watts >= LIT_WATTS else ("dim" if watts >= DIM_WATTS else "unlit")
+	s["bright"] = bright
+	var cells: Array = []
+	for name in level.outputs:
+		var best := "unlit"
+		for id in bright:
+			if g.blocks[id]["param"] == name:
+				if bright[id] == "lit" or (bright[id] == "dim" and best == "unlit"):
+					best = bright[id]
+		cells.append(best)
+	if cells.size() == 1:
+		s["result"] = Bead.bulb(cells[0])
+	else:
+		var row: Array = []
+		for c in cells:
+			row.append({"c": c, "v": -1})
+		s["result"] = Bead.row(row)
+	return s
+
+
+static func _key(id: String, is_input: bool, port: int) -> String:
+	if id == CircuitGraph.SRC:
+		return "+"
+	if id == CircuitGraph.GOAL:
+		return "-"
+	return "%s:%s%d" % [id, "i" if is_input else "o", port]
+
+
+static func _find(uf: Dictionary, k: String) -> String:
+	if not uf.has(k):
+		uf[k] = k
+	while uf[k] != k:
+		uf[k] = uf[uf[k]]
+		k = uf[k]
+	return k
+
+
+static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Dictionary) -> Dictionary:
+	var uf := {}
+	_find(uf, "+")
+	_find(uf, "-")
+	for w in g.wires:
+		var a := _find(uf, _key(w["from"], false, w["fp"]))
+		var b := _find(uf, _key(w["to"], true, w["tp"]))
+		if a != b:
+			uf[a] = b
+	# parts as resistors between terminals: [block id, part, in terminal, out terminal, ohms]
+	var parts: Array = []
+	for id in g.user_blocks():
+		var t: String = g.blocks[id]["type"]
+		var p: String = g.blocks[id]["param"]
+		match t:
+			"bulb", "resistor":
+				parts.append([id, "main", _key(id, true, 0), _key(id, false, 0), BlockDefs.ohms(t, p)])
+			"switch":
+				if on.get(p.substr(3), 0) == 1:
+					parts.append([id, "main", _key(id, true, 0), _key(id, false, 0), CLOSED_OHMS])
+			"relay":
+				parts.append([id, "coil", _key(id, true, 0), _key(id, false, 0), BlockDefs.COIL_OHMS])
+				if contact.get(id, false):
+					parts.append([id, "contact", _key(id, true, 1), _key(id, false, 1), CLOSED_OHMS])
+	var plus := _find(uf, "+")
+	var minus := _find(uf, "-")
+	var out := {"short": false, "amps": {}, "coil": {}, "volts": {}, "closed": {}, "wire_v": [], "wire_i": [], "battery_i": 0.0}
+	for id in g.user_blocks():
+		if g.blocks[id]["type"] == "switch":
+			out["closed"][id] = on.get(str(g.blocks[id]["param"]).substr(3), 0) == 1
+	if plus == minus:
+		# a bare wire from + to -: all the current takes the easy way round
+		out["short"] = true
+		out["battery_i"] = INF
+		for w in g.wires:
+			out["wire_v"].append(NAN)
+			out["wire_i"].append(SHORT_AMPS)
+		return out
+
+	# number the unknown nodes (everything but + and -)
+	var index := {}
+	var roots: Array = []
+	for part in parts:
+		for term in [part[2], part[3]]:
+			var r := _find(uf, term)
+			if r != plus and r != minus and not index.has(r):
+				index[r] = roots.size()
+				roots.append(r)
+	var n := roots.size()
+	var mat: Array = []
+	var rhs: Array = []
+	for i in n:
+		var row: Array = []
+		row.resize(n)
+		row.fill(0.0)
+		row[i] = LEAK
+		mat.append(row)
+		rhs.append(0.0)
+	var vbat: float = level.battery
+	for part in parts:
+		var a := _find(uf, part[2])
+		var b := _find(uf, part[3])
+		if a == b:
+			continue
+		var gk: float = 1.0 / float(part[4])
+		for pair in [[a, b], [b, a]]:
+			var x: String = pair[0]
+			var y: String = pair[1]
+			if not index.has(x):
+				continue
+			var i: int = index[x]
+			mat[i][i] += gk
+			if index.has(y):
+				mat[i][index[y]] -= gk
+			elif y == plus:
+				rhs[i] += gk * vbat
+	var sol := _gauss(mat, rhs)
+	var volt := func(r: String) -> float:
+		if r == plus:
+			return vbat
+		if r == minus:
+			return 0.0
+		return sol[index[r]] if index.has(r) else NAN
+
+	# which nodes are joined to the battery at all (for the voltage tags)
+	var live := {plus: true, minus: true}
+	var grew := true
+	while grew:
+		grew = false
+		for part in parts:
+			var a := _find(uf, part[2])
+			var b := _find(uf, part[3])
+			if live.has(a) != live.has(b):
+				live[a] = true
+				live[b] = true
+				grew = true
+
+	var term_amps := {} # terminal -> current through the part it belongs to
+	for part in parts:
+		var a := _find(uf, part[2])
+		var b := _find(uf, part[3])
+		var va: float = volt.call(a)
+		var vb: float = volt.call(b)
+		var amps := 0.0 if a == b else (va - vb) / float(part[4])
+		if part[1] == "coil":
+			out["coil"][part[0]] = amps
+		else:
+			out["amps"][part[0]] = amps
+		term_amps[part[2]] = absf(amps)
+		term_amps[part[3]] = absf(amps)
+		out["volts"][part[0] + (":c" if part[1] == "coil" else "")] = [va, vb]
+		if a == plus:
+			out["battery_i"] += amps
+		elif b == plus:
+			out["battery_i"] -= amps
+	out["short"] = absf(out["battery_i"]) > SHORT_AMPS
+	for w in g.wires:
+		var r := _find(uf, _key(w["from"], false, w["fp"]))
+		out["wire_v"].append(volt.call(r) if live.has(r) and (index.has(r) or r == plus or r == minus) else NAN)
+		var tk := _key(w["to"], true, w["tp"])
+		var fk := _key(w["from"], false, w["fp"])
+		var amps := 0.0
+		if w["to"] != CircuitGraph.GOAL and term_amps.has(tk):
+			amps = term_amps[tk] / maxi(1, g.wires_at(w["to"], true, w["tp"]))
+		elif term_amps.has(fk):
+			amps = term_amps[fk] / maxi(1, g.wires_at(w["from"], false, w["fp"]))
+		out["wire_i"].append(amps)
+	return out
+
+
+## Solves mat * x = rhs (partial pivoting). Tiny systems, so plain arrays are fine.
+static func _gauss(mat: Array, rhs: Array) -> Array:
+	var n := rhs.size()
+	var a: Array = []
+	for i in n:
+		var row: Array = (mat[i] as Array).duplicate()
+		row.append(rhs[i])
+		a.append(row)
+	for c in n:
+		var piv := c
+		for r in range(c + 1, n):
+			if absf(a[r][c]) > absf(a[piv][c]):
+				piv = r
+		var tmp = a[c]
+		a[c] = a[piv]
+		a[piv] = tmp
+		var d: float = a[c][c]
+		if absf(d) < 1e-15:
+			continue
+		for r in n:
+			if r == c:
+				continue
+			var f: float = a[r][c] / d
+			if f == 0.0:
+				continue
+			for k in range(c, n + 1):
+				a[r][k] -= f * a[c][k]
+	var x: Array = []
+	for i in n:
+		x.append(a[i][n] / a[i][i] if absf(a[i][i]) > 1e-15 else 0.0)
+	return x

@@ -13,8 +13,8 @@ The game covers three **layers** of computing. Each layer is its own level pack,
 | Layer | Pack | The "beads" are… | The blocks are… |
 |---|---|---|---|
 | Coding (built) | Logic Lab | coloured / numbered beads, table rows, tuples, objects | If, Count If, Join, Zip, Split, Reverse, For x N, Sort, Discard; then Measure, Slice, Enumerate, Unique, Map, Lookup, Make, Get |
-| Digital logic (planned) | Gate House | bits: 0 / 1 beads | NOT, AND, OR, XOR, then half-adder, latch, counter |
-| Electronics (planned) | Power Plant | pulses of current | battery, switch, bulb, resistor, series / parallel, relay |
+| Digital logic (built) | Gate House | bits: 0 / 1 beads | NOT, AND, OR, XOR, NAND, NOR, Branch |
+| Electronics (built) | Power Plant | current from a 6 V battery | bulb, resistor, switch, relay |
 
 ## 2. Core loop
 
@@ -109,20 +109,58 @@ Blocks that build new data (Measure, Enumerate, Map, Lookup, Make, Get) use up t
 * **Functions**: a **Subcircuit** block that packs a selection into a reusable chip, the step from blocks to `def`.
 * **Variables**: a **Memory** block that remembers the last bead seen.
 
-## 6. Pack 2: Gate House (digital logic), planned
+## 6. Pack 2: Gate House (digital logic)
 
-* Beads become **bits**: dark (0) and glowing (1) beads, and later 4-bead "bytes".
-* Blocks: **NOT, AND, OR, XOR**, then **NAND** ("you can build everything from this"), **Half adder**, **Full adder**, **SR latch**, **Clock**.
-* Goal rows are **truth tables**. The IN strip feeds every input combination in order, and the GOAL strip expects the output column. For example, building XOR from AND, OR and NOT is a classic level.
-* Progression: single gates, then combining gates, then adders (adding two 2-bit numbers), then memory (latch), then a 2-bit counter.
-* It reuses Stage, wires, the strips and the animation unchanged. Only the block registry and the bead renderer differ. Gates take two input streams and process bit i of A with bit i of B (lock-step), unlike the coding layer's stream operators.
+* Beads are **bits**: dark 0 beads and glowing 1 beads.
+* **Truth tables:** the IN strip lists every input combination, one row per step. It has one socket per input column (A, B, Ci…), and the GOAL has one socket per output (Q, or S and C). Several GOAL sockets combine into one result row per step.
+* **Blocks:** NOT, AND, OR, XOR, NAND and NOR, plus **Branch**, which copies a signal to two places (a wire that splits). Two-input gates work in lock-step: bit k of A meets bit k of B.
 
-## 7. Pack 3: Power Plant (electronics), planned
+| # | Title | Goal | Solution | Teaches | 3★ |
+|---|---|---|---|---|---|
+| 1 | Flip It | flip every bit | NOT | the inverter | 1 |
+| 2 | Both Keys | A AND B | AND (OR is a red herring) | AND, truth tables | 1 |
+| 3 | Either Way | A OR B | OR | OR | 1 |
+| 4 | Three Keys | A AND B AND C | two chained ANDs | chaining gates | 2 |
+| 5 | Not Both | NAND | AND then NOT | NOT AND | 2 |
+| 6 | Odd One Out | A XOR B | XOR | exclusive or | 1 |
+| 7 | Build an XOR | A XOR B with no XOR | (A OR B) AND NOT (A AND B), two Branches | building gates from gates | 6 |
+| 8 | NAND Magic | OR from NANDs only | NAND(NOT A, NOT B), NOT X = NAND(X, X) | NAND is universal | 5 |
+| 9 | Half Adder | S and C of A + B | XOR for S, AND for C | binary addition | 4 |
+| 10 | Full Adder | S and Co of A + B + Ci | two XORs, two ANDs, an OR, four Branches | adding with a carry | 9 |
 
-* Beads become **charge pulses** moving around a closed loop. The goal strip shows a row of **bulbs** that must light in the right pattern and brightness.
-* Blocks: battery, wire junction, switch (tap to toggle), bulb, resistor (dims), diode (one-way), relay (a switch driven by another circuit, the bridge to logic gates).
-* Teaches: closed circuits, series compared with parallel (brightness), short circuits (a fail state with a fizzle effect), switches as inputs, and relays as the physical origin of logic gates.
-* Needs a different solver (current flow, not streams). It would be a separate `CircuitSolver` behind the same Stage UI, keeping the "never mix layers" rule.
+## 7. Pack 3: Power Plant (electronics)
+
+* **Battery:** the IN socket is its + terminal and the GOAL socket its − terminal (6 V). The IN strip lists switch positions, one step per row. The GOAL strip ("BULBS") shows how bright each named bulb (L1, L2) must be at each step: lit, dim or off.
+* **Wiring:** a socket can take several wires (a junction), so parallel branches are just two wires from one socket. Wires run from + towards −.
+* **Blocks:**
+  - Bulb (6 Ω, named L1 or L2).
+  - Resistor (3, 6 or 12 Ω).
+  - Switch (driven by input A or B).
+  - Relay: a coil, plus a contact that either *closes* or *opens* when the coil is powered.
+* **Physics:** a real DC solver (`scripts/model/Power.gd`).
+  - Each group of joined terminals is a node.
+  - Node voltages come from nodal analysis (Kirchhoff's current law, solved by Gaussian elimination), and every current from Ohm's law.
+  - A bulb is lit from 3 W (about 0.7 A) and dim from 0.25 W.
+  - Relays settle by iterating: a coil current of 0.25 A or more pulls the contact.
+  - A bare path from + to −, or more than 20 A, is a **short circuit**. It fails the run with a warning.
+* **Live readings:** every wire carries a volts tag and every part an ohms tag, solved live as you build. During a run, charge dots flow faster where more current flows, and bulbs glow.
+
+| # | Title | Goal | Solution | Teaches | 3★ |
+|---|---|---|---|---|---|
+| 1 | First Light | L1 lit | + → bulb → − | a complete loop | 1 |
+| 2 | Switch On | L1 follows A | switch and bulb in series | open and closed loops | 2 |
+| 3 | Dimmer | L1 dim | resistor and bulb in series | Ohm's law | 2 |
+| 4 | In a Row | L1 and L2 dim | two bulbs in series (3 V each) | series circuits | 2 |
+| 5 | Side by Side | L1 and L2 lit | two bulbs in parallel | parallel circuits, junctions | 2 |
+| 6 | Shortcut | A off: both dim; A on: L1 lit, L2 off | switch across L2 | bypassing; short-circuit warning | 3 |
+| 7 | Both Switches | L1 = A AND B | switches in series | AND from switches | 3 |
+| 8 | Either Switch | L1 = A OR B | switches in parallel | OR from switches | 3 |
+| 9 | Inverter | L1 = NOT A | switch drives a relay coil; the contact (power opens) feeds the bulb | NOT from a relay | 3 |
+| 10 | Changeover | A off: L1; A on: L2 | switch drives L2 and the coil; the contact feeds L1 | relays switching other circuits | 4 |
+
+### Ideas for later
+* Gate House: an SR latch and a clock (memory needs feedback, so a loop-friendly evaluator).
+* Power Plant: diodes and LEDs, a potentiometer, and building the Gate House gates out of relays.
 
 ## 8. Presentation
 

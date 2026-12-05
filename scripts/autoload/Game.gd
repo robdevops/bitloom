@@ -20,7 +20,7 @@ const HINT_AFTER := 3 ## failed runs before the hint unlocks
 
 
 func _ready() -> void:
-	for p in LevelData.LOGIC_PACK:
+	for p in LevelData.ALL:
 		var l := LevelData.load_file(p)
 		if l != null:
 			levels.append(l)
@@ -47,8 +47,38 @@ func set_stars(i: int, s: int) -> void:
 	_save()
 
 
+## The first puzzle of each pack is open from the start; the rest unlock in order.
 func is_unlocked(i: int) -> bool:
-	return i == 0 or get_stars(i - 1) > 0
+	return i == pack_start(level(i).pack) or get_stars(i - 1) > 0
+
+
+var current_pack := "logic" ## the pack the puzzle list shows
+
+
+## Indexes of a pack's puzzles, in order.
+func pack_indexes(pack: String) -> Array:
+	var out: Array = []
+	for i in levels.size():
+		if level(i).pack == pack:
+			out.append(i)
+	return out
+
+
+func pack_start(pack: String) -> int:
+	var ix := pack_indexes(pack)
+	return ix[0] if not ix.is_empty() else 0
+
+
+## True if puzzle i is the last of its pack (Next goes back to the list).
+func is_pack_end(i: int) -> bool:
+	return i + 1 >= levels.size() or level(i + 1).pack != level(i).pack
+
+
+func pack_stars(pack: String) -> int:
+	var n := 0
+	for i in pack_indexes(pack):
+		n += get_stars(i)
+	return n
 
 
 func fails(i: int) -> int:

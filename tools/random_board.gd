@@ -8,18 +8,19 @@ const ODD_PARAMS := ["", "0:0", "5:2", "9:", ":", "keep:", "drop:", "drop:xyz", 
 
 
 static func make(level: LevelData, max_blocks := 6) -> CircuitGraph:
-	var g := CircuitGraph.new()
+	var g := level.new_graph()
 	var ids: Array = [CircuitGraph.SRC]
 	for k in randi_range(1, max_blocks):
-		var t: String = BlockDefs.TOOL_ORDER.pick_random()
+		var fam: Array = BlockDefs.CODING_TOOLS if level.pack == "logic" else (BlockDefs.GATE_TOOLS if level.pack == "gates" else BlockDefs.POWER_TOOLS)
+		var t: String = fam.pick_random()
 		var opts: Array = level.param_options(t) + BlockDefs.param_options(t, level.source_preview()) + ODD_PARAMS
 		ids.append(g.add_block(t, str(opts.pick_random()), Vector2(randi_range(-300, 300), randi_range(0, 400))))
 	ids.append(CircuitGraph.GOAL)
 	for k in randi_range(0, 12):
 		var a: String = ids.pick_random()
 		var b: String = ids.pick_random()
-		var n_out := BlockDefs.n_out(g.blocks[a]["type"])
-		var n_in := BlockDefs.n_in(g.blocks[b]["type"])
+		var n_out := g.ports_out(a)
+		var n_in := g.ports_in(b)
 		if n_out == 0 or n_in == 0:
 			continue
 		var fp := randi_range(0, n_out - 1)

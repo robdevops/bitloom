@@ -1,0 +1,127 @@
+{
+  "id": 4,
+  "pack": "gates",
+  "title": "Three Keys",
+  "concept": "Chaining gates",
+  "brief": "Now the vault has three keys. A gate only takes two inputs, but you can chain them: (A AND B) AND C. Eight rows this time, because three bits can be set eight ways.",
+  "hint": "One {and} for A and B, then a second {and} for its answer and C.",
+  "inputs": [
+    "A",
+    "B",
+    "C"
+  ],
+  "outputs": [
+    "Q"
+  ],
+  "source": [
+    [
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "0",
+      "1"
+    ],
+    [
+      "0",
+      "1",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "1"
+    ],
+    [
+      "1",
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "1",
+      "1",
+      "0"
+    ],
+    [
+      "1",
+      "1",
+      "1"
+    ]
+  ],
+  "goal": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "1"
+  ],
+  "tools": {
+    "and": 2,
+    "or": 1
+  },
+  "stars": [
+    2,
+    2
+  ],
+  "new_blocks": [],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "and",
+        "param": "",
+        "x": -120,
+        "y": 110
+      },
+      {
+        "id": "b2",
+        "type": "and",
+        "param": "",
+        "x": -20,
+        "y": 250
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        1,
+        "b1",
+        1
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "src",
+        2,
+        "b2",
+        1
+      ],
+      [
+        "b2",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

@@ -54,6 +54,8 @@ func _init(s, r: Dictionary) -> void:
 				var ok: bool = slot < (res["slots"] as Array).size() and res["slots"][slot]
 				_events.append({"t": end["t"] + LAND, "kind": "land", "slot": slot, "i": i, "ok": ok})
 				end_t = maxf(end_t, end["t"] + LAND)
+			"merge":
+				end_t = maxf(end_t, end["t"] + LAND)
 			"bin":
 				_events.append({"t": end["t"], "kind": "bin", "i": i})
 				end_t = maxf(end_t, end["t"] + 0.3)
@@ -91,11 +93,14 @@ func _fire(e: Dictionary) -> void:
 			stage.pulse_block(e["block"])
 		"land":
 			var inst: Dictionary = insts[e["i"]]
-			landed[e["slot"]] = {"bead": inst["bead"], "ok": e["ok"], "t": t}
+			var out: Array = res["output"]
+			# with several GOAL sockets the slot shows the whole result row
+			var bead: Bead = out[e["slot"]] if e["slot"] < out.size() else inst["bead"]
+			landed[e["slot"]] = {"bead": bead, "ok": e["ok"], "t": t}
 			var pos: Vector2 = stage.goal_slot_pos(e["slot"])
 			if e["ok"]:
 				Sfx.play_landing(e["slot"])
-				stage.burst(pos, Art.bead_color((inst["bead"] as Bead).color), 12)
+				stage.burst(pos, Art.bead_color(bead.color if not bead.is_row() else "on"), 12)
 				stage.ring(pos, Art.GOOD)
 			else:
 				Sfx.play("wrong")
@@ -169,10 +174,10 @@ func _state(inst: Dictionary) -> Dictionary:
 			return {}
 		if t < st:
 			var k := ease((t - (st - LEAD)) / LEAD, -2.0)
-			return {"pos": stage.source_slot_pos(inst["src"]).lerp(stage.src_port(), k), "scale": 1.0}
+			return {"pos": stage.source_slot_pos(inst["src"]).lerp(stage.src_port(inst["spawn_port"]), k), "scale": 1.0}
 	elif t < st:
 		return {}
-	var prev_pos: Vector2 = stage.src_port() if from_src else stage.port_pos(inst["spawn"], false, inst["spawn_port"])
+	var prev_pos: Vector2 = stage.src_port(inst["spawn_port"]) if from_src else stage.port_pos(inst["spawn"], false, inst["spawn_port"])
 	var prev_t := st
 	var prev_block: String = inst["spawn"]
 	for e in evs:
@@ -192,7 +197,7 @@ func _state(inst: Dictionary) -> Dictionary:
 		prev_block = stage.graph.wires[e["wire"]]["to"]
 	var end: Dictionary = inst["end"]
 	match end.get("kind", ""):
-		"goal":
+		"goal", "merge":
 			var k := clampf((t - end["t"]) / LAND, 0.0, 1.0)
 			if k >= 1.0:
 				return {}

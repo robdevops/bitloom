@@ -1,0 +1,73 @@
+{
+  "id": 3,
+  "pack": "power",
+  "title": "Dimmer",
+  "concept": "Ohm's law: amps = volts ÷ ohms",
+  "brief": "The bulb alone is 6 Ω, so the battery's 6 volts push 1 amp through it: fully lit. Add a {resistor} to the same loop and there are more ohms to push through, so less current flows and the bulb only glows. Amps = volts ÷ ohms. Make the bulb dim.",
+  "hint": "+ to the {resistor}, the resistor to the {bulb}, the bulb to −.",
+  "battery": 6,
+  "inputs": [],
+  "outputs": [
+    "L1"
+  ],
+  "source": [
+    "1"
+  ],
+  "goal": [
+    "D"
+  ],
+  "tools": {
+    "bulb": 1,
+    "resistor": 1
+  },
+  "options": {
+    "bulb": [
+      "L1"
+    ]
+  },
+  "stars": [
+    2,
+    2
+  ],
+  "new_blocks": [
+    "resistor"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "resistor",
+        "param": "r=6",
+        "x": -58,
+        "y": 110
+      },
+      {
+        "id": "b2",
+        "type": "bulb",
+        "param": "L1",
+        "x": -58,
+        "y": 260
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}

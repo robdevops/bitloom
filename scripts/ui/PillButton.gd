@@ -79,6 +79,20 @@ func _gui_input(e: InputEvent) -> void:
 				pressed.emit()
 
 
+## A speaker button that turns sound on and off, remembered between visits.
+static func make_sound_toggle(sz: Vector2) -> PillButton:
+	var b := make("", "sound" if Sfx.enabled else "mute", sz)
+	b.accessibility_name = "Sound"
+	b.accessibility_description = "Turns the game's sound on or off"
+	b.pressed.connect(func():
+		Sfx.enabled = not Sfx.enabled
+		b.set_label("", "sound" if Sfx.enabled else "mute")
+		b.accessibility_name = "Sound " + ("on" if Sfx.enabled else "off")
+		Game.save_settings()
+		Sfx.play("tap"))
+	return b
+
+
 ## A quick springy pop to draw the eye (for example when the hint unlocks).
 func bump(amount := 1.15) -> void:
 	if _tween:

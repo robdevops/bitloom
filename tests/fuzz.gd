@@ -13,13 +13,13 @@ const RandomBoard := preload("res://tools/random_board.gd")
 func _init() -> void:
 	seed(12345)
 	var runs := 0
-	for p in LevelData.LOGIC_PACK:
+	for p in LevelData.ALL:
 		var level := LevelData.load_file(p)
 		if level == null:
 			continue
 		for r in ROUNDS:
 			var g := RandomBoard.make(level)
-			var res := g.evaluate(level.source_preview(), level.goal)
+			var res := level.run(g)
 			if not res.has("error"):
 				# what the player would see afterwards must work too
 				for b in res.get("output", []):
@@ -27,6 +27,9 @@ func _init() -> void:
 					(b as Bead).key()
 			# round-trip through the saved form
 			CircuitGraph.from_dict(g.to_dict())
+			if level.is_power():
+				for spec in level.source_specs:
+					PowerSolver.solve(g, level, PowerSolver.switches_of(level, Bead.parse(spec)))
 			runs += 1
 	print("\nfuzz: %d random circuits evaluated" % runs)
 	quit(0)

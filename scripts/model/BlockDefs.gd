@@ -74,12 +74,74 @@ const DEFS := {
 		"name": "Discard", "inputs": ["in"], "outputs": ["out"], "cat": "sink", "sub": "",
 		"desc": "Throws away the letters you pick and lets the rest through. Switch on NOT to flip it: then you pick the letters to keep, and everything else is thrown away. In Python: [c for c in text if c not in picked].",
 	},
+
+	# ------------------------------------------------ Gate House (bits)
+	"not": {
+		"name": "NOT", "inputs": ["in"], "outputs": ["out"], "cat": "gate", "sub": "flips 0 \u2194 1",
+		"desc": "Flips a bit: 0 comes out as 1, and 1 comes out as 0.",
+	},
+	"and": {
+		"name": "AND", "inputs": ["A", "B"], "outputs": ["out"], "cat": "gate", "sub": "1 if both are 1",
+		"desc": "Gives 1 only when A and B are both 1. It takes the next bit from each input together.",
+	},
+	"or": {
+		"name": "OR", "inputs": ["A", "B"], "outputs": ["out"], "cat": "gate", "sub": "1 if either is 1",
+		"desc": "Gives 1 when A is 1, or B is 1, or both. It gives 0 only when both are 0.",
+	},
+	"xor": {
+		"name": "XOR", "inputs": ["A", "B"], "outputs": ["out"], "cat": "gate", "sub": "1 if they differ",
+		"desc": "Exclusive OR: gives 1 when exactly one of A and B is 1, and 0 when they are the same.",
+	},
+	"nand": {
+		"name": "NAND", "inputs": ["A", "B"], "outputs": ["out"], "cat": "gate", "sub": "NOT AND",
+		"desc": "An AND with its answer flipped: it gives 0 only when both are 1. Every other gate can be built out of NANDs alone.",
+	},
+	"nor": {
+		"name": "NOR", "inputs": ["A", "B"], "outputs": ["out"], "cat": "gate", "sub": "NOT OR",
+		"desc": "An OR with its answer flipped: it gives 1 only when both are 0.",
+	},
+	"branch": {
+		"name": "Branch", "inputs": ["in"], "outputs": ["1", "2"], "cat": "wiring", "sub": "copy to both",
+		"desc": "Copies a signal so it can go to two places. In a real chip this is just a wire that splits.",
+	},
+
+	# ------------------------------------------------ Power Plant (electronics)
+	"bulb": {
+		"name": "Bulb", "inputs": ["in"], "outputs": ["out"], "cat": "light", "sub": "",
+		"desc": "Lights up when current flows through it. More current makes it brighter. Its resistance is 6 ohms. Tap it to choose which bulb it is.",
+	},
+	"resistor": {
+		"name": "Resistor", "inputs": ["in"], "outputs": ["out"], "cat": "resist", "sub": "",
+		"desc": "Resists the current, so less flows: that dims a bulb in the same loop. Ohms measure how hard it resists. Tap it to change its ohms.",
+	},
+	"switch": {
+		"name": "Switch", "inputs": ["in"], "outputs": ["out"], "cat": "control", "sub": "",
+		"desc": "Closed, it lets current through. Open, it breaks the loop and nothing flows. The IN strip says when each switch is on. Tap it to choose which switch it is.",
+	},
+	"relay": {
+		"name": "Relay", "inputs": ["coil", "in"], "outputs": ["coil", "out"], "cat": "control", "sub": "",
+		"desc": "An electromagnet that works a switch. When current flows through its coil (left), it pulls the contact (right) closed. Set to 'power opens', it pushes the contact open instead. Relays were the first computer logic.",
+	},
 }
+
+## The block families. A level only ever uses blocks from its own pack.
+const CODING_TOOLS: Array[String] = [
+	"if", "counter", "join", "zip", "split", "reverse", "repeat", "sort",
+	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "discard",
+]
+const GATE_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "branch"]
+const POWER_TOOLS: Array[String] = ["bulb", "resistor", "switch", "relay"]
+
+## Ohms of the parts that don't have a setting.
+const BULB_OHMS := 6.0
+const COIL_OHMS := 6.0
 
 ## Toolbar order.
 const TOOL_ORDER: Array[String] = [
 	"if", "counter", "join", "zip", "split", "reverse", "repeat", "sort",
 	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "discard",
+	"not", "and", "or", "xor", "nand", "nor", "branch",
+	"bulb", "resistor", "switch", "relay",
 ]
 ## Blocks set up with an editor dialog instead of tapping through options.
 const EDITED: Array[String] = ["discard", "slice"]
@@ -131,6 +193,14 @@ static func param_options(t: String, source: Array) -> Array:
 			return ["drop:"]
 		"slice":
 			return ["0:3"]
+		"bulb":
+			return ["L1"]
+		"resistor":
+			return ["r=6", "r=12", "r=3"]
+		"switch":
+			return ["sw=A"]
+		"relay":
+			return ["relay=NO", "relay=NC"]
 		"map":
 			return ["+1", "x2", "-1", "x10"]
 		"sort":
@@ -145,7 +215,38 @@ static func param_options(t: String, source: Array) -> Array:
 
 
 static func has_params(t: String) -> bool:
-	return t in ["if", "counter", "repeat", "sort", "measure", "slice", "map", "lookup", "make", "get", "discard"]
+	return t in ["if", "counter", "repeat", "sort", "measure", "slice", "map", "lookup", "make", "get", "discard",
+		"bulb", "resistor", "switch", "relay"]
+
+
+## Gate logic on two bits.
+static func gate(t: String, a: int, b: int) -> int:
+	match t:
+		"not":
+			return 1 - a
+		"and":
+			return a & b
+		"or":
+			return a | b
+		"xor":
+			return a ^ b
+		"nand":
+			return 1 - (a & b)
+		"nor":
+			return 1 - (a | b)
+	return 0
+
+
+## The ohms a part adds between its terminals (resistor, bulb, relay coil).
+static func ohms(t: String, param: String) -> float:
+	match t:
+		"bulb":
+			return BULB_OHMS
+		"resistor":
+			return maxf(0.5, float(param.substr(2))) if param.begins_with("r=") else 6.0
+		"relay":
+			return COIL_OHMS
+	return 0.0
 
 
 ## Does a bead pass an If question?
@@ -221,6 +322,14 @@ static func param_label(param: String) -> Array:
 		return [param.get_slice(":", 1) + "()", ""]
 	if param.begins_with("field:"):
 		return ["." + param.get_slice(":", 2), ""]
+	if param.begins_with("r="):
+		return [param.substr(2) + " \u03a9", ""]
+	if param.begins_with("sw="):
+		return ["switch " + param.substr(3), ""]
+	if param == "relay=NO":
+		return ["power closes", ""]
+	if param == "relay=NC":
+		return ["power opens", ""]
 	return [param, ""]
 
 

@@ -1,0 +1,110 @@
+{
+  "id": 9,
+  "pack": "power",
+  "title": "Inverter",
+  "concept": "Relays make NOT",
+  "brief": "A switch can only turn a loop on. To turn one off, use a {relay}: an electromagnet that moves a contact. Current through its coil (left side) pulls the contact (right side). Tap it to 'power opens' and the contact opens when the coil is powered: the light goes off when A comes on. That's a NOT gate, made of a magnet.",
+  "hint": "Loop 1: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2: + to the relay's contact (set to 'power opens'), contact to the {bulb}, bulb to −.",
+  "battery": 6,
+  "inputs": [
+    "A"
+  ],
+  "outputs": [
+    "L1"
+  ],
+  "source": [
+    "0",
+    "1",
+    "1",
+    "0"
+  ],
+  "goal": [
+    "L",
+    "X",
+    "X",
+    "L"
+  ],
+  "tools": {
+    "bulb": 1,
+    "switch": 1,
+    "relay": 1
+  },
+  "options": {
+    "bulb": [
+      "L1"
+    ],
+    "switch": [
+      "sw=A"
+    ]
+  },
+  "stars": [
+    3,
+    3
+  ],
+  "new_blocks": [
+    "relay"
+  ],
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "switch",
+        "param": "sw=A",
+        "x": -200,
+        "y": 90
+      },
+      {
+        "id": "b2",
+        "type": "relay",
+        "param": "relay=NC",
+        "x": -58,
+        "y": 220
+      },
+      {
+        "id": "b3",
+        "type": "bulb",
+        "param": "L1",
+        "x": 100,
+        "y": 350
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "b2",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "src",
+        0,
+        "b2",
+        1
+      ],
+      [
+        "b2",
+        1,
+        "b3",
+        0
+      ],
+      [
+        "b3",
+        0,
+        "goal",
+        0
+      ]
+    ]
+  }
+}
