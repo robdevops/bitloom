@@ -642,14 +642,15 @@ func burst(at: Vector2, col: Color, n := 10) -> void:
 		_fx.append({"kind": "spark", "pos": at, "vel": Vector2.from_angle(a) * sp, "life": 0.0, "max": randf_range(0.35, 0.6), "col": col, "size": randf_range(2.5, 5.0)})
 
 
-## After a failed Electronics run: a red outline and a label on each bulb that
-## came out wrong, so the problem is plain on the board, not just in words.
-func flag_bulbs(bad: Dictionary) -> void:
+## After a failed Electronics run: a red outline and a label on each part
+## that went wrong (a bulb, a half-wired relay), so the problem is plain on the
+## board, not just in words. marks: block id -> label.
+func flag_blocks(marks: Dictionary) -> void:
 	flagged.clear()
-	for id in nodes:
-		var n: BlockNode = nodes[id]
-		if n.type == "bulb" and bad.has(n.param):
-			flagged[id] = "%s %s" % [n.param, bad[n.param]]
+	for id in marks:
+		if nodes.has(id):
+			var n: BlockNode = nodes[id]
+			flagged[id] = str(marks[id])
 			ring(n.position + n.size * 0.5, Art.BAD)
 
 
@@ -662,7 +663,7 @@ func _draw_flags(ci: CanvasItem) -> void:
 		var r := Rect2(n.position - Vector2(6, 6), n.size + Vector2(12, 12))
 		Art.panel(ci, r, Color(0, 0, 0, 0), 14, Color(Art.BAD, a), 3)
 		var t: String = flagged[id]
-		_tag(ci, Vector2(r.get_center().x, r.position.y - 22), t.to_upper(), Art.BAD.lightened(0.15), 0)
+		_tag(ci, Vector2(r.get_center().x, r.end.y + 24), t.to_upper(), Art.BAD.lightened(0.15), 0)
 
 
 func ring(at: Vector2, col: Color) -> void:

@@ -396,6 +396,32 @@ func _ready() -> void:
 	print("CHECK too-dim bulb explained: ", pp._failure_reason().begins_with("L2 is too dim"))
 	print("CHECK too-dim bulb marked on the board: ", pp.stage.flagged.values().has("L2 too dim"))
 	await _shot("27c_changeover_series")
+	# a relay missing one of its two circuits says which one
+	var good := [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0], ["b1", 0, "b3", 0], ["b3", 0, "goal", 0],
+		["src", 0, "b3", 1], ["b3", 1, "b4", 0], ["b4", 0, "goal", 0]]
+	var cases := [
+		["coil isn't in a loop", "coil not in a loop", [["b3", 0, "goal", 0]], []],
+		["coil never gets any current", "coil never powered", [["b1", 0, "b3", 0]], [["b2", 0, "b3", 0]]],
+		["switch side isn't in a loop", "switch side not in a loop", [["src", 0, "b3", 1]], []],
+	]
+	for c in cases:
+		var rg: CircuitGraph = pp.level.new_graph()
+		rg.add_block("switch", "sw=A", Vector2(-200, 60), "b1")
+		rg.add_block("bulb", "L2", Vector2(-260, 240), "b2")
+		rg.add_block("relay", "relay=NC", Vector2(-58, 200), "b3")
+		rg.add_block("bulb", "L1", Vector2(120, 340), "b4")
+		for w in good + c[3]:
+			if not (c[2] as Array).has(w):
+				rg.connect_ports(w[0], w[1], w[2], w[3])
+		pp.graph = rg
+		pp.stage.setup(pp.level, rg)
+		await _wait(0.2)
+		pp._on_run()
+		await _wait_finished(pp)
+		var why: String = pp._failure_reason()
+		print("FEEDBACK relay: ", why)
+		print("CHECK relay problem named (%s): " % c[1], why.contains(c[0]) and pp.stage.flagged.get("b3", "") == c[1])
+	await _shot("27d_relay_half_wired")
 	# bulbs dropped in take the next free name
 	var bg: CircuitGraph = pp.level.new_graph()
 	pp.graph = bg

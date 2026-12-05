@@ -329,11 +329,11 @@ func _on_finished() -> void:
 		_update_hint()
 		if was_locked and Game.hint_unlocked(index):
 			toast(_failure_reason() + " The hint is now unlocked.", 0.0)
-			_flag_bulbs()
+			_flag_board()
 			_btn_hint.bump()
 		else:
 			toast(_failure_reason(), 0.0)
-			_flag_bulbs()
+			_flag_board()
 
 
 func _failure_reason() -> String:
@@ -372,6 +372,13 @@ func _power_reason() -> String:
 		if moments[k]["short"]:
 			return "Short circuit! In step %d current ran from + to \u2212 without going through a bulb or resistor. Real batteries get dangerously hot like that: make sure every path passes through something." % (k + 1)
 	_bad_bulbs.clear()
+	_relay_mark.clear()
+	var relay := _relay_problem()
+	if not relay.is_empty():
+		_relay_mark[relay["id"]] = relay["label"]
+		var right := _count_right(_result["output"], level.goal)
+		var tally := " %d of %d steps right." % [right, level.goal.size()] if level.goal.size() > 1 else ""
+		return relay["text"] + tally
 	var out: Array = _result["output"]
 	var lit := false
 	for b in out:
@@ -437,10 +444,45 @@ func _bulb_problem(want: Bead, got: Bead, when := "") -> String:
 	return "; ".join(issues) + when + ". " + cause
 
 
-## Marks the bulbs that came out wrong on the board until the run is cleared.
-func _flag_bulbs() -> void:
-	if level.is_power():
-		stage.flag_bulbs(_bad_bulbs)
+## Marks what went wrong on the board until the run is cleared: a half-wired
+## relay, or else the bulbs that came out wrong.
+func _flag_board() -> void:
+	if not level.is_power():
+		return
+	var marks := _relay_mark.duplicate()
+	if marks.is_empty():
+		for id in graph.user_blocks():
+			var b: Dictionary = graph.blocks[id]
+			if b["type"] == "bulb" and _bad_bulbs.has(b["param"]):
+				marks[id] = "%s %s" % [b["param"], _bad_bulbs[b["param"]]]
+	stage.flag_blocks(marks)
+
+
+var _relay_mark := {} # relay id -> label, when a relay is missing one of its circuits
+
+
+## A relay is two separate circuits: a power loop through its coil (left
+## sockets) that makes the magnet, and a switched loop through its switch side
+## (right sockets). If a relay is missing either, say so before anything else.
+func _relay_problem() -> Dictionary:
+	var via := " through switch %s" % level.inputs[0] if not level.inputs.is_empty() else ""
+	var path := "+ \u2192 switch %s \u2192 coil \u2192 \u2212" % level.inputs[0] if not level.inputs.is_empty() else "+ \u2192 coil \u2192 \u2212"
+	for id in graph.user_blocks():
+		if graph.blocks[id]["type"] != "relay":
+			continue
+		if graph.wire_to(id, 0) < 0 or graph.wire_from(id, 0) < 0:
+			return {"id": id, "label": "coil not in a loop",
+				"text": "The relay's coil isn't in a loop. A relay is two separate circuits. The coil (left sockets) needs a power loop of its own: %s. That makes the magnet. The switch side (right sockets) goes in a second loop with the bulb, and the magnet opens or closes it." % path}
+		var powered := false
+		for m in _result["moments"]:
+			powered = powered or absf(float((m["coil"] as Dictionary).get(id, 0.0))) > 0.05
+		if not powered:
+			return {"id": id, "label": "coil never powered",
+				"text": "The relay's coil never gets any current, so its magnet never moves the switch. Its left sockets need a complete loop from + to \u2212%s." % via}
+		if graph.wire_to(id, 1) < 0 or graph.wire_from(id, 1) < 0:
+			return {"id": id, "label": "switch side not in a loop",
+				"text": "The relay's switch side isn't in a loop. The coil only works the switch; it doesn't power the bulb. The bulb needs its own loop through the right sockets: + \u2192 relay switch \u2192 bulb \u2192 \u2212."}
+	return {}
 
 
 static func _bulb_states(b: Bead) -> Array:
