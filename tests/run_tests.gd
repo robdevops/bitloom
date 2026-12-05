@@ -87,6 +87,23 @@ func _test_power() -> void:
 	_check(_near(s["battery_i"], 2.0), "parallel battery current 2 A")
 	# junctions: two wires on one socket are allowed in circuits
 	_check(g.wires_at("src", false, 0) == 2, "a socket can take two wires")
+	# parallel wire currents: each branch wire carries its own bulb's 1 A
+	var par_ok := true
+	for k in g.wires.size():
+		par_ok = par_ok and _near(s["wire_i"][k], 1.0 if g.wires[k]["from"] != "src" and g.wires[k]["to"] != "goal" else 1.0)
+	_check(par_ok, "parallel: every wire carries 1 A")
+	# a switch bypassed by a direct wire: the bulb's current all takes the
+	# direct wire, and the wire from the open switch carries none
+	var bp := _power_level(2).new_graph()
+	var bsw := bp.add_block("switch", "sw=A", Vector2.ZERO)
+	var bbl := bp.add_block("bulb", "L1", Vector2.ZERO)
+	bp.connect_ports("src", 0, bsw, 0)
+	bp.connect_ports("src", 0, bbl, 0)
+	bp.connect_ports(bsw, 0, bbl, 0)
+	bp.connect_ports(bbl, 0, "goal", 0)
+	var bs := PowerSolver.solve(bp, _power_level(2), {"A": 0})
+	_check(_near(bs["wire_i"][0], 0.0) and _near(bs["wire_i"][2], 0.0), "bypassed open switch: its wires carry no current")
+	_check(_near(bs["wire_i"][1], 1.0) and _near(bs["wire_i"][3], 1.0), "bypassed open switch: direct wire carries the bulb's 1 A")
 	# a bare wire from + to - is a short circuit and never a win
 	var w := lv.new_graph()
 	w.connect_ports("src", 0, "goal", 0)

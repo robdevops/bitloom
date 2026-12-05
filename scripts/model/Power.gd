@@ -217,7 +217,6 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 				live[b] = true
 				grew = true
 
-	var term_amps := {} # terminal -> current through the part it belongs to
 	for part in parts:
 		var a := _find(uf, part[2])
 		var b := _find(uf, part[3])
@@ -228,8 +227,6 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 			out["coil"][part[0]] = amps
 		else:
 			out["amps"][part[0]] = amps
-		term_amps[part[2]] = absf(amps)
-		term_amps[part[3]] = absf(amps)
 		out["volts"][part[0] + (":c" if part[1] == "coil" else "")] = [va, vb]
 		if a == plus:
 			out["battery_i"] += amps
@@ -239,15 +236,55 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 	for w in g.wires:
 		var r := _find(uf, _key(w["from"], false, w["fp"]))
 		out["wire_v"].append(volt.call(r) if live.has(r) and (index.has(r) or r == plus or r == minus) else NAN)
-		var tk := _key(w["to"], true, w["tp"])
-		var fk := _key(w["from"], false, w["fp"])
-		var amps := 0.0
-		if w["to"] != CircuitGraph.GOAL and term_amps.has(tk):
-			amps = term_amps[tk] / maxi(1, g.wires_at(w["to"], true, w["tp"]))
-		elif term_amps.has(fk):
-			amps = term_amps[fk] / maxi(1, g.wires_at(w["from"], false, w["fp"]))
-		out["wire_i"].append(amps)
+	out["wire_i"] = _wire_currents(g, parts, out["amps"], out["coil"], out["battery_i"])
 	return out
+
+
+## The current along each wire. Every terminal takes or gives current (a part
+## draws its current in at one end and lets it out at the other; the battery
+## pushes it out of + and takes it back at -), and the wires must carry it
+## between them. Peeling wires off from the ends of each chain gives each
+## wire's share exactly, so a wire to an open switch carries nothing. Wires
+## that close a loop of plain wire share nothing (0).
+static func _wire_currents(g: CircuitGraph, parts: Array, amps: Dictionary, coil: Dictionary, battery_i: float) -> Array:
+	var inj := {"+": battery_i, "-": -battery_i}
+	for part in parts:
+		var i: float = coil.get(part[0], 0.0) if part[1] == "coil" else amps.get(part[0], 0.0)
+		inj[part[2]] = inj.get(part[2], 0.0) - i
+		inj[part[3]] = inj.get(part[3], 0.0) + i
+	var ends: Array = [] # per wire: [from terminal, to terminal]
+	var edges := {} # terminal -> wire indexes still to settle
+	for k in g.wires.size():
+		var w: Dictionary = g.wires[k]
+		var a := _key(w["from"], false, w["fp"])
+		var b := _key(w["to"], true, w["tp"])
+		ends.append([a, b])
+		if a == b:
+			continue
+		for t in [a, b]:
+			if not edges.has(t):
+				edges[t] = []
+			edges[t].append(k)
+	var flow: Array = []
+	flow.resize(g.wires.size())
+	flow.fill(0.0)
+	var grew := true
+	while grew:
+		grew = false
+		for t in edges.keys():
+			var list: Array = edges[t]
+			if list.size() != 1:
+				continue
+			var k: int = list[0]
+			var other: String = ends[k][1] if ends[k][0] == t else ends[k][0]
+			var push: float = inj.get(t, 0.0)
+			flow[k] = absf(push)
+			inj[other] = inj.get(other, 0.0) + push
+			inj[t] = 0.0
+			list.clear()
+			(edges[other] as Array).erase(k)
+			grew = true
+	return flow
 
 
 ## Solves mat * x = rhs (partial pivoting). Tiny systems, so plain arrays are fine.
