@@ -15,6 +15,7 @@ var _tools: Array[ToolButton] = []
 var tool_w := TOOL_W_MIN ## toolbar width: grows to two columns when there are many blocks
 var _btn_back: PillButton
 var _btn_run: PillButton
+var _btn_next: PillButton ## shown whenever this puzzle has been solved before
 var _btn_clear: PillButton
 var _btn_hint: PillButton
 var _btn_info: PillButton
@@ -65,6 +66,13 @@ func _ready() -> void:
 	_btn_run.text_color = Art.INK
 	_btn_run.font_size = 17
 	_btn_run.pressed.connect(_on_run)
+	var last := index + 1 >= Game.levels.size()
+	_btn_next = PillButton.make("Levels" if last else "Next", "levels" if last else "next", Vector2(96, 40), Art.ACCENT)
+	_btn_next.text_color = Art.INK
+	_btn_next.font_size = 15
+	_btn_next.pressed.connect(_go_next)
+	add_child(_btn_next)
+	_update_next()
 	for b in [_btn_back, _btn_info, _btn_hint, _btn_clear, _btn_run]:
 		if b != _btn_run:
 			b.font_size = 15
@@ -107,7 +115,9 @@ func _layout() -> void:
 	stage.set_meta("base_x", tool_w)
 	_btn_back.position = Vector2(10, 7)
 	var x := w - 10.0
-	for b in [_btn_run, _btn_clear, _btn_hint, _btn_info]:
+	for b in [_btn_run, _btn_next, _btn_clear, _btn_hint, _btn_info]:
+		if not b.visible:
+			continue
 		x -= b.size.x
 		b.position = Vector2(x, 7)
 		x -= 8.0
@@ -210,10 +220,7 @@ func _on_run() -> void:
 	match _state:
 		"won":
 			# Run turns into Next after a win, so the next puzzle is one tap away
-			if index + 1 < Game.levels.size():
-				main.show_puzzle(index + 1)
-			else:
-				_go_back()
+			_go_next()
 		"running", "done":
 			stage.stop_run()
 			Sfx.play("unplug")
@@ -228,12 +235,33 @@ func _on_run() -> void:
 			_set_state("running")
 
 
-func _set_state(s: String) -> void:
-	_state = s
-	if s != "won" and _win_banner != null:
+func _go_next() -> void:
+	if index + 1 < Game.levels.size():
+		main.show_puzzle(index + 1)
+	else:
+		_go_back()
+
+
+## Once a puzzle has been solved, Next stays available. While Run itself
+## reads Next (just after a win) the separate button would be a duplicate.
+func _update_next() -> void:
+	_btn_next.visible = Game.get_stars(index) > 0 and _state != "won"
+	if is_inside_tree() and _toast != null:
+		_layout()
+
+
+func _dismiss_win_banner() -> void:
+	if _win_banner != null:
 		var b := _win_banner
 		_win_banner = null
 		create_tween().tween_property(b, "modulate:a", 0.0, 0.2).finished.connect(b.queue_free)
+
+
+func _set_state(s: String) -> void:
+	_state = s
+	_update_next()
+	if s != "won":
+		_dismiss_win_banner()
 	match s:
 		"won":
 			var last := index + 1 >= Game.levels.size()
@@ -368,8 +396,13 @@ func toast(t: String, secs := 4.0) -> void:
 
 ## Any tap dismisses a showing tip or error; the tap still goes on to do its job.
 func _input(ev: InputEvent) -> void:
-	if (ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.pressed and _toast.modulate.a > 0.05:
+	if not ((ev is InputEventMouseButton or ev is InputEventScreenTouch) and ev.pressed):
+		return
+	if _toast.modulate.a > 0.05:
 		dismiss_toast()
+	# a tap outside the score card puts it away; Next stays on the Run button
+	if _win_banner != null and not _win_banner.get_global_rect().has_point(ev.position):
+		_dismiss_win_banner()
 
 
 func dismiss_toast() -> void:
@@ -660,7 +693,7 @@ func _show_brief() -> void:
 func _show_win_banner(stars: int, used: int) -> void:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _pad(Art.stylebox(Art.PANEL, 22, Art.GOLD, 2, 18), 30, 18))
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.offset_transform_enabled = true
 	card.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	card.accessibility_live = AccessibilityServer.LIVE_POLITE
@@ -686,6 +719,24 @@ func _show_win_banner(stars: int, used: int) -> void:
 	var ml := _label(msg, 17, Art.MUTED, false, 460)
 	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(ml)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	var last := index + 1 >= Game.levels.size()
+	var tweak := PillButton.make("Keep tweaking", "", Vector2(170, 52))
+	tweak.font_size = 17
+	tweak.pressed.connect(_dismiss_win_banner)
+	var nxt := PillButton.make("Levels" if last else "Next", "levels" if last else "next", Vector2(150, 52), Art.ACCENT)
+	nxt.text_color = Art.INK
+	nxt.font_size = 18
+	nxt.pressed.connect(_go_next)
+	row.add_child(tweak)
+	row.add_child(nxt)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 8)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(gap)
+	vb.add_child(row)
 	add_child(card)
 	card.reset_size()
 	card.position = Vector2(tool_w + (size.x - tool_w) * 0.5 - card.size.x * 0.5, TOP + Stage.STRIP_H + 30)

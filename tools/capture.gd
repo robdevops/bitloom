@@ -62,6 +62,19 @@ func _ready() -> void:
 	await _wait(1.6)
 	await _shot("06_complete")
 	print("CHECK run button turns into Next: ", p._state == "won" and p._btn_run.text == "Next")
+	print("CHECK score card has Next: ", _find_text(p._win_banner, "Next") != null)
+	var away := InputEventMouseButton.new()
+	away.button_index = MOUSE_BUTTON_LEFT
+	away.pressed = true
+	away.position = Vector2(p.size.x - 60, p.size.y - 60)
+	p._input(away)
+	await _wait(0.3)
+	print("CHECK tap away hides card, Run still Next: ", p._win_banner == null and p._btn_run.text == "Next")
+	p.stage.run_reset.emit() # the player edits the solved board
+	await _wait(0.2)
+	print("CHECK solved puzzle keeps a Next button: ", p._btn_next.visible and p._btn_run.text == "Run")
+	await _shot("06a_next_after_edit")
+	p._set_state("won")
 	p._on_run()
 	await _wait(0.6)
 	print("CHECK Next opens the next puzzle: ", main.current.index == 8)
@@ -211,6 +224,18 @@ func _input_check() -> void:
 	await _wait(0.8)
 	print("CHECK long-press deletes: ", st.graph.user_blocks().is_empty() and st.graph.wires.is_empty())
 	print("CHECK tool count restored: ", p._tools[0].remaining == 1)
+
+
+func _find_text(n: Node, t: String) -> Node:
+	if n == null:
+		return null
+	if n is PillButton and (n as PillButton).text == t:
+		return n
+	for c in n.get_children():
+		var f := _find_text(c, t)
+		if f != null:
+			return f
+	return null
 
 
 func _find(n: Node, acc: String) -> Node:
