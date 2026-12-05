@@ -211,8 +211,8 @@ power_level(8, "08_either_switch.json", "Either Switch", "Switches in parallel m
   {"switch": ["sw=A", "sw=B"]})
 
 power_level(9, "09_inverter.json", "Inverter", "Relays make NOT",
-  "A {switch} follows its letter: A on, light on. Here the light must do the opposite of A, so you need a {relay}. Put its coil in A's loop, and the bulb in a second loop through its switch side. Tap the relay to set it to 'power opens': now when A comes on, the light goes off. That's a NOT gate.",
-  "Loop 1, the signal: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2, the light: + to the relay's switch side (set to 'power opens'), then to the {bulb}, bulb to −.",
+  "A {switch} follows its letter: A on, light on. Here the light must do the opposite of A, so you need a {relay}. Put its coil in A's loop, and the bulb in a second loop through its switch side. Tap the relay to set it to 'normally closed' (NC). 'Normally' means with no power on its coil: an NC relay lets current through until its coil is powered, then it opens. So when A comes on, the light goes off. That's a NOT gate.",
+  "Loop 1, the signal: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2, the light: + to the relay's switch side (set to 'normally closed'), then to the {bulb}, bulb to −.",
   ["A"], ["L1"], ["0", "1", "1", "0"], ["L", "X", "X", "L"], {"bulb": 1, "switch": 1, "relay": 1}, [3, 3], ["relay"],
   [blk("b1", "switch", "sw=A", -200, 90), blk("b2", "relay", "relay=NC", -58, 220), blk("b3", "bulb", "L1", 100, 350)],
   [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0],
@@ -220,7 +220,7 @@ power_level(9, "09_inverter.json", "Inverter", "Relays make NOT",
 
 power_level(10, "10_changeover.json", "Changeover", "One switch, two outcomes",
   "Railway signals and two-way lights use a changeover: when A is off, L1 shines; when A is on, L1 goes out and L2 shines. One switch drives both a bulb and a {relay}'s coil, and the relay's switch side, in a loop of its own, flips the other bulb.",
-  "+ to {switch} A. From A, one wire to {bulb} L2 and one to the {relay}'s coil, both back to −. Then + through the relay's switch side ('power opens') to {bulb} L1 and on to −.",
+  "+ to {switch} A. From A, one wire to {bulb} L2 and one to the {relay}'s coil, both back to −. Then + through the relay's switch side (set to 'normally closed') to {bulb} L1 and on to −.",
   ["A"], ["L1", "L2"], ["0", "1", "0", "1"], [["L", "X"], ["X", "L"], ["L", "X"], ["X", "L"]],
   {"bulb": 2, "switch": 1, "relay": 1}, [4, 4], [],
   [blk("b1", "switch", "sw=A", -200, 60), blk("b2", "bulb", "L2", -260, 240), blk("b3", "relay", "relay=NC", -58, 200),
@@ -288,8 +288,8 @@ def relay_level(n, fname, title, concept, brief, hint, inputs, fn, tools, stars,
                 options, pack="relay", require=require, table=tt(inputs + ["Q"], fn, k))
 
 relay_level(1, "01_relay_not.json", "NOT from a Relay", "The first gate",
-  "From here on, think of a wire as carrying a 1 (joined to +) or a 0 (not). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a {relay} set to 'power opens', lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
-  "+ to {switch} A, A to the {relay}'s coil, coil to −. Then + to the relay's switch side (set to 'power opens'), on to {bulb} Q, and Q to −.",
+  "From here on, think of a wire as carrying a 1 (joined to +) or a 0 (not). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a normally closed (NC) {relay}, lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
+  "+ to {switch} A, A to the {relay}'s coil, coil to −. Then + to the relay's switch side (set to 'normally closed'), on to {bulb} Q, and Q to −.",
   ["A"], lambda a: 1 - a, {"bulb": 1, "switch": 1, "relay": 1}, [3, 3],
   [blk("s1", "switch", "sw=A", -220, 80), blk("r1", "relay", "relay=NC", -75, 210), blk("q", "bulb", "Q", 60, 350)],
   A_COIL + [["src", 0, "r1", 1], ["r1", 1, "q", 0], ["q", 0, "goal", 0]], require={"relay": 1})
@@ -313,8 +313,8 @@ relay_level(3, "03_relay_or.json", "OR from Relays", "Two relays side by side",
   require={"relay": 2}, options=SW2)
 
 relay_level(4, "04_relay_nand.json", "NAND from Relays", "Not both",
-  "NAND means NOT AND: Q is 0 only when A and B are both 1. Set both relays to 'power opens', so each one lets current through until its switch comes on. Then give the lamp two ways through, side by side. The lamp only goes dark when both ways are opened.",
-  "Coils as before. Set both {relay}s to 'power opens'. The lamp's loop: + into both relays' switch sides, both on to {bulb} Q, then −.",
+  "NAND means NOT AND: Q is 0 only when A and B are both 1. Set both relays to 'normally closed' (NC), so each one lets current through until its switch comes on. Then give the lamp two ways through, side by side. The lamp only goes dark when both ways are opened.",
+  "Coils as before. Set both {relay}s to 'normally closed'. The lamp's loop: + into both relays' switch sides, both on to {bulb} Q, then −.",
   ["A", "B"], lambda a, b: 1 - (a & b), {"bulb": 1, "switch": 2, "relay": 2}, [5, 5],
   [blk("s1", "switch", "sw=A", -380, 60), blk("s2", "switch", "sw=B", 190, 60), blk("r1", "relay", "relay=NC", -240, 210),
    blk("r2", "relay", "relay=NC", 20, 210), blk("q", "bulb", "Q", -60, 380)],
@@ -322,8 +322,8 @@ relay_level(4, "04_relay_nand.json", "NAND from Relays", "Not both",
   require={"relay": 2}, options=SW2)
 
 relay_level(5, "05_relay_nor.json", "NOR from Relays", "Neither",
-  "NOR means NOT OR: Q is 1 only when A and B are both 0. Use 'power opens' relays again, but this time one after the other. Either switch coming on opens its relay and breaks the lamp's only path.",
-  "Coils as before, both {relay}s set to 'power opens'. The lamp's loop: + into the first relay's switch side, on into the second's, then {bulb} Q, then −.",
+  "NOR means NOT OR: Q is 1 only when A and B are both 0. Use normally closed (NC) relays again, but this time one after the other. Either switch coming on opens its relay and breaks the lamp's only path.",
+  "Coils as before, both {relay}s set to 'normally closed'. The lamp's loop: + into the first relay's switch side, on into the second's, then {bulb} Q, then −.",
   ["A", "B"], lambda a, b: 1 - (a | b), {"bulb": 1, "switch": 2, "relay": 2}, [5, 5],
   [blk("s1", "switch", "sw=A", -330, 60), blk("s2", "switch", "sw=B", -330, 220), blk("r1", "relay", "relay=NC", -90, 130),
    blk("r2", "relay", "relay=NC", -90, 290), blk("q", "bulb", "Q", 130, 400)],
@@ -350,8 +350,8 @@ relay_level(7, "07_transistor_nand.json", "Transistor NAND", "The gate inside ev
   require={"transistor": 2}, options={"switch": ["sw=A", "sw=B"], "resistor": ["r=2", "r=6"]})
 
 relay_level(8, "08_relay_xor.json", "XOR from Relays", "One or the other, not both",
-  "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path for each. Give every path two relay switch sides in a row, so each switch works two relays: one that closes with power and one that opens. Early computers were rooms full of relays wired exactly like this.",
-  "{switch} A works two {relay} coils, and so does B. Path 1: + through a 'power closes' relay of A, then a 'power opens' relay of B, to {bulb} Q. Path 2: + through a 'power opens' relay of A, then a 'power closes' relay of B, to Q. Q to −.",
+  "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path for each. Give every path two relay switch sides in a row, so each switch works two relays: one normally open (NO) and one normally closed (NC). Early computers were rooms full of relays wired exactly like this.",
+  "{switch} A works two {relay} coils, and so does B. Path 1: + through a normally open (NO) relay of A, then a normally closed (NC) relay of B, to {bulb} Q. Path 2: + through an NC relay of A, then an NO relay of B, to Q. Q to −.",
   ["A", "B"], lambda a, b: a ^ b, {"bulb": 1, "switch": 2, "relay": 4}, [7, 7],
   [blk("s1", "switch", "sw=A", -520, 50), blk("s2", "switch", "sw=B", 380, 50),
    blk("r1", "relay", "relay=NO", -450, 170), blk("r3", "relay", "relay=NC", -60, 170),

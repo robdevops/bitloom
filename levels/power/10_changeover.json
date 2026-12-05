@@ -4,7 +4,7 @@
   "title": "Changeover",
   "concept": "One switch, two outcomes",
   "brief": "Railway signals and two-way lights use a changeover: when A is off, L1 shines; when A is on, L1 goes out and L2 shines. One switch drives both a bulb and a {relay}'s coil, and the relay's switch side, in a loop of its own, flips the other bulb.",
-  "hint": "+ to {switch} A. From A, one wire to {bulb} L2 and one to the {relay}'s coil, both back to −. Then + through the relay's switch side ('power opens') to {bulb} L1 and on to −.",
+  "hint": "+ to {switch} A. From A, one wire to {bulb} L2 and one to the {relay}'s coil, both back to −. Then + through the relay's switch side (set to 'normally closed') to {bulb} L1 and on to −.",
   "battery": 6,
   "inputs": [
     "A"

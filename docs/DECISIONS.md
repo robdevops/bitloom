@@ -55,3 +55,7 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **Unknown saved puzzles are kept in the save file** and written back.
 - **The test tools use their own save files** (`progress_capture.cfg`, `progress_fuzz.cfg`), next to the real one.
 - **Tests that need the autoloads** (the board) run in a second step, `_finish()`, in `tests/run_tests.gd`. A new helper file, `scripts/ui/PuzzleLogic.gd`, holds puzzle-screen logic that tests can reach.
+
+## Relay wording
+
+- **Relays use the real terms.** The setting reads "normally open" (NO) and "normally closed" (NC) on the block, in place of my earlier "power closes" and "power opens". The relay's card and the Inverter brief explain that "normally" means with no power on the coil. The stored values (`relay=NO`, `relay=NC`) did not change.

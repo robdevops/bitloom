@@ -3,7 +3,7 @@
   "pack": "relay",
   "title": "NAND from Relays",
   "concept": "Not both",
-  "brief": "NAND means NOT AND: Q is 0 only when A and B are both 1. Set both relays to 'power opens', so each one lets current through until its switch comes on. Then give the lamp two ways through, side by side. The lamp only goes dark when both ways are opened.",
+  "brief": "NAND means NOT AND: Q is 0 only when A and B are both 1. Set both relays to 'normally closed' (NC), so each one lets current through until its switch comes on. Then give the lamp two ways through, side by side. The lamp only goes dark when both ways are opened.",
   "table": {
     "heads": [
       "A",
@@ -33,7 +33,7 @@
       ]
     ]
   },
-  "hint": "Coils as before. Set both {relay}s to 'power opens'. The lamp's loop: + into both relays' switch sides, both on to {bulb} Q, then −.",
+  "hint": "Coils as before. Set both {relay}s to 'normally closed'. The lamp's loop: + into both relays' switch sides, both on to {bulb} Q, then −.",
   "battery": 6,
   "inputs": [
     "A",

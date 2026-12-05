@@ -3,7 +3,7 @@
   "pack": "relay",
   "title": "NOR from Relays",
   "concept": "Neither",
-  "brief": "NOR means NOT OR: Q is 1 only when A and B are both 0. Use 'power opens' relays again, but this time one after the other. Either switch coming on opens its relay and breaks the lamp's only path.",
+  "brief": "NOR means NOT OR: Q is 1 only when A and B are both 0. Use normally closed (NC) relays again, but this time one after the other. Either switch coming on opens its relay and breaks the lamp's only path.",
   "table": {
     "heads": [
       "A",
@@ -33,7 +33,7 @@
       ]
     ]
   },
-  "hint": "Coils as before, both {relay}s set to 'power opens'. The lamp's loop: + into the first relay's switch side, on into the second's, then {bulb} Q, then −.",
+  "hint": "Coils as before, both {relay}s set to 'normally closed'. The lamp's loop: + into the first relay's switch side, on into the second's, then {bulb} Q, then −.",
   "battery": 6,
   "inputs": [
     "A",

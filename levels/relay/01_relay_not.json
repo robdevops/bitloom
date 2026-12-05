@@ -3,7 +3,7 @@
   "pack": "relay",
   "title": "NOT from a Relay",
   "concept": "The first gate",
-  "brief": "From here on, think of a wire as carrying a 1 (joined to +) or a 0 (not). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a {relay} set to 'power opens', lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
+  "brief": "From here on, think of a wire as carrying a 1 (joined to +) or a 0 (not). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a normally closed (NC) {relay}, lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
   "table": {
     "heads": [
       "A",
@@ -20,7 +20,7 @@
       ]
     ]
   },
-  "hint": "+ to {switch} A, A to the {relay}'s coil, coil to −. Then + to the relay's switch side (set to 'power opens'), on to {bulb} Q, and Q to −.",
+  "hint": "+ to {switch} A, A to the {relay}'s coil, coil to −. Then + to the relay's switch side (set to 'normally closed'), on to {bulb} Q, and Q to −.",
   "battery": 6,
   "inputs": [
     "A"

@@ -136,7 +136,7 @@ const DEFS := {
 	},
 	"relay": {
 		"name": "Relay", "inputs": ["coil", "switch"], "outputs": ["coil", "switch"], "cat": "control", "sub": "",
-		"desc": "Two separate circuits in one box. Current through the coil (left sockets) makes a magnet, and the magnet moves the switch (right sockets), which sits in a loop of its own. It closes while the coil is powered, or opens if set to 'power opens'. Relays were the first computer logic.",
+		"desc": "Two separate circuits in one box. Current through the coil (left sockets) makes a magnet, and the magnet moves the switch (right sockets), which sits in a loop of its own. 'Normally' means with no power on the coil. A normally open (NO) relay is open until the coil is powered, then it closes. A normally closed (NC) relay is closed until the coil is powered, then it opens. Tap it to choose. Relays were the first computer logic.",
 	},
 	"diode": {
 		"name": "Diode", "inputs": ["in"], "outputs": ["out"], "cat": "control", "sub": "one way only",
@@ -413,9 +413,9 @@ static func param_label(param: String) -> Array:
 	if param.begins_with("sw="):
 		return ["switch " + param.substr(3), ""]
 	if param == "relay=NO":
-		return ["power closes", ""]
+		return ["normally open", ""]
 	if param == "relay=NC":
-		return ["power opens", ""]
+		return ["normally closed", ""]
 	return [param, ""]
 
 

@@ -3,8 +3,8 @@
   "pack": "power",
   "title": "Inverter",
   "concept": "Relays make NOT",
-  "brief": "A {switch} follows its letter: A on, light on. Here the light must do the opposite of A, so you need a {relay}. Put its coil in A's loop, and the bulb in a second loop through its switch side. Tap the relay to set it to 'power opens': now when A comes on, the light goes off. That's a NOT gate.",
-  "hint": "Loop 1, the signal: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2, the light: + to the relay's switch side (set to 'power opens'), then to the {bulb}, bulb to −.",
+  "brief": "A {switch} follows its letter: A on, light on. Here the light must do the opposite of A, so you need a {relay}. Put its coil in A's loop, and the bulb in a second loop through its switch side. Tap the relay to set it to 'normally closed' (NC). 'Normally' means with no power on its coil: an NC relay lets current through until its coil is powered, then it opens. So when A comes on, the light goes off. That's a NOT gate.",
+  "hint": "Loop 1, the signal: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2, the light: + to the relay's switch side (set to 'normally closed'), then to the {bulb}, bulb to −.",
   "battery": 6,
   "inputs": [
     "A"
