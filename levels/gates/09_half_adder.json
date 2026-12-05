@@ -4,6 +4,50 @@
   "title": "Half Adder",
   "concept": "Adding two bits",
   "brief": "Computers add with gates. In binary, 1 + 1 = 10 (that's binary for two, not ten): the sum (S) digit is 0 and a 1 carries (C) to the next column. S is 1 when exactly one input is 1 (an {xor}), and C is 1 when both are (an {and}). The GOAL has two sockets, S and C.",
+  "table": {
+    "heads": [
+      "A",
+      "B",
+      "C",
+      "S",
+      "A+B"
+    ],
+    "outs": [
+      2,
+      3
+    ],
+    "rows": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "0"
+      ],
+      [
+        0,
+        1,
+        0,
+        1,
+        "1"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "1"
+      ],
+      [
+        1,
+        1,
+        1,
+        0,
+        "2"
+      ]
+    ],
+    "caption": "Read C then S as one binary number: the answer to A + B. 1 + 1 gives C=1, S=0, which is 10, binary for 2."
+  },
   "hint": "{branch} A and B. One copy of each into an {xor} for S, the other copies into an {and} for C.",
   "inputs": [
     "A",
@@ -54,7 +98,10 @@
     "and": 1,
     "branch": 2
   },
-  "stars": [4, 5],
+  "stars": [
+    4,
+    5
+  ],
   "new_blocks": [],
   "solution": {
     "blocks": [

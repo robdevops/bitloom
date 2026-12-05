@@ -1000,7 +1000,12 @@ func _show_brief() -> void:
 		var tt := _TruthTable.new()
 		tt.heads = level.table.get("heads", [])
 		tt.rows = level.table.get("rows", [])
+		tt.cat_name = "memory" if level.is_memory() else "gate"
+		for o in level.table.get("outs", []):
+			tt.outs.append(int(o))
 		trow.add_child(tt)
+		if level.table.has("caption"):
+			trow.add_child(Chips.rich(level.table["caption"], 17, Art.MUTED, 360))
 		vb.add_child(trow)
 	for t in level.new_blocks:
 		var row := HBoxContainer.new()
@@ -1114,6 +1119,9 @@ class _TruthTable extends Control:
 	var type := "" ## a gate type, or "" with heads and rows given directly
 	var heads: Array = []
 	var rows: Array = []
+	var outs: Array = [] ## highlighted (output) columns; default: the last one
+	var cat_name := "gate" ## colour for a table that isn't a gate's
+	var _cw: Array = []
 
 	func _ready() -> void:
 		if type != "":
@@ -1126,38 +1134,45 @@ class _TruthTable extends Control:
 				for a in 2:
 					for b in 2:
 						rows.append([a, b, BlockDefs.gate(type, a, b)])
-		custom_minimum_size = Vector2(_w() + 4, RH * (rows.size() + 1) + 4)
+		if outs.is_empty():
+			outs = [heads.size() - 1]
+		# columns are CW wide, wider for words like "keeps"
+		for c in heads.size():
+			var w := CW
+			for r in rows:
+				w = maxf(w, Art.text_width(_cell(r[c]), 16, Art.bold()) + 22.0)
+			_cw.append(w)
+		custom_minimum_size = Vector2(_x(heads.size()) + 4, RH * (rows.size() + 1) + 4)
 		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
-	## Every column is CW wide; the last one widens for words like "keeps".
-	func _last_w() -> float:
-		var w := CW
-		for r in rows:
-			w = maxf(w, Art.text_width(str(r[r.size() - 1]), 16, Art.bold()) + 22.0)
-		return w
+	func _x(c: int) -> float:
+		var x := 2.0
+		for k in c:
+			x += _cw[k]
+		return x
 
-	func _w() -> float:
-		return CW * (heads.size() - 1) + _last_w()
+	static func _cell(v) -> String:
+		return str(v) if typeof(v) == TYPE_STRING else str(int(v))
 
 	func _draw() -> void:
-		var cat: Color = Art.CATS[BlockDefs.get_def(type)["cat"]] if type != "" else Art.CATS[BlockDefs.get_def("dff")["cat"]]
-		var w := _w()
+		var cat: Color = Art.CATS[BlockDefs.get_def(type)["cat"] if type != "" else cat_name]
+		var w: float = _x(heads.size()) - 2.0
 		var h := RH * (rows.size() + 1)
-		var box := Rect2(2, 2, w, h)
-		Art.panel(self, box, Art.BG, 8, Art.PANEL_LINE, 1)
-		var out_col := Rect2(2 + CW * (heads.size() - 1), 2, _last_w(), h)
-		Art.panel(self, out_col, Color(cat, 0.22), 8)
+		Art.panel(self, Rect2(2, 2, w, h), Art.BG, 8, Art.PANEL_LINE, 1)
+		var o0: int = outs.min()
+		var o1: int = outs.max()
+		Art.panel(self, Rect2(_x(o0), 2, _x(o1 + 1) - _x(o0), h), Color(cat, 0.22), 8)
 		for c in heads.size():
-			var x := 2 + (CW * (c + 0.5) if c < heads.size() - 1 else CW * c + _last_w() * 0.5)
-			Art.text(self, Vector2(x, 2 + RH * 0.5), heads[c], 13, cat.lightened(0.3) if c == heads.size() - 1 else Art.MUTED, 0, Art.bold())
+			var x: float = _x(c) + _cw[c] * 0.5
+			Art.text(self, Vector2(x, 2 + RH * 0.5), str(heads[c]), 13, cat.lightened(0.3) if c in outs else Art.MUTED, 0, Art.bold())
 		draw_line(Vector2(2, 2 + RH), Vector2(2 + w, 2 + RH), Art.PANEL_LINE, 1.0)
 		for r in rows.size():
 			var y := 2 + RH * (r + 1.5)
 			for c in heads.size():
 				var v = rows[r][c]
-				var x := 2 + (CW * (c + 0.5) if c < heads.size() - 1 else CW * c + _last_w() * 0.5)
-				var one: bool = typeof(v) != TYPE_STRING and int(v) == 1
-				Art.text(self, Vector2(x, y), str(int(v)) if typeof(v) != TYPE_STRING else str(v), 16, Art.GOLD if one else (Art.TEXT if typeof(v) == TYPE_STRING else Art.MUTED), 0, Art.bold())
+				var word := typeof(v) == TYPE_STRING
+				var one: bool = not word and int(v) == 1
+				Art.text(self, Vector2(_x(c) + _cw[c] * 0.5, y), _cell(v), 16, Art.GOLD if one else (Art.TEXT if word else Art.MUTED), 0, Art.bold())
 
 
 class _StarRow extends Control:
