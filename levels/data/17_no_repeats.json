@@ -3,7 +3,7 @@
   "title": "No Repeats",
   "concept": "set(): one of each",
   "brief": "A set holds each thing only once. {unique} works like set(): the first bead of each colour gets through, and any repeat is dropped.",
-  "hint": "One {unique} from IN to GOAL.",
+  "hint": "One {unique} from INPUT to GOAL.",
   "source": [
     "r",
     "b",

@@ -1,10 +1,10 @@
 class_name Runner
 extends RefCounted
-## Plays back an evaluated circuit as an animation: beads leave the IN
+## Plays back an evaluated circuit as an animation: beads leave the INPUT
 ## strip, glide along wires, wait inside blocks that need every bead
 ## (Sort, Reverse...) and drop into goal slots.
 
-const LEAD := 0.3 ## seconds to move from the IN strip to the IN socket
+const LEAD := 0.3 ## seconds to move from the INPUT strip to the INPUT socket
 const LAND := 0.3 ## seconds to drop from the GOAL socket into a slot
 const QUEUE_HOLD := 0.45 ## holds longer than this show beads queued inside the block
 

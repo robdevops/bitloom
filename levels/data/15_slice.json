@@ -3,7 +3,7 @@
   "title": "Slice",
   "concept": "Slicing: beads[1:4]",
   "brief": "Python counts positions from 0, so the first bead is at position 0. {slice} keeps a range of positions: beads[1:4] keeps positions 1, 2 and 3. The position after the colon is where it stops, and it isn't included.",
-  "hint": "One {slice} set to [1:4], from IN to GOAL.",
+  "hint": "One {slice} set to [1:4], from INPUT to GOAL.",
   "source": [
     "r",
     "o",

@@ -3,7 +3,7 @@
   "pack": "power",
   "title": "Switch On",
   "concept": "Opening and closing a loop",
-  "brief": "A {switch} opens and closes the loop. When it's open there's a gap, so no current can flow anywhere in that loop. The IN strip shows when switch A is on (1) and off (0). Make the bulb follow the switch.",
+  "brief": "A {switch} opens and closes the loop. When it's open there's a gap, so no current can flow anywhere in that loop. The INPUT strip shows when switch A is on (1) and off (0). Make the bulb follow the switch.",
   "hint": "+ to the {switch}, the switch to the {bulb}, the bulb to −. All in one loop.",
   "battery": 6,
   "inputs": [

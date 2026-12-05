@@ -1,6 +1,6 @@
 class_name CircuitGraph
 extends RefCounted
-## A circuit: blocks joined by wires, from the IN strip to the GOAL strip.
+## A circuit: blocks joined by wires, from the INPUT strip to the GOAL strip.
 ##
 ## Evaluation treats every block as a pure function from input bead streams
 ## to output bead streams, run in topological order. Alongside the result it
@@ -10,14 +10,14 @@ extends RefCounted
 
 const SRC := "src"
 const GOAL := "goal"
-const START_T := 0.55 ## when the first bead leaves the IN strip
+const START_T := 0.55 ## when the first bead leaves the INPUT strip
 const GAP := 0.3 ## minimum spacing between beads leaving one port
 const DELAY := 0.22 ## time a bead spends inside a streaming block
 
 var blocks: Dictionary = {} # id -> {"type", "param", "pos": Vector2 (board coords)}
 var wires: Array = [] # [{"from", "fp", "to", "tp"}]
 var _next := 1
-## Sockets on the IN and GOAL strips (Gate House puzzles have several).
+## Sockets on the INPUT and GOAL strips (Gate House puzzles have several).
 var n_src := 1
 var n_goal := 1
 ## Power Plant: a socket can take several wires (a junction), like real wiring.
@@ -80,7 +80,7 @@ func user_blocks() -> Array:
 	return out
 
 
-## The blocks that count towards the score: those on a wired path from IN to
+## The blocks that count towards the score: those on a wired path from INPUT to
 ## GOAL. Blocks left lying about, or wired up but going nowhere, change nothing,
 ## so they cost nothing; every block in the working circuit counts.
 func scored_blocks() -> Array:

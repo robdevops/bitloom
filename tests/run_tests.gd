@@ -34,8 +34,8 @@ func _test_scoring() -> void:
 	# a block lying on the board, unwired: free
 	g.add_block("reverse", "", Vector2(900, 900), "loose")
 	_check(g.scored_blocks().size() == n, "scoring: unwired block is free")
-	# wired from IN but going nowhere: free
-	g.multi = true # a second wire from IN, keeping the solution's own
+	# wired from INPUT but going nowhere: free
+	g.multi = true # a second wire from INPUT, keeping the solution's own
 	g.connect_ports(CircuitGraph.SRC, 0, "loose", 0)
 	_check(g.scored_blocks().size() == n, "scoring: dead-end block is free")
 	_check(lvl.star_rating(g.scored_blocks().size()) == 3, "scoring: still 3 stars with loose blocks")
@@ -149,7 +149,7 @@ func _keys(beads: Array) -> String:
 	return " ".join(parts)
 
 
-## Runs one block between IN and GOAL. `wiring` maps out ports to in ports.
+## Runs one block between INPUT and GOAL. `wiring` maps out ports to in ports.
 func _run_single(type: String, param: String, specs: Array, wiring := {0: 0}) -> Array:
 	var g := CircuitGraph.new()
 	var id := g.add_block(type, param, Vector2.ZERO)

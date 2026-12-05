@@ -3,7 +3,7 @@
   "pack": "gates",
   "title": "Both Keys",
   "concept": "AND and truth tables",
-  "brief": "A vault opens only when both keys are turned. That's {and}: it gives 1 only when A and B are both 1. The IN strip lists every combination of A and B, one row each. A list of every input and the answer for each is called a truth table.",
+  "brief": "A vault opens only when both keys are turned. That's {and}: it gives 1 only when A and B are both 1. The INPUT strip lists every combination of A and B, one row each. A list of every input and the answer for each is called a truth table.",
   "hint": "One {and}: A into its A, B into its B, and its output to the GOAL.",
   "inputs": [
     "A",

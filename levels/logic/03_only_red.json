@@ -3,7 +3,7 @@
   "title": "Only Red",
   "concept": "Conditions: if / else",
   "brief": "An {if} block asks every bead a question. Matching beads leave through YES, the rest through NO. A bead with no wire to follow is simply thrown away, just like a value a program never uses.",
-  "hint": "Wire IN into the {if} and YES into the GOAL. Leave NO unconnected: those beads are thrown away.",
+  "hint": "Wire INPUT into the {if} and YES into the GOAL. Leave NO unconnected: those beads are thrown away.",
   "source": [
     "r",
     "b",

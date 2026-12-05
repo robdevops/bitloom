@@ -4,7 +4,7 @@ extends RefCounted
 ## meaning of their parameters. The stream semantics live in CircuitGraph.
 
 const DEFS := {
-	"source": {"name": "IN", "inputs": [], "outputs": ["out"], "cat": "io", "sub": "", "desc": ""},
+	"source": {"name": "INPUT", "inputs": [], "outputs": ["out"], "cat": "io", "sub": "", "desc": ""},
 	"goal": {"name": "GOAL", "inputs": ["in"], "outputs": [], "cat": "io", "sub": "", "desc": ""},
 	"if": {
 		"name": "If", "inputs": ["in"], "outputs": ["yes", "no"], "cat": "flow", "sub": "",
@@ -116,7 +116,7 @@ const DEFS := {
 	},
 	"switch": {
 		"name": "Switch", "inputs": ["in"], "outputs": ["out"], "cat": "control", "sub": "",
-		"desc": "Closed, it lets current through. Open, it breaks the loop and nothing flows. The IN strip says when each switch is on. Tap it to choose which switch it is.",
+		"desc": "Closed, it lets current through. Open, it breaks the loop and nothing flows. The INPUT strip says when each switch is on. Tap it to choose which switch it is.",
 	},
 	"relay": {
 		"name": "Relay", "inputs": ["coil", "in"], "outputs": ["coil", "out"], "cat": "control", "sub": "",

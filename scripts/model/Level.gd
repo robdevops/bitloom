@@ -71,7 +71,7 @@ var tools: Dictionary[String, int] = {} # block type -> how many may be placed
 var stars: Array = [99, 99] # max blocks for 3 stars, for 2 stars
 var new_blocks: Array = []
 var options: Dictionary = {} # optional per-type override of param options
-## Gate House and Power Plant: names of the IN sockets (bits, or switches)
+## Gate House and Power Plant: names of the INPUT sockets (bits, or switches)
 ## and of the GOAL sockets (bits, or bulbs). One unnamed socket each otherwise.
 var inputs: Array = []
 var outputs: Array = []
@@ -131,7 +131,7 @@ func fresh_source() -> Array:
 	return out
 
 
-## Sockets on the IN strip and on the GOAL strip.
+## Sockets on the INPUT strip and on the GOAL strip.
 func n_in_ports() -> int:
 	return 1 if pack == "power" or inputs.size() <= 1 else inputs.size()
 

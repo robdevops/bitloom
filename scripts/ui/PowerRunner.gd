@@ -1,6 +1,6 @@
 class_name PowerRunner
 extends RefCounted
-## Plays back a Power Plant run. Each IN-strip row is one moment: the
+## Plays back a Power Plant run. Each INPUT-strip row is one moment: the
 ## switches take their positions, charge flows along the wires (faster where
 ## more current flows), the bulbs light up, and the bulbs' state drops into
 ## that moment's GOAL slot. Same interface the Stage uses for Runner.

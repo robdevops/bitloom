@@ -16,7 +16,7 @@ var tool_w := TOOL_W_MIN ## toolbar width: grows to two columns when there are m
 var _btn_back: PillButton
 var _btn_run: PillButton
 var _btn_sound: PillButton
-var _btn_next: PillButton ## shown whenever this puzzle has been solved before
+var _btn_next: PillButton ## always shown; greyed out until this puzzle is solved
 var _btn_clear: PillButton
 var _btn_hint: PillButton
 var _btn_info: PillButton
@@ -75,7 +75,7 @@ func _ready() -> void:
 	_btn_next = PillButton.make("Levels" if last else "Next", "levels" if last else "next", Vector2(96, 40), Art.ACCENT)
 	_btn_next.text_color = Art.INK
 	_btn_next.font_size = 15
-	_btn_next.pressed.connect(_go_next)
+	_btn_next.pressed.connect(_on_next)
 	add_child(_btn_next)
 	_update_next()
 	for b in [_btn_back, _btn_info, _btn_hint, _btn_clear, _btn_run]:
@@ -121,7 +121,7 @@ func _layout() -> void:
 	stage.set_meta("base_x", tool_w)
 	_btn_back.position = Vector2(10, 7)
 	var x := w - 10.0
-	for b in [_btn_run, _btn_next, _btn_clear, _btn_hint, _btn_info, _btn_sound]:
+	for b in [_btn_next, _btn_run, _btn_clear, _btn_hint, _btn_info, _btn_sound]:
 		if not b.visible:
 			continue
 		x -= b.size.x
@@ -230,23 +230,28 @@ func _on_tool_empty(t: String) -> void:
 
 func _on_run() -> void:
 	match _state:
-		"won":
-			# Run turns into Next after a win, so the next puzzle is one tap away
-			_go_next()
 		"running":
 			stage.stop_run()
 			Sfx.play("unplug")
 			_set_state("idle")
 		_:
-			if _state == "done":
+			if _state == "done" or _state == "won":
 				stage.stop_run()
 			var res := stage.start_run(Game.speed)
 			if res.has("error"):
 				Sfx.play("error")
-				toast("This circuit has a loop in it. Wires must flow from IN towards GOAL.")
+				toast("This circuit has a loop in it. Wires must flow from INPUT towards GOAL.")
 				return
 			_result = res
 			_set_state("running")
+
+
+func _on_next() -> void:
+	if _btn_next.locked:
+		Sfx.play("error", 1.2, -6.0)
+		toast("Solve this puzzle to unlock Next.")
+		return
+	_go_next()
 
 
 func _go_next() -> void:
@@ -256,10 +261,9 @@ func _go_next() -> void:
 		_go_back()
 
 
-## Once a puzzle has been solved, Next stays available. While Run itself
-## reads Next (just after a win) the separate button would be a duplicate.
+## Next is always on show, greyed out until the puzzle has been solved.
 func _update_next() -> void:
-	_btn_next.visible = Game.get_stars(index) > 0 and _state != "won"
+	_btn_next.locked = Game.get_stars(index) == 0
 	if is_inside_tree() and _toast != null:
 		_layout()
 
@@ -278,10 +282,9 @@ func _set_state(s: String) -> void:
 		_dismiss_win_banner()
 	match s:
 		"won":
-			var last := Game.is_pack_end(index)
-			_btn_run.set_label("Levels" if last else "Next", "levels" if last else "next")
+			_btn_run.set_label("Run", "play")
 			_btn_run.color = Art.ACCENT
-			_btn_run.bump(1.12)
+			_btn_next.bump(1.12)
 		"idle":
 			_btn_run.set_label("Run", "play")
 			_btn_run.color = Art.ACCENT

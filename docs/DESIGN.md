@@ -20,14 +20,14 @@ The full layer stack, including the packs still to come, is in §7b.
 
 ## 2. Core loop
 
-1. **Read the puzzle.** The **IN strip** (top) shows the beads as they arrive. The **GOAL strip** (bottom) shows the target row as ghosts at 50 % opacity.
+1. **Read the puzzle.** The **INPUT strip** (top) shows the beads as they arrive. The **GOAL strip** (bottom) shows the target row as ghosts at 50 % opacity.
 2. **Build.** Drag blocks from the toolbar (left) onto the board. Drag from a socket to a socket to lay a circuit. Tap a block's label to change its question or setting.
-3. **Run.** Beads leave the IN strip one by one, travel the circuits, pass through blocks, and drop into goal slots. A right slot pops with a rising chime. A wrong slot buzzes, shakes and gets a red cross. Empty slots blink.
+3. **Run.** Beads leave the INPUT strip one by one, travel the circuits, pass through blocks, and drop into goal slots. A right slot pops with a rising chime. A wrong slot buzzes, shakes and gets a red cross. Empty slots blink.
 4. **Iterate.** The feedback names the first problem ("Slot 3 got blue but the goal wants red"). The player tweaks the circuit and runs again.
-5. **Optimise.** The stars reward using fewer blocks. Each level lists its 3-star block count, which is the smallest known solution. Only blocks on a wired path from IN to GOAL count. Blocks left loose on the board, or wired up but leading nowhere, are free, so players can experiment. Every block in the working circuit counts, including any it doesn't strictly need.
+5. **Optimise.** The stars reward using fewer blocks. Each level lists its 3-star block count, which is the smallest known solution. Only blocks on a wired path from INPUT to GOAL count. Blocks left loose on the board, or wired up but leading nowhere, are free, so players can experiment. Every block in the working circuit counts, including any it doesn't strictly need.
 
 ### Rules
-* Beads flow **one way**, from IN towards GOAL. A wire that would create a loop is refused when you try to connect it.
+* Beads flow **one way**, from INPUT towards GOAL. A wire that would create a loop is refused when you try to connect it.
 * Each socket holds **one wire**. Plugging into a used socket replaces the old wire, and dragging from a used input picks its wire up again.
 * **Unused data is discarded.** A bead that reaches an output with no wire is quietly thrown away, like a value a real program never uses. Filtering is just leaving an output unconnected.
 * Each level limits which blocks are available and how many of each. Some levels include a red-herring block.

@@ -3,7 +3,7 @@
   "pack": "gates",
   "title": "Full Adder",
   "concept": "Adding with a carry",
-  "brief": "To add longer numbers, each column adds three bits: A, B and the carry from the column before (Ci). The sum S is A XOR B XOR Ci. The carry out Co is 1 when at least two of them are 1: (A AND B) OR (Ci AND (A XOR B)). Chain these and you can add numbers of any size: this is the heart of a computer's arithmetic.",
+  "brief": "To add longer numbers, each column adds three bits: A, B and the carry from the column before (Ci, \"carry in\"). The sum S is A XOR B XOR Ci. The carry out (Co, passed on to the next column) is 1 when at least two of them are 1: (A AND B) OR (Ci AND (A XOR B)). Chain these and you can add numbers of any size: this is the heart of a computer's arithmetic.",
   "hint": "{xor} A and B, then {xor} that with Ci for S. For Co, {or} together (A {and} B) and (Ci {and} the first XOR). Use a {branch} for each signal that's needed twice: A, B, Ci and the first XOR.",
   "inputs": [
     "A",

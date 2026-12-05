@@ -3,7 +3,7 @@
   "title": "Level Up",
   "concept": "map(): change every item",
   "brief": "Every bead needs one more point. {map} does the same thing to every item in a list, like [x + 1 for x in beads] in Python.",
-  "hint": "One {map} set to x + 1, from IN to GOAL.",
+  "hint": "One {map} set to x + 1, from INPUT to GOAL.",
   "source": [
     "r1",
     "b2",

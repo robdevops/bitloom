@@ -1,6 +1,6 @@
 class_name Stage
 extends Control
-## The breadboard. It holds the IN strip (top), the board with its blocks
+## The breadboard. It holds the INPUT strip (top), the board with its blocks
 ## and wires, and the GOAL strip (bottom, ghosted target beads).
 ## All pointer input is handled here, so it behaves the same with a mouse
 ## or a finger:
@@ -68,7 +68,7 @@ func setup(lvl: LevelData, g: CircuitGraph) -> void:
 	_refresh_power()
 
 
-## Re-solves the circuit for the first IN-strip row, so the tags and bulbs
+## Re-solves the circuit for the first INPUT-strip row, so the tags and bulbs
 ## respond while the player builds, not only during a run.
 func _refresh_power() -> void:
 	if level == null or not level.is_power():
@@ -99,7 +99,7 @@ func to_board(p: Vector2) -> Vector2:
 	return Vector2(p.x - size.x * 0.5, p.y - STRIP_H)
 
 
-const SOCKET_GAP := 92.0 ## spacing of several IN or GOAL sockets
+const SOCKET_GAP := 92.0 ## spacing of several INPUT or GOAL sockets
 
 
 func src_port(j := 0) -> Vector2:
@@ -657,7 +657,7 @@ func _draw_strip(top: bool) -> void:
 	var w := size.x
 	var rect := Rect2(8, 5, w - 16, STRIP_H - 11) if top else Rect2(8, size.y - STRIP_H + 6, w - 16, STRIP_H - 11)
 	Art.panel(self, rect, Art.PANEL, 12, Art.PANEL_LINE, 2, 4)
-	var label := "IN" if top else "GOAL"
+	var label := "INPUT" if top else "GOAL"
 	if level.is_power():
 		label = ("SWITCHES" if not level.inputs.is_empty() else "POWER") if top else "BULBS"
 	Art.text(self, Vector2(rect.position.x + 14, rect.get_center().y), label, 13, Art.ACCENT if top else Art.GOLD, -1, Art.bold())

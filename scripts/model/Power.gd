@@ -2,7 +2,7 @@ class_name PowerSolver
 extends RefCounted
 ## The Power Plant's physics: a DC circuit solver.
 ##
-## The IN socket is the battery's + terminal and the GOAL socket its -
+## The INPUT socket is the battery's + terminal and the GOAL socket its -
 ## terminal. Wires are ideal (zero ohms), so every group of joined terminals
 ## is one electrical node. Bulbs, resistors and relay coils are resistors;
 ## closed switches and relay contacts are nearly zero ohms; open ones are
@@ -10,7 +10,7 @@ extends RefCounted
 ## solved with Gaussian elimination), and every current from Ohm's law.
 ## Relays are settled by iterating: a coil's current decides its contact.
 ##
-## Each step ("moment") of a puzzle sets the switches from one IN-strip row,
+## Each step ("moment") of a puzzle sets the switches from one INPUT-strip row,
 ## and the bulbs' brightness is compared with the GOAL strip.
 
 const CLOSED_OHMS := 0.01 ## a closed switch or contact: a very small resistance
@@ -43,7 +43,7 @@ static func evaluate(g: CircuitGraph, level) -> Dictionary:
 		"insts": [], "dropped": 0, "short": any_short}
 
 
-## Which switches are on in one IN-strip row: {"A": 1, "B": 0}.
+## Which switches are on in one INPUT-strip row: {"A": 1, "B": 0}.
 static func switches_of(level, row: Bead) -> Dictionary:
 	var out := {}
 	var cells := row.as_cells()
