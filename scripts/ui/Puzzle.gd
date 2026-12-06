@@ -190,7 +190,7 @@ func _draw() -> void:
 	var used := graph.scored_blocks().size()
 	var loose := graph.user_blocks().size() - used
 	var right := _btn_sound.position.x - 16.0
-	var stars := level.star_rating(used) if level.stars[0] < 99 else 3
+	var stars := level.star_rating(used, _state == "won" and _result.has("shortcut")) if level.stars[0] < 99 else 3
 	var info := "%s: %d" % [level.part_word().capitalize(), used]
 	if loose > 0:
 		info += "  (+%d not wired in)" % loose
@@ -345,7 +345,7 @@ func _on_finished() -> void:
 	_set_state("done")
 	if _result["success"]:
 		var n := graph.scored_blocks().size()
-		var stars := level.star_rating(n)
+		var stars := level.star_rating(n, _result.has("shortcut"))
 		Game.set_stars(index, stars)
 		Sfx.play("win")
 		stage.confetti()
@@ -370,10 +370,6 @@ func _failure_reason() -> String:
 	# marks from an earlier run must not come back on the board
 	_bad_bulbs.clear()
 	_relay_mark.clear()
-	if _result.has("missing"):
-		var mt: String = _result["missing"]
-		var need := int(level.require[mt])
-		return "The lamps are right, but this puzzle is about the {%s}: build it with %s." % [mt, "one" if need == 1 else "%d of them" % need]
 	if level.is_power():
 		return _power_reason()
 	if level.is_bits():
@@ -1174,7 +1170,8 @@ func _show_win_banner(stars: int, used: int) -> void:
 	vb.add_theme_constant_override("separation", 4)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(vb)
-	var title := _label("Circuit complete!", 30, Art.TEXT, true)
+	var shortcut: String = _result.get("shortcut", "")
+	var title := _label("Clever shortcut!" if shortcut != "" else "Circuit complete!", 30, Art.TEXT, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(title)
 	var sr := _StarRow.new()
@@ -1183,7 +1180,11 @@ func _show_win_banner(stars: int, used: int) -> void:
 	sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(sr)
 	var msg := "You used %d %s." % [used, level.part_word(used)]
-	if stars < 3:
+	if shortcut != "":
+		var need := int(level.require[shortcut])
+		msg = "Only %d %s: nicely efficient. But this solution will not work in every circumstance. %s Build the general solution, with %s, for three stars." % [
+			used, level.part_word(used), level.shortcut_why(shortcut), "a %s" % shortcut if need == 1 else "%d %ss" % [need, shortcut]]
+	elif stars < 3:
 		msg += " Can you do it with %d or fewer for three stars?" % level.stars[0]
 	else:
 		msg += " Perfectly efficient!"

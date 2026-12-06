@@ -201,3 +201,12 @@ Backlog:
 Colour codes: `r` red, `o` orange, `y` yellow, `g` green, `c` cyan, `b` blue, `p` purple, `k` grey, `w` white. Block positions are in board coordinates: x is measured from the board's centre line and y from the top of the board.
 
 In `brief` and `hint` text (and block descriptions and game messages), a block type in braces, such as `{if}` or `{join}`, is shown as a small chip that looks like that block: its colour, icon and name. Plain words like "if" stay plain text. The tests reject any token that is not a block type.
+
+## Checklist for any change to a level, the rules or the scoring
+
+The shortcut card tells the player "this solution will not work in every circumstance". That has to stay true, so after any change to a level, a solver or the scoring:
+
+1. **The three-star answer is the general one.** In the reference solution each input is used only as a signal: a switch feeds a relay's coil or a transistor's gate, never the lamp's own loop, and no two inputs are joined together. Ask: would this circuit still work if A and B came from other gates instead of switches?
+2. **Every shortcut is a real shortcut.** Anything a level's `require` turns away must fail that same question. If a smaller answer passes it, it is not a shortcut: lower the star target or change the level instead.
+3. **No spare parts.** The toolbar holds exactly what the reference answer uses. A spare is allowed only when a puzzle has two real answers, and then it is listed with its reason in `SPARE` in `tests/run_tests.gd`.
+4. **Run the tests.** `_test_general_solutions` checks points 1 and 3 for every puzzle, and that each reference answer earns three stars and is not marked as a shortcut.

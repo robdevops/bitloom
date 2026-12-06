@@ -6,7 +6,7 @@
   "hint": "{counter} first 3. The NO beads must come first, so wire NO into {join} A and YES into {join} B.",
   "source": ["y", "o", "p", "r", "b", "g", "b"],
   "goal": ["r", "b", "g", "b", "y", "o", "p"],
-  "tools": {"counter": 1, "join": 1, "if": 1},
+  "tools": {"counter": 1, "join": 1},
   "stars": [2, 3],
   "new_blocks": ["counter"],
   "solution": {

@@ -34,7 +34,6 @@
   "tools": {
     "dff": 1,
     "xor": 1,
-    "and": 1,
     "branch": 1
   },
   "stars": [

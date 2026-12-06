@@ -60,8 +60,7 @@
   ],
   "tools": {
     "if": 1,
-    "sort": 1,
-    "reverse": 1
+    "sort": 1
   },
   "stars": [
     2,

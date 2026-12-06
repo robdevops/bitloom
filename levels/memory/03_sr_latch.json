@@ -58,7 +58,6 @@
   ],
   "tools": {
     "nor": 2,
-    "and": 1,
     "branch": 1
   },
   "stars": [

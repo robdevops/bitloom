@@ -100,3 +100,12 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **Removing a wire** plays a low, solid click (`wire_off`). **Dropping a component on the toolbar** plays the heavy `clunk`.
 - **A dial that wraps round** plays one quick click for each position it passes on the way back (0.05 s apart), with no end stop. These runs are built whole at startup (`dial_run_2` to `dial_run_12`) rather than fired click by click: the spacing is then exact whatever the frame rate, and a run takes one audio player instead of one per click.
 - **Silent:** closing the ? card, muting, and starting a run.
+
+## What the stars mean
+
+- **1 star: solved**, by any route. This is what a *shortcut* earns: the right output without the part the lesson is about (a level's `require`).
+- **2 stars: solved the general way**, using the lesson's part.
+- **3 stars: the general way with nothing wasted** (the target count or fewer).
+- A shortcut passes the level. Its card congratulates the efficiency and says why it is not general: "this solution will not work in every circumstance". For relay and transistor gates the reason is that a switch can be wired in anywhere, but a real gate's inputs are voltages from other gates, which can only work a coil or a transistor's gate.
+- **No spare parts.** The toolbar holds exactly what the reference answer uses, so "use everything" and "do it the taught way" are the same instruction. Two puzzles keep spares because they have two real answers: Relay Room 9 (XOR) and Number Mill 6 (Take Away). Nine decoy parts were removed from Coding, Memory and Number Mill puzzles.
+- In peek mode the gold ring marks the step on the INPUT row only, not the GOAL row.

@@ -1040,7 +1040,8 @@ func _draw_strip(top: bool) -> void:
 	if hint != "":
 		Art.text(self, Vector2(rect.end.x - 14, rect.get_center().y), hint, 13, Art.GOLD if peek >= 0 else Art.MUTED, 1, Art.bold())
 	var r := _bead_r()
-	if peek >= 0 and (not top or peek < level.source_preview().size()) and (top or peek < _goal_count()):
+	# the gold ring marks the peeked step on the INPUT row only
+	if peek >= 0 and top and peek < level.source_preview().size():
 		var pp := source_slot_pos(peek) if top else goal_slot_pos(peek)
 		var pb: Bead = null
 		if top:

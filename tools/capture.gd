@@ -669,6 +669,24 @@ func _ready() -> void:
 	await _shot("29e_transistor_running")
 	await _wait_finished(pp)
 	print("CHECK No Moving Parts solves: ", pp._state == "won")
+	# a bare switch lights the lamp without the transistor: a pass, one star,
+	# and a card that says why it is not the general solution
+	var scg: CircuitGraph = pp.level.new_graph()
+	scg.add_block("switch", "sw=A", Vector2(-120, 120), "s")
+	scg.add_block("led", "L1", Vector2(-60, 300), "l")
+	scg.connect_ports("src", 0, "s", 0)
+	scg.connect_ports("s", 0, "l", 0)
+	scg.connect_ports("l", 0, "goal", 0)
+	pp.graph = scg
+	pp.stage.setup(pp.level, scg)
+	pp._refresh_tools()
+	await _wait(0.4)
+	pp._on_run()
+	await _wait_finished(pp)
+	await _wait(0.8)
+	print("CHECK a shortcut passes with one star: ", pp._state == "won" and pp._result.get("shortcut", "") == "transistor" and pp.level.star_rating(2, true) == 1)
+	await _shot("29f_shortcut_card")
+	pp._dismiss_win_banner()
 	# the gate left unwired is explained and marked
 	var tgd: Dictionary = pp.level.solution.duplicate(true)
 	tgd["wires"] = (tgd["wires"] as Array).filter(func(w): return not (w[2] == "b2" and w[3] == 0))
@@ -681,18 +699,6 @@ func _ready() -> void:
 	await _wait_finished(pp)
 	print("CHECK unwired transistor gate explained: ", pp._failure_reason().begins_with("The transistor's gate isn't wired") and pp.stage.flagged.values().has("gate not wired"))
 	await _shot("29f_transistor_gate_unwired")
-	# lighting the lamp without the transistor doesn't pass
-	var bare: CircuitGraph = pp.level.new_graph()
-	bare.add_block("switch", "sw=A", Vector2(-58, 110), "s1")
-	bare.add_block("led", "L1", Vector2(-58, 260), "l1")
-	for w in [["src", 0, "s1", 0], ["s1", 0, "l1", 0], ["l1", 0, "goal", 0]]:
-		bare.connect_ports(w[0], w[1], w[2], w[3])
-	pp.graph = bare
-	pp.stage.setup(pp.level, bare)
-	await _wait(0.3)
-	pp._on_run()
-	await _wait_finished(pp)
-	print("CHECK a required part must be used: ", pp._state != "won" and pp._failure_reason().contains("this puzzle is about the"))
 	pp = await _open_solved(p0 + 13) # Two Transistors
 	pp._on_run()
 	await _wait_finished(pp)

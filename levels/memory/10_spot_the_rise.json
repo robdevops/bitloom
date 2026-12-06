@@ -35,7 +35,6 @@
     "dff": 1,
     "not": 1,
     "and": 1,
-    "or": 1,
     "branch": 1
   },
   "stars": [

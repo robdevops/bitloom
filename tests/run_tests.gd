@@ -185,7 +185,8 @@ func _test_parts() -> void:
 	bare.connect_ports(sw, 0, lamp, 0)
 	bare.connect_ports(lamp, 0, "goal", 0)
 	var br := l13.run(bare)
-	_check(not br["success"] and br.get("missing", "") == "transistor", "a required part must be used")
+	_check(br["success"] and br.get("shortcut", "") == "transistor", "a shortcut round the lesson's part passes, marked as a shortcut")
+	_check(l13.star_rating(2, true) == 1 and l13.star_rating(3) == 3 and l13.star_rating(9) == 2, "stars: 1 shortcut, 2 general, 3 general with nothing wasted")
 	# two transistors in a row: AND
 	var l14 := _power_level(14)
 	var ag := CircuitGraph.from_dict(l14.solution)
@@ -457,7 +458,55 @@ func _old_save(version: int, stars: Dictionary, fails := {}, briefs := {}) -> Co
 	return cfg
 
 
+## The promise made to the player on the shortcut card is "this solution will
+## not work in every circumstance", so the three-star answer must be the
+## general one. Checked for every puzzle with a required part:
+##  - the reference answer uses the part and earns three stars;
+##  - in it, each switch is a signal: it feeds only control inputs (a relay's
+##    coil, a transistor's gate), and no two switches share one;
+##  - the toolbar holds no part the reference answer doesn't use.
+## SPARE lists the puzzles allowed spare parts, each for a stated reason.
+const SPARE := {
+	"res://levels/relay/08_relay_xor.json": "two answers: four relays (plain) or two (neat)",
+	"res://levels/mill/06_take_away.json": "two answers: flip-add-flip (six) or borrow (four)",
+}
+
+
+func _test_general_solutions() -> void:
+	for path in LevelData.ALL:
+		var lvl := LevelData.load_file(path)
+		var name := str(path).get_file()
+		var sol := CircuitGraph.from_dict(lvl.solution)
+		var used := {}
+		for id in sol.user_blocks():
+			var t: String = sol.blocks[id]["type"]
+			used[t] = int(used.get(t, 0)) + 1
+		if not SPARE.has(path):
+			var spare := ""
+			for t in lvl.tools:
+				if int(lvl.tools[t]) < 99 and int(lvl.tools[t]) > int(used.get(t, 0)):
+					spare = t
+			_check(spare == "", "%s: no spare %s on the toolbar" % [name, spare])
+		if lvl.require.is_empty():
+			continue
+		var res := lvl.run(sol)
+		_check(res["success"] and not res.has("shortcut"), name + ": the reference answer is not a shortcut")
+		_check(lvl.star_rating(sol.scored_blocks().size(), res.has("shortcut")) == 3, name + ": the reference answer earns three stars")
+		var fed := {}
+		var general := true
+		for w in sol.wires:
+			if not sol.blocks.has(w["from"]) or sol.blocks[w["from"]]["type"] != "switch":
+				continue
+			var to_type: String = sol.blocks[w["to"]]["type"] if sol.blocks.has(w["to"]) else ""
+			var key := "%s:%d" % [w["to"], w["tp"]]
+			if not (to_type in ["relay", "transistor"]) or int(w["tp"]) != 0 or fed.has(key):
+				general = false
+			fed[key] = true
+		_check(general, name + ": each switch only works a coil or gate of its own (a general solution)")
+
+
 func _test_saves() -> void:
+	_test_general_solutions()
 	# small screens shorten the relay's label
 	BlockDefs.compact = true
 	_check(BlockDefs.param_label("relay=NO")[0] == "NO" and BlockDefs.param_label("relay=NC")[0] == "NC", "compact: a relay shows NO and NC")
@@ -962,7 +1011,7 @@ func _test_level_samples() -> void:
 	lg.connect_ports("sw", 0, "lamp", 0)
 	lg.connect_ports("lamp", 0, "goal", 0)
 	var lr := l13.run(lg)
-	_check(not lr["success"] and lr.get("missing", "") == "transistor", "samples: a loose required part does not count")
+	_check(lr["success"] and lr.get("shortcut", "") == "transistor", "samples: a loose required part does not count")
 	_check(l13.missing_part(CircuitGraph.from_dict(l13.solution)) == "", "samples: the wired-in transistor does count")
 	# relay XOR: the neat two-relay answer is allowed and is the 3-star one
 	var r8 := LevelData.load_file(LevelData.RELAY_PACK[7])

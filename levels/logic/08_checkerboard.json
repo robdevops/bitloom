@@ -6,7 +6,7 @@
   "hint": "{if} red? YES into {zip} A, NO into {zip} B.",
   "source": ["r", "r", "b", "r", "b", "b", "b", "r"],
   "goal": ["r", "b", "r", "b", "r", "b", "r", "b"],
-  "tools": {"if": 1, "zip": 1, "join": 1},
+  "tools": {"if": 1, "zip": 1},
   "stars": [2, 3],
   "new_blocks": ["zip"],
   "solution": {

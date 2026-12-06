@@ -326,8 +326,9 @@ func run(g: CircuitGraph, travel: Dictionary = {}) -> Dictionary:
 		res = g.evaluate(fresh_source(), goal, travel)
 	var lack := missing_part(g)
 	if lack != "" and res.get("success", false):
-		res["success"] = false
-		res["missing"] = lack
+		# right output without the part the lesson is about: a pass, but a
+		# shortcut (see star_rating)
+		res["shortcut"] = lack
 	return res
 
 
@@ -354,12 +355,25 @@ func param_options(t: String) -> Array:
 	return BlockDefs.param_options(t, _source_sample)
 
 
-func star_rating(block_count: int) -> int:
-	if block_count <= stars[0]:
-		return 3
-	if block_count <= stars[1]:
-		return 2
-	return 1
+## What the stars mean:
+##  1: solved, by any route (a shortcut that skips the lesson's part);
+##  2: solved the general way, with the part the lesson is about;
+##  3: the general way with nothing wasted (the target count or fewer).
+func star_rating(block_count: int, shortcut := false) -> int:
+	if shortcut:
+		return 1
+	return 3 if block_count <= stars[0] else 2
+
+
+## Why a shortcut round this part is not a general solution, for the win card.
+const SHORTCUT_WHY := {
+	"relay": "It works here because a switch can be wired in anywhere. Inside a computer a gate's inputs are voltages arriving from other gates, and a voltage can only work a relay's coil.",
+	"transistor": "It works here because a switch can be wired in anywhere. Inside a computer a gate's inputs are voltages arriving from other gates, and a voltage can only work a transistor's gate.",
+}
+
+
+func shortcut_why(part: String) -> String:
+	return SHORTCUT_WHY.get(part, "It skips the part this puzzle is about.")
 
 
 func tool_types() -> Array:
