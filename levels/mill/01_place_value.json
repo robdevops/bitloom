@@ -48,7 +48,7 @@
     ],
     "caption": "A1 is worth 2 and A0 is worth 1. Z = is it zero? T = is it three?"
   },
-  "hint": "The number is zero when neither bit is 1: that's a {nor}. It is three when both are 1: that's an {and}. Each bit is needed twice, so {branch} A1 and A0 first.",
+  "hint": "The number is zero when neither bit is 1: that's a {nor}. It is three when both are 1: that's an {and}. Each bit is needed twice, so run two wires from A1 and two from A0.",
   "inputs": [
     "A1",
     "A0"
@@ -95,43 +95,28 @@
   ],
   "tools": {
     "nor": 1,
-    "and": 1,
-    "branch": 2
+    "and": 1
   },
   "stars": [
-    4,
-    5
+    2,
+    3
   ],
   "new_blocks": [],
   "solution": {
     "blocks": [
       {
         "id": "b1",
-        "type": "branch",
-        "param": "",
-        "x": -200,
-        "y": 60
-      },
-      {
-        "id": "b2",
-        "type": "branch",
-        "param": "",
-        "x": 80,
-        "y": 60
-      },
-      {
-        "id": "b3",
         "type": "nor",
         "param": "",
         "x": -200,
-        "y": 260
+        "y": 180
       },
       {
-        "id": "b4",
+        "id": "b2",
         "type": "and",
         "param": "",
         "x": 80,
-        "y": 260
+        "y": 180
       }
     ],
     "wires": [
@@ -144,41 +129,29 @@
       [
         "src",
         1,
-        "b2",
-        0
-      ],
-      [
         "b1",
+        1
+      ],
+      [
+        "src",
         0,
-        "b3",
+        "b2",
         0
       ],
       [
+        "src",
+        1,
         "b2",
-        0,
-        "b3",
         1
       ],
       [
         "b1",
-        1,
-        "b4",
-        0
-      ],
-      [
-        "b2",
-        1,
-        "b4",
-        1
-      ],
-      [
-        "b3",
         0,
         "goal",
         0
       ],
       [
-        "b4",
+        "b2",
         0,
         "goal",
         1

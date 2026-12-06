@@ -228,6 +228,14 @@ static func wire_points(a: Vector2, b: Vector2, n := 36) -> PackedVector2Array:
 		k = 60.0 + absf(b.x - a.x) * 0.1 + maxf(0.0, -dy) * 0.25
 	var c1 := a + Vector2(0, k)
 	var c2 := b - Vector2(0, k)
+	if dy < 30.0:
+		# A wire that turns back up to a socket almost straight above (a loop
+		# back into the same gate, say) would fold flat and hide behind the
+		# part. Swing it out to one side so the loop can be seen and tapped.
+		var swing := 150.0 * clampf(1.0 - absf(b.x - a.x) / 200.0, 0.0, 1.0)
+		var side := 1.0 if b.x >= a.x else -1.0
+		c1.x += side * swing
+		c2.x += side * swing
 	var pts := PackedVector2Array()
 	for i in n + 1:
 		var t := float(i) / n

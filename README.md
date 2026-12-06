@@ -22,7 +22,7 @@ godot --path .
 
 The game controls:
 - **Drag from a block in the toolbar** to place it. **Tap** a block in the toolbar to drop it in a free spot.
-- **Drag from socket to socket** to wire. **Tap a wire** to remove it.
+- **Drag from socket to socket** to wire. **Tap a wire** to remove it. In Logic Gates, the Number Mill and Memory an output can feed several inputs: drag (or tap) from a socket that already has a wire to lay another.
 - **Tap a block** that has a setting to change its question or setting.
 - An output with **no wire** throws its beads away, like a value a program never uses.
 - Drag a block (or tap it, then tap the toolbar) back onto the toolbar to delete it.
@@ -36,7 +36,7 @@ Stars and unlocks are saved to `user://progress.cfg`; circuits are not, so every
 ## What's in this build
 
 - **Logic Lab pack (coding layer):** 21 levels. Levels 1–11 cover text as a list of letters, filtering, partitioning, chained conditions, stacks, loops, interleaving, indexing, pipelines and sorting tabular data. Levels 12–21 teach Python data types: `len()`, slicing, `enumerate()` and tuples, `set()`, `max()`/`min()`, `sum()`, `map()`, list comprehensions, dictionaries and classes. From level 12 every block is in the toolbox. See [docs/DESIGN.md](docs/DESIGN.md) for the level table and block reference.
-- **Logic Gates pack (Gate House):** 10 levels on 0/1 bits with NOT, AND, OR, XOR, NAND, NOR and Branch. It runs from Flip It (NOT) to building XOR from other gates, NAND universality, a half adder and a full adder.
+- **Logic Gates pack (Gate House):** 10 levels on 0/1 bits with NOT, AND, OR, XOR, NAND and NOR. An output socket can feed several wires, so a signal is used twice by running two wires from it. It runs from Flip It (NOT) to building XOR from other gates, NAND universality, a half adder and a full adder.
 - **Memory pack:** 10 levels where wires may loop back and each INPUT row is one tick. It runs from a sticky OR through the SR latch and the Flip-Flop to a binary counter, a register and an edge detector.
 - **Electronics pack (Power Plant):** 14 levels with a 6 V battery, bulbs, LEDs, resistors, switches, relays, diodes and transistors, worked out by a real DC circuit solver. Readings work like a multimeter: each wire shows its voltage and current, and each part its resistance, the voltage across it and the current through it. Charge flows faster where there is more current, and a short circuit is caught and explained. The pack runs from First Light to a relay changeover.
 - **Relay Room pack:** 8 levels on the same circuit solver that build the logic gates from switching parts: NOT, AND, OR, NAND, NOR and XOR from relays, then NOT and NAND from transistors (Transistor NOT, Transistor NAND) with a pull-up resistor. The switch sequence plays every row of the gate's truth table, and each card shows that table.

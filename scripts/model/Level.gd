@@ -314,6 +314,14 @@ func is_bits() -> bool:
 	return pack == "gates" or pack == "mill"
 
 
+## Packs where an output socket can feed several wires, each carrying the
+## same bit, as a real wire junction does: Logic Gates, the Number Mill and
+## Memory. (Electronics and the Relay Room join wires at any socket; Coding
+## keeps one wire per socket.)
+func has_fanout() -> bool:
+	return is_bits() or is_memory()
+
+
 ## Memory: gates with feedback, run one tick per INPUT row.
 func is_memory() -> bool:
 	return pack == "memory"

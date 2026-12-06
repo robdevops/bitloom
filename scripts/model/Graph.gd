@@ -22,6 +22,10 @@ var n_src := 1
 var n_goal := 1
 ## Power Plant: a socket can take several wires (a junction), like real wiring.
 var multi := false
+## Logic Gates, Number Mill and Memory: an output socket can feed several
+## wires, as a real wire junction does. Every wire carries the same value. An
+## input socket still takes one wire. Coding keeps one wire per socket.
+var fanout := false
 ## Memory: wires may loop back (feedback), since that's how circuits remember.
 var allow_loops := false
 
@@ -30,6 +34,7 @@ func set_io(level) -> void:
 	n_src = level.n_in_ports()
 	n_goal = level.n_out_ports()
 	multi = level.is_power()
+	fanout = level.has_fanout()
 	allow_loops = level.is_memory()
 
 
@@ -124,6 +129,18 @@ func wire_from(id: String, port: int) -> int:
 	return -1
 
 
+## The wires that leave an output socket. One at most, except where sockets
+## fan out (the gate packs).
+func wires_from(id: String, port: int) -> Array:
+	var out: Array = []
+	for i in wires.size():
+		if wires[i]["from"] == id and wires[i]["fp"] == port:
+			out.append(i)
+			if not fanout:
+				break
+	return out
+
+
 func wire_to(id: String, port: int) -> int:
 	for i in wires.size():
 		if wires[i]["to"] == id and wires[i]["tp"] == port:
@@ -158,10 +175,14 @@ func can_connect(from: String, _fp: int, to: String, _tp: int) -> String:
 
 
 ## Each port holds at most one wire, so connecting replaces older wires.
-## In circuits (multi) sockets are junctions: wires add up instead.
+## In circuits (multi) sockets are junctions: wires add up instead. In the
+## gate packs (fanout) only the input end is replaced.
 func connect_ports(from: String, fp: int, to: String, tp: int) -> void:
 	if multi:
 		wires = wires.filter(func(w): return not (w["from"] == from and w["fp"] == fp and w["to"] == to and w["tp"] == tp))
+	elif fanout:
+		# an output may feed many inputs; an input listens to one output only
+		wires = wires.filter(func(w): return not (w["to"] == to and w["tp"] == tp))
 	else:
 		wires = wires.filter(func(w): return not ((w["from"] == from and w["fp"] == fp) or (w["to"] == to and w["tp"] == tp)))
 	wires.append({"from": from, "fp": fp, "to": to, "tp": tp})
@@ -435,9 +456,11 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 						# like Python's zip(), leftovers without a partner are dropped
 						_absorb(insts, a[k] if k < a.size() else c[k], id)
 
-		# Send each output stream down its wire, one bead at a time.
+		# Send each output stream down its wire, one bead at a time. Where a
+		# socket fans out, a copy of the bead sets off down every other wire
+		# at the same moment: a junction puts the same value on each of them.
 		for p in outs.size():
-			var wi := wire_from(id, p)
+			var leaving := wires_from(id, p)
 			var last := -INF
 			for item in outs[p]:
 				var tt: float = maxf(item["ready"], last + GAP)
@@ -445,16 +468,26 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 				var inst: Dictionary = insts[item["i"]]
 				if inst["spawn"] == id and (inst["events"] as Array).is_empty():
 					inst["spawn_t"] = tt
-				if wi < 0:
+				if leaving.is_empty():
 					inst["end"] = {"kind": "drop", "block": id, "port": p, "t": tt}
 					dropped += 1
 					continue
-				var dur: float = travel.get(wi, 0.6)
-				inst["events"].append({"wire": wi, "t0": tt, "t1": tt + dur})
-				var w: Dictionary = wires[wi]
-				var target: Array = inputs[w["to"]]
-				if w["tp"] < target.size():
-					target[w["tp"]].append({"i": item["i"], "t": tt + dur})
+				for n in leaving.size():
+					var wi: int = leaving[n]
+					var i: int = item["i"]
+					if n > 0:
+						var copy := _inst((inst["bead"] as Bead).clone(), id, -1)
+						copy["spawn_port"] = p
+						copy["spawn_t"] = tt
+						copy["fan"] = true
+						insts.append(copy)
+						i = insts.size() - 1
+					var dur: float = travel.get(wi, 0.6)
+					insts[i]["events"].append({"wire": wi, "t0": tt, "t1": tt + dur})
+					var w: Dictionary = wires[wi]
+					var target: Array = inputs[w["to"]]
+					if w["tp"] < target.size():
+						target[w["tp"]].append({"i": i, "t": tt + dur})
 
 	var slots: Array = []
 	var all_ok := output.size() == goal.size()

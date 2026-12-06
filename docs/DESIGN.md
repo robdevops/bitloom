@@ -13,7 +13,7 @@ The game covers three **layers** of computing. Each layer is its own level pack,
 | Layer | Pack | The "beads" are… | The blocks are… |
 |---|---|---|---|
 | Coding (built) | Logic Lab | coloured / numbered beads, table rows, tuples, objects | If, Count If, Join, Zip, Split, Reverse, For x N, Sort, Discard; then Measure, Slice, Enumerate, Unique, Map, Lookup, Make, Get |
-| Digital logic (built) | Gate House | bits: 0 / 1 beads | NOT, AND, OR, XOR, NAND, NOR, Branch |
+| Digital logic (built) | Gate House | bits: 0 / 1 beads | NOT, AND, OR, XOR, NAND, NOR |
 | Electronics (built) | Power Plant | current from a 6 V battery | bulb, LED, resistor, switch, relay, diode, transistor |
 
 The full layer stack, including the packs still to come, is in §7b.
@@ -37,7 +37,7 @@ Bitloom is a simulator that teaches. Nothing in it may miseducate: not a card, a
 
 ### Rules
 * Beads flow **one way**, from INPUT towards GOAL. A wire that would create a loop is refused when you try to connect it.
-* Each socket holds **one wire**. Plugging into a used socket replaces the old wire, and dragging from a used input picks its wire up again. A wire can also be laid without dragging: tap one socket (it pulses while it holds the wire end), then tap the socket it should go to. The loose end follows the pointer meanwhile. Tapping the board only cancels: it never also moves a block or cuts a wire. Blocks move the same way: tap a block (anywhere but its setting chip) to pick it up, then tap where it should go. Tapping the setting chip still changes the setting.
+* In Coding each socket holds **one wire**. Plugging into a used socket replaces the old wire, and dragging from a used input picks its wire up again. In Logic Gates, the Number Mill and Memory an **output socket fans out**: it can feed any number of wires, each carrying the same bit, as a wire junction does in a real circuit (`CircuitGraph.fanout`). Dragging or tapping from a used output there starts another wire; an input still takes exactly one, and a wire comes off by tapping it or by dragging it off its input end. There is no Branch component in those packs. (Electronics and the Relay Room join any number of wires at any socket.) A wire can also be laid without dragging: tap one socket (it pulses while it holds the wire end), then tap the socket it should go to. The loose end follows the pointer meanwhile. Tapping the board only cancels: it never also moves a block or cuts a wire. Blocks move the same way: tap a block (anywhere but its setting chip) to pick it up, then tap where it should go. Tapping the setting chip still changes the setting.
 * **Unused data is discarded.** A bead that reaches an output with no wire is quietly thrown away, like a value a real program never uses. Filtering is just leaving an output unconnected.
 * Each level limits which blocks are available and how many of each. Some levels include a red-herring block.
 
@@ -145,20 +145,20 @@ Next to build: **Encoding** (Code Book), then the **Machine** layer, which can n
 
 ## 7c. Memory pack
 
-Wires may loop back here, so a gate's output can feed an earlier gate. Each row of the INPUT strip is one **tick**. In a tick the inputs are set, then every gate is worked out again and again until nothing changes (it "settles"). Values carry over from the tick before, which is what lets a latch hold a bit. The **Flip-Flop** is the clocked memory cell: during a tick it shows what it stored at the end of the last one, then it stores its D input. Everything starts at 0, and an unwired input reads 0. A loop that never settles (a NOT feeding itself) is an oscillator: the run fails and explains why. Each wire shows a live 1 or 0, and each Flip-Flop shows the bit it holds.
+Wires may loop back here, so a gate's output can feed an earlier gate, or its own other input. An output that is needed in two places (the GOAL and the loop back) simply has two wires. Each row of the INPUT strip is one **tick**. In a tick the inputs are set, then every gate is worked out again and again until nothing changes (it "settles"). Values carry over from the tick before, which is what lets a latch hold a bit. The **Flip-Flop** is the clocked memory cell: during a tick it shows what it stored at the end of the last one, then it stores its D input. Everything starts at 0, and an unwired input reads 0. A loop that never settles (a NOT feeding itself) is an oscillator: the run fails and explains why. Each wire shows a live 1 or 0, and each Flip-Flop shows the bit it holds.
 
 | # | Title | Solution idea | Teaches | 3★ |
 |---|---|---|---|---|
-| 1 | Stay On | Q = S OR Q | feedback is memory | 2 |
-| 2 | Off Switch | Q = (S OR Q) AND NOT R | set and reset | 4 |
-| 3 | SR Latch | two NORs, cross-coupled | the latch | 3 |
-| 4 | Gated Latch | ANDs gate S and R into an SR latch | enable | 6 |
+| 1 | Stay On | Q = S OR Q | feedback is memory | 1 |
+| 2 | Off Switch | Q = (S OR Q) AND NOT R | set and reset | 3 |
+| 3 | SR Latch | two NORs, cross-coupled | the latch | 2 |
+| 4 | Gated Latch | Q = (D AND E) OR (Q AND NOT E) | enable | 4 |
 | 5 | One Tick Late | one Flip-Flop | the flip-flop, ticks | 1 |
 | 6 | Two Ticks Late | two Flip-Flops in a row | shift registers | 2 |
-| 7 | Toggle | Flip-Flop with D = Q XOR T | toggling | 3 |
-| 8 | Count to Three | D0 = Q0 XOR C, D1 = Q1 XOR (Q0 AND C) | binary counter | 9 |
-| 9 | Load and Hold | (L AND D) OR (NOT L AND Q) into a Flip-Flop | a register | 7 |
-| 10 | Spot the Rise | A AND NOT (A last tick) | edge detection | 4 |
+| 7 | Toggle | Flip-Flop with D = Q XOR T | toggling | 2 |
+| 8 | Count to Three | D0 = Q0 XOR C, D1 = Q1 XOR (Q0 AND C) | binary counter | 5 |
+| 9 | Load and Hold | (L AND D) OR (NOT L AND Q) into a Flip-Flop | a register | 5 |
+| 10 | Spot the Rise | A AND NOT (A last tick) | edge detection | 3 |
 
 ## 8. Presentation
 

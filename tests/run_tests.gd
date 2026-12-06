@@ -20,6 +20,7 @@ func _init() -> void:
 	_test_settling()
 	_test_scoring()
 	_test_gates()
+	_test_fanout()
 	_test_subjects()
 	_test_memory()
 	_test_level_samples()
@@ -30,8 +31,158 @@ func _init() -> void:
 
 func _finish() -> void:
 	_test_stage()
+	_test_stage_fanout()
 	print("\n%d passed, %d failed" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
+
+
+## One output feeding several inputs (Logic Gates, Number Mill, Memory).
+func _test_fanout() -> void:
+	# Logic Gates: A and B each feed an XOR and an AND, straight from the INPUT strip
+	var ha := LevelData.load_file(LevelData.GATE_PACK[8])
+	_check(ha.has_fanout(), "fan-out: Logic Gates sockets can feed several wires")
+	var g := _circuit(ha, [["x", "xor", ""], ["a", "and", ""]],
+		[["src", 0, "x", 0], ["src", 1, "x", 1], ["src", 0, "a", 0], ["src", 1, "a", 1], ["x", 0, "goal", 1], ["a", 0, "goal", 0]])
+	_check(g.wires.size() == 6 and g.wires_from("src", 0).size() == 2, "fan-out: a second wire from an INPUT socket keeps the first")
+	var r := ha.run(g)
+	_check(LevelData.solved(r) and ha.star_rating(g.scored_blocks().size()) == 3, "fan-out: two gates make the half adder, for three stars")
+	# every wire out of a fanned-out socket carries every bead, at the same moment
+	var per_wire := {}
+	var starts := {}
+	for inst in r["insts"]:
+		for e in inst["events"]:
+			per_wire[e["wire"]] = int(per_wire.get(e["wire"], 0)) + 1
+			if g.wires[e["wire"]]["from"] == "src" and g.wires[e["wire"]]["fp"] == 0:
+				starts[e["wire"]] = starts.get(e["wire"], []) + [e["t0"]]
+	var all_wires := true
+	for i in g.wires.size():
+		all_wires = all_wires and int(per_wire.get(i, 0)) == ha.source_specs.size()
+	_check(all_wires, "fan-out: a bead travels down every wire that leaves a socket")
+	var w0: Array = g.wires_from("src", 0)
+	_check(starts[w0[0]] == starts[w0[1]], "fan-out: the copies leave together")
+	_check(SeqSolver.evaluate(g, ha)["success"], "fan-out: the peek values agree with the run")
+	# a gate's output fans out too: one XOR to both GOAL sockets
+	var both := _circuit(ha, [["x", "xor", ""]], [["src", 0, "x", 0], ["src", 1, "x", 1], ["x", 0, "goal", 0], ["x", 0, "goal", 1]])
+	var out: Array = []
+	for b in ha.run(both)["output"]:
+		out.append((b as Bead).key())
+	_check(out == ["row:off0,off0", "row:on1,on1", "row:on1,on1", "row:off0,off0"], "fan-out: one output feeds both GOAL sockets the same bit")
+	# an input still takes one wire: a second one replaces the first
+	var one := ha.new_graph()
+	var oid := one.add_block("not", "", Vector2.ZERO)
+	one.connect_ports("src", 0, oid, 0)
+	one.connect_ports("src", 1, oid, 0)
+	_check(one.wires.size() == 1 and one.wires[0]["fp"] == 1, "fan-out: an input socket still takes exactly one wire")
+	one.connect_ports("src", 1, oid, 0)
+	_check(one.wires.size() == 1, "fan-out: the same wire laid twice is one wire")
+	# loops are still refused where they were
+	_check(both.can_connect("x", 0, "x", 1) == "loop", "fan-out: Logic Gates still refuses a loop")
+	# Number Mill: a chip's output fans out, and so does an INPUT socket
+	var inc := LevelData.load_file("res://levels/mill/04_add_one.json")
+	var ig := CircuitGraph.from_dict(inc.solution)
+	_check(LevelData.solved(inc.run(ig)), "fan-out: Add One runs A0 into a NOT and a chip")
+	var mill := LevelData.load_file(LevelData.MILL_PACK[0])
+	var mg := _circuit(mill, [["h", "ha", ""]], [["src", 0, "h", 0], ["src", 1, "h", 1], ["h", 0, "goal", 0], ["h", 0, "goal", 1]])
+	var mout: Array = []
+	for b in mill.run(mg)["output"]:
+		mout.append((b as Bead).key())
+	_check(mout == ["row:off0,off0", "row:off0,off0", "row:off0,off0", "row:on1,on1"], "fan-out: a chip's output feeds two sockets")
+	# Memory: the flip-flop's Q feeds the GOAL and its own XOR
+	var tog := LevelData.load_file("res://levels/memory/07_toggle.json")
+	var tg := _circuit(tog, [["x", "xor", ""], ["d", "dff", ""]], [["src", 0, "x", 0], ["x", 0, "d", 0], ["d", 0, "goal", 0], ["d", 0, "x", 1]])
+	var tr := tog.run(tg)
+	_check(LevelData.solved(tr) and tog.star_rating(tg.scored_blocks().size()) == 3, "fan-out: Memory toggle with Q wired two ways")
+	var same := true
+	for m in tr["moments"]:
+		same = same and m["wire_v"][2] == m["wire_v"][3]
+	_check(same, "fan-out: both wires from Q show the same bit every tick")
+	# Coding is unchanged: one wire per output, the newer one replaces the older
+	var code := LevelData.load_file(LevelData.LOGIC_PACK[3])
+	_check(not code.has_fanout(), "fan-out: Coding keeps one wire per socket")
+	var cg := code.new_graph()
+	var c1 := cg.add_block("reverse", "", Vector2.ZERO)
+	var c2 := cg.add_block("reverse", "", Vector2.ZERO)
+	cg.connect_ports("src", 0, c1, 0)
+	cg.connect_ports("src", 0, c2, 0)
+	_check(cg.wires.size() == 1 and cg.wires[0]["to"] == c2, "fan-out: Coding refuses a second wire from one output")
+	# even a saved board with two wires on one output sends its beads down one
+	var forced := CircuitGraph.from_dict({"blocks": [], "wires": [["src", 0, "goal", 0], ["src", 0, "goal", 0]]})
+	var fr := code.run(forced)
+	_check((fr["output"] as Array).size() == code.source_specs.size(), "fan-out: Coding beads are never copied by a wire")
+	# the three circuit packs no longer have a Branch, and every answer is the
+	# reference count exactly
+	for path in LevelData.GATE_PACK + LevelData.MILL_PACK + LevelData.MEMORY_PACK:
+		var lv := LevelData.load_file(path)
+		var name := str(path).get_file()
+		var sol := CircuitGraph.from_dict(lv.solution)
+		_check(not lv.tools.has("branch") and sol.count_type("branch") == 0, name + ": no Branch on the toolbar or in the answer")
+		_check(not lv.brief.contains("{branch}") and not lv.hint.contains("{branch}"), name + ": no card text asks for a Branch")
+		_check(lv.stars[0] == sol.user_blocks().size() and lv.stars[1] == lv.stars[0] + 1, name + ": stars are the answer's count, and one more")
+		var used := 0
+		for t in lv.tools:
+			used += int(lv.tools[t])
+		if not SPARE.has(path):
+			_check(used == sol.user_blocks().size(), name + ": the toolbar holds exactly the answer's parts")
+		_check(LevelData.solved(lv.run(sol)) and lv.star_rating(sol.scored_blocks().size()) == 3, name + ": the answer earns three stars")
+	for pack in ["gates", "mill", "memory"]:
+		_check(not ("branch" in BlockDefs.tools_for(pack)), "fan-out: no Branch among the %s parts" % pack)
+	# a board saved before the change still loads and runs with its Branch
+	var xor_lv := LevelData.load_file(LevelData.GATE_PACK[6])
+	var old := CircuitGraph.from_dict({"blocks": [
+		{"id": "b1", "type": "branch", "param": "", "x": 0, "y": 0}, {"id": "b2", "type": "branch", "param": "", "x": 0, "y": 0},
+		{"id": "b3", "type": "or", "param": "", "x": 0, "y": 0}, {"id": "b4", "type": "and", "param": "", "x": 0, "y": 0},
+		{"id": "b5", "type": "not", "param": "", "x": 0, "y": 0}, {"id": "b6", "type": "and", "param": "", "x": 0, "y": 0}],
+		"wires": [["src", 0, "b1", 0], ["src", 1, "b2", 0], ["b1", 0, "b3", 0], ["b2", 0, "b3", 1], ["b1", 1, "b4", 0], ["b2", 1, "b4", 1],
+			["b4", 0, "b5", 0], ["b3", 0, "b6", 0], ["b5", 0, "b6", 1], ["b6", 0, "goal", 0]]})
+	_check(LevelData.solved(xor_lv.run(old)), "fan-out: an old saved board with Branch parts still runs")
+	_check(xor_lv.star_rating(old.scored_blocks().size()) == 1, "fan-out: the old six-part answer now scores one star")
+
+
+## The board: a used output starts another wire in the gate packs only.
+func _test_stage_fanout() -> void:
+	var save := "user://progress_stage_test.cfg"
+	root.get_node("Game").use_save_file(save)
+	for case in [[LevelData.GATE_PACK[8], true], [LevelData.MEMORY_PACK[0], true], [LevelData.MILL_PACK[0], true], [LevelData.LOGIC_PACK[3], false]]:
+		var st = _stage_on(case[0])
+		var g: CircuitGraph = st.graph
+		var name: String = str(case[0]).get_file()
+		var type: String = st.level.tool_types()[0]
+		st.add_block(type, Vector2(400, 300))
+		st.add_block(type, Vector2(760, 300))
+		var ids: Array = g.user_blocks()
+		var from: Vector2 = st.src_port(0)
+		# drag INPUT to the first part, then INPUT again to the second
+		for id in ids:
+			var to: Vector2 = st.port_pos(id, true, 0)
+			st._press(from)
+			st._motion(to)
+			st._release(to)
+		if case[1]:
+			_check(g.wires_from("src", 0).size() == 2, "stage %s: dragging from a used output adds a second wire" % name)
+			# and by taps: tap the socket, then tap where the wire goes
+			var gp: Vector2 = st.goal_port(0)
+			st._press(from)
+			st._release(from)
+			_check(g.wires_from("src", 0).size() == 2 and st._tap_wire != null, "stage %s: tapping a used output keeps its wires" % name)
+			st._press(gp)
+			st._release(gp)
+			_check(g.wires_from("src", 0).size() == 3, "stage %s: a tapped third wire joins the other two" % name)
+			# pulling a wire off its input end removes just that one
+			var in_p: Vector2 = st.port_pos(ids[0], true, 0)
+			st._press(in_p)
+			st._motion(Vector2(600, 500))
+			st._release(Vector2(600, 500))
+			_check(g.wires_from("src", 0).size() == 2 and g.wire_to(ids[0], 0) < 0, "stage %s: dragging a wire off its input removes only that wire" % name)
+			# an input still swaps: a new wire into a used input replaces the old
+			var before: int = g.wires.size()
+			st._press(st.src_port(0))
+			st._motion(st.port_pos(ids[1], true, 0))
+			st._release(st.port_pos(ids[1], true, 0))
+			_check(g.wires.size() == before, "stage %s: an input socket keeps one wire" % name)
+		else:
+			_check(g.wires.size() == 1 and g.wires[0]["to"] == ids[1], "stage %s: Coding moves the wire instead of adding one" % name)
+		st.free()
+	DirAccess.remove_absolute(save)
 
 
 func _test_subjects() -> void:
@@ -70,20 +221,23 @@ func _test_memory() -> void:
 	var lv := _mem_level(1)
 	var g := lv.new_graph()
 	var a := g.add_block("or", "", Vector2.ZERO)
-	var b := g.add_block("branch", "", Vector2.ZERO)
+	var b := g.add_block("not", "", Vector2.ZERO)
 	g.connect_ports(a, 0, b, 0)
-	_check(g.can_connect(b, 1, a, 1) == "", "memory: a wire may loop back")
+	_check(g.can_connect(b, 0, a, 1) == "" and g.can_connect(a, 0, a, 1) == "", "memory: a wire may loop back")
+	g.remove_block(b)
 	var gates_g := LevelData.load_file(LevelData.GATE_PACK[0]).new_graph()
 	var ga := gates_g.add_block("or", "", Vector2.ZERO)
-	var gb := gates_g.add_block("branch", "", Vector2.ZERO)
+	var gb := gates_g.add_block("not", "", Vector2.ZERO)
 	gates_g.connect_ports(ga, 0, gb, 0)
-	_check(gates_g.can_connect(gb, 1, ga, 1) == "loop", "gates: loops are still refused")
-	# sticky OR: once on, stays on
+	_check(gates_g.can_connect(gb, 0, ga, 1) == "loop" and gates_g.can_connect(ga, 0, ga, 1) == "loop", "gates: loops are still refused")
+	# sticky OR: once on, stays on. Its output feeds the GOAL and itself.
 	g.connect_ports("src", 0, a, 0)
-	g.connect_ports(b, 0, "goal", 0)
-	g.connect_ports(b, 1, a, 1)
+	g.connect_ports(a, 0, "goal", 0)
+	g.connect_ports(a, 0, a, 1)
+	_check(g.wires.size() == 3, "memory: one output feeds two wires")
 	var res := lv.run(g)
 	_check(res["success"], "memory: OR fed back holds a 1")
+	_check(lv.star_rating(g.scored_blocks().size()) == 3 and g.scored_blocks().size() == 1, "memory: the one-gate loop earns three stars")
 	# the NOR latch sets, holds and resets
 	var l3 := _mem_level(3)
 	_check(l3.run(CircuitGraph.from_dict(l3.solution))["success"], "memory: NOR latch sets, holds and resets")
@@ -105,21 +259,17 @@ func _test_memory() -> void:
 	# a NOT feeding itself never settles: unstable, and never a win
 	var osc := lv.new_graph()
 	var n := osc.add_block("not", "", Vector2.ZERO)
-	var nb := osc.add_block("branch", "", Vector2.ZERO)
-	osc.connect_ports(n, 0, nb, 0)
-	osc.connect_ports(nb, 0, n, 0)
-	osc.connect_ports(nb, 1, "goal", 0)
+	osc.connect_ports(n, 0, n, 0)
+	osc.connect_ports(n, 0, "goal", 0)
 	var ores := lv.run(osc)
 	_check(ores["unstable"] and not ores["success"], "memory: a NOT loop is unstable")
 	# a flip-flop wired to itself, through a NOT, is a steady toggle (stable)
 	var tg := lv.new_graph()
 	var tf := tg.add_block("dff", "", Vector2.ZERO)
 	var tn := tg.add_block("not", "", Vector2.ZERO)
-	var tb := tg.add_block("branch", "", Vector2.ZERO)
-	tg.connect_ports(tf, 0, tb, 0)
-	tg.connect_ports(tb, 0, tn, 0)
+	tg.connect_ports(tf, 0, tn, 0)
 	tg.connect_ports(tn, 0, tf, 0)
-	tg.connect_ports(tb, 1, "goal", 0)
+	tg.connect_ports(tf, 0, "goal", 0)
 	var tres := lv.run(tg)
 	var seq: Array = []
 	for o in tres["output"]:
@@ -580,13 +730,24 @@ func _test_audit_routes() -> void:
 			d["blocks"].append(parts[i])
 		all_pass = all_pass and latch.run(CircuitGraph.from_dict(d))["success"]
 	_check(all_pass, "audit: the gated latch passes in every placement order")
+	# and so does every other Memory answer, now that outputs fan out
+	for mpath in LevelData.MEMORY_PACK:
+		var ml := LevelData.load_file(mpath)
+		var mparts: Array = ml.solution["blocks"]
+		var m_ok := true
+		for order in _permutations(range(mparts.size())):
+			var md := {"blocks": [], "wires": ml.solution["wires"]}
+			for i in order:
+				md["blocks"].append(mparts[i])
+			m_ok = m_ok and LevelData.solved(ml.run(CircuitGraph.from_dict(md)))
+		_check(m_ok, "audit: %s passes in every placement order" % str(mpath).get_file())
 	# Spot the Rise: circuits that only pulse while a key is held are not edge detectors
 	var rise := LevelData.load_file(LevelData.MEMORY_PACK[9])
-	var pulse := _circuit(rise, [["b1", "and", ""], ["b2", "branch", ""], ["b3", "dff", ""], ["b4", "not", ""]],
-		[["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0], ["b2", 1, "b3", 0], ["b3", 0, "b4", 0], ["b4", 0, "b1", 1]])
+	var pulse := _circuit(rise, [["b1", "and", ""], ["b3", "dff", ""], ["b4", "not", ""]],
+		[["src", 0, "b1", 0], ["b1", 0, "goal", 0], ["b1", 0, "b3", 0], ["b3", 0, "b4", 0], ["b4", 0, "b1", 1]])
 	_check(not rise.run(pulse)["success"], "audit: a pulsing circuit is not an edge detector")
-	var toggle := _circuit(rise, [["b1", "dff", ""], ["b2", "branch", ""], ["b3", "not", ""], ["b4", "and", ""]],
-		[["b1", 0, "b2", 0], ["b2", 0, "b3", 0], ["b3", 0, "b1", 0], ["b2", 1, "b4", 1], ["src", 0, "b4", 0], ["b4", 0, "goal", 0]])
+	var toggle := _circuit(rise, [["b1", "dff", ""], ["b3", "not", ""], ["b4", "and", ""]],
+		[["b1", 0, "b3", 0], ["b3", 0, "b1", 0], ["b1", 0, "b4", 1], ["src", 0, "b4", 0], ["b4", 0, "goal", 0]])
 	_check(not rise.run(toggle)["success"], "audit: a free-running toggle is not an edge detector")
 
 

@@ -142,3 +142,16 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **No fanfare before the stars.** The win arpeggio is gone; the star notes on the card are the win sound.
 - **A shorted path is red in peek too**, not only during a run.
 - **Number Mill intro.** Names the Integrated Circuit (IC) chip and the Arithmetic Logic Unit (ALU) in full, and shows the numbers 0 to 7 with their bits. Intro cards now scale down to fit a short screen.
+
+## Fan-out replaces the Branch component
+
+- **An output socket feeds any number of wires** in Logic Gates, the Number Mill and Memory (`CircuitGraph.fanout`, set from `LevelData.has_fanout`). Every wire carries the same bit, as a wire junction does in a real circuit. That goes for the INPUT strip's sockets too. An input socket still takes exactly one wire.
+- **The Branch component is gone from those three packs.** It stood for a plain wire junction, and counting a junction as a part made the star counts say something untrue about the circuit. 16 puzzles lost their Branch parts; each target is now the reference answer's gate and chip count, and the two-star line is one more.
+- **Coding is unchanged:** one wire per socket there. The Branch type is still defined in `BlockDefs` but no pack's toolbar offers it.
+- **On the board, a used output starts another wire** when dragged or tapped, as in Electronics. A wire comes off by tapping it, or by dragging it off its input end.
+- **In a run, a copy of the bead sets off down every wire at the same moment.** The copies make no sound and do not pop in: it is one value on several wires, not new data.
+- **Where the idea is taught:** Build an XOR (Logic Gates 7), the first puzzle that uses a signal twice, says "A socket can feed more than one wire: drag a second wire from the same socket". Stay On (Memory 1) repeats it in its hint, and later hints say "run two wires from it".
+- **No shorter answers appeared.** All 16 changed puzzles were searched again for a passing circuit with fewer parts than the new target; none exists (table in `docs/SCORING_AUDIT.md`).
+- **Every Memory answer is tested in every placement order**, not only the Gated Latch.
+- **A wire that turns back up swings out to one side** (`Art.wire_points`). With no Branch to stand off to the side, a loop from a gate's output to a socket straight above it folded flat and hid behind the gate.
+- **`tools/smaller_search.gd`** is the search used above, kept so the check can be run again after a level changes.

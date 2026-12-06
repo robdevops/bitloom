@@ -4,7 +4,7 @@
   "title": "SR Latch",
   "concept": "Two gates holding hands",
   "brief": "Same job as before: S (Set) turns Q on, R (Reset) turns it off, Q (the remembered bit) holds otherwise. Engineers build this from just two {nor} gates, each feeding the other. If Q is 1, it holds the other gate at 0, which holds Q at 1: the pair locks itself in place until S or R pushes it over. This is the SR latch, the first memory circuit in early computers. The first tick is a reset, so it starts from a known state.",
-  "hint": "{nor} with R and the other {nor}'s output gives Q. {branch} Q to the GOAL and into a second {nor} with S. That second {nor}'s output goes back into the first.",
+  "hint": "{nor} with R and the other {nor}'s output gives Q. Q goes to the GOAL, and also into a second {nor} with S. That second {nor}'s output goes back into the first.",
   "inputs": [
     "S",
     "R"
@@ -57,12 +57,11 @@
     "1"
   ],
   "tools": {
-    "nor": 2,
-    "branch": 1
+    "nor": 2
   },
   "stars": [
-    3,
-    4
+    2,
+    3
   ],
   "new_blocks": [],
   "solution": {
@@ -72,21 +71,14 @@
         "type": "nor",
         "param": "",
         "x": 60,
-        "y": 80
+        "y": 120
       },
       {
         "id": "b2",
-        "type": "branch",
-        "param": "",
-        "x": 60,
-        "y": 220
-      },
-      {
-        "id": "b3",
         "type": "nor",
         "param": "",
         "x": -220,
-        "y": 220
+        "y": 260
       }
     ],
     "wires": [
@@ -99,29 +91,23 @@
       [
         "b1",
         0,
-        "b2",
-        0
-      ],
-      [
-        "b2",
-        0,
         "goal",
         0
       ],
       [
         "src",
         0,
-        "b3",
+        "b2",
         0
       ],
       [
+        "b1",
+        0,
         "b2",
-        1,
-        "b3",
         1
       ],
       [
-        "b3",
+        "b2",
         0,
         "b1",
         1

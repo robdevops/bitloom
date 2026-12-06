@@ -467,6 +467,84 @@ func _ready() -> void:
 	await _shot("21c_half_adder_card")
 	gp._close_dialog()
 	await _wait(0.3)
+	# fan-out: one socket feeds several wires. Build the XOR by hand, with
+	# real presses on the board, the way a player would.
+	main.show_puzzle(g0 + 6)
+	await _wait(0.9)
+	var xp = main.current
+	xp._close_dialog()
+	await _wait(0.3)
+	xp._show_brief()
+	await _wait(0.6)
+	print("CHECK Build an XOR card says a socket can feed more than one wire: ", xp.level.brief.contains("A socket can feed more than one wire") and not xp.level.tools.has("branch"))
+	await _shot("23c_build_xor_card")
+	xp._close_dialog()
+	await _wait(0.3)
+	var xs = xp.stage
+	var xmid: float = xs.size.x * 0.5
+	for spot in [["or", Vector2(xmid - 260, 190)], ["and", Vector2(xmid + 60, 170)], ["not", Vector2(xmid + 60, 300)], ["and", Vector2(xmid - 100, 410)]]:
+		xs.add_block(spot[0], spot[1])
+	await _wait(0.4)
+	var xi: Array = xs.graph.user_blocks()
+	var lay := func(a: Vector2, b: Vector2, by_tap: bool) -> void:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = true
+		ev.position = a
+		xs._gui_input(ev)
+		if by_tap:
+			ev = ev.duplicate()
+			ev.pressed = false
+			xs._gui_input(ev)
+			ev = ev.duplicate()
+			ev.pressed = true
+			ev.position = b
+			xs._gui_input(ev)
+		else:
+			var mv := InputEventMouseMotion.new()
+			mv.position = b
+			xs._gui_input(mv)
+		ev = ev.duplicate()
+		ev.pressed = false
+		ev.position = b
+		xs._gui_input(ev)
+	lay.call(xs.src_port(0), xs.port_pos(xi[0], true, 0), false)
+	lay.call(xs.src_port(0), xs.port_pos(xi[1], true, 0), false) # a second wire, dragged from the same socket
+	print("CHECK dragging from a used socket lays a second wire: ", xs.graph.wires_from("src", 0).size() == 2)
+	lay.call(xs.src_port(1), xs.port_pos(xi[0], true, 1), true)
+	lay.call(xs.src_port(1), xs.port_pos(xi[1], true, 1), true) # and by taps
+	print("CHECK tapping a used socket lays a second wire: ", xs.graph.wires_from("src", 1).size() == 2)
+	lay.call(xs.port_pos(xi[1], false, 0), xs.port_pos(xi[2], true, 0), false)
+	lay.call(xs.port_pos(xi[0], false, 0), xs.port_pos(xi[3], true, 0), false)
+	lay.call(xs.port_pos(xi[2], false, 0), xs.port_pos(xi[3], true, 1), false)
+	lay.call(xs.port_pos(xi[3], false, 0), xs.goal_port(0), false)
+	# an input still holds one wire: a new one swaps the old one out
+	lay.call(xs.src_port(1), xs.port_pos(xi[0], true, 0), false)
+	var swapped: bool = xs.graph.wires.size() == 8 and xs.graph.wires_from("src", 0).size() == 1
+	lay.call(xs.src_port(0), xs.port_pos(xi[0], true, 0), false)
+	lay.call(xs.src_port(1), xs.port_pos(xi[0], true, 1), false)
+	print("CHECK an input socket still takes one wire: ", swapped and xs.graph.wires.size() == 8 and xs.graph.wires_from("src", 0).size() == 2)
+	xp.dismiss_toast()
+	await _wait(0.6)
+	await _shot("23d_build_xor_fan_out")
+	xp._on_run()
+	var fan_a: Array = xs.graph.wires_from("src", 0)
+	var both_hot := false
+	var xguard := 0
+	var xshot := false
+	var hot_frames := 0
+	while xp._state == "running" and xguard < 900:
+		if xs.runner != null and xs.runner.hot.has(fan_a[0]) and xs.runner.hot.has(fan_a[1]):
+			hot_frames += 1
+			if not xshot and hot_frames == 8:
+				xshot = true
+				await _shot("23e_build_xor_running")
+			both_hot = true
+		await get_tree().process_frame
+		xguard += 1
+	print("CHECK a bit travels down every wire from a fanned-out socket: ", both_hot)
+	print("CHECK four gates build the XOR for three stars: ", xp._state == "won" and xs.graph.scored_blocks().size() == 4 and xp.level.star_rating(4) == 3)
+	await _wait(0.5)
 	var p0: int = Game.pack_start("power")
 	main.show_levels()
 	await _wait(0.4)
@@ -896,9 +974,8 @@ func _ready() -> void:
 	# a NOT feeding its own input never settles
 	var op = await _open_solved(m0)
 	var og := CircuitGraph.from_dict({"blocks": [
-		{"id": "n1", "type": "not", "param": "", "x": -60, "y": 100},
-		{"id": "k1", "type": "branch", "param": "", "x": -60, "y": 260}],
-		"wires": [["n1", 0, "k1", 0], ["k1", 0, "n1", 0], ["k1", 1, "goal", 0]]})
+		{"id": "n1", "type": "not", "param": "", "x": -60, "y": 180}],
+		"wires": [["n1", 0, "n1", 0], ["n1", 0, "goal", 0]]})
 	og.set_io(Game.level(m0))
 	op.graph = og
 	op.stage.setup(Game.level(m0), og)

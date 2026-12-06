@@ -123,7 +123,7 @@
     ],
     "caption": "Sub = 1 means subtract. Q keeps only the last two bits of the answer."
   },
-  "hint": "Sub is needed three times, so use {branch} twice. {xor} B0 with Sub, and B1 with Sub. The first {add} takes A0, the first XOR and Sub (on Ci). The second {add} takes A1, the second XOR and the first one's Co. Their S outputs are Q0 and Q1. Leave the last Co unwired.",
+  "hint": "Sub is needed three times, so run three wires from it. {xor} B0 with Sub, and B1 with Sub. The first {add} takes A0, the first XOR and Sub (on Ci). The second {add} takes A1, the second XOR and the first one's Co. Their S outputs are Q0 and Q1. Leave the last Co unwired.",
   "inputs": [
     "Sub",
     "A1",
@@ -250,54 +250,39 @@
     ]
   ],
   "tools": {
-    "branch": 2,
     "xor": 2,
     "add": 2
   },
   "stars": [
-    6,
-    7
+    4,
+    5
   ],
   "new_blocks": [],
   "solution": {
     "blocks": [
       {
         "id": "b1",
-        "type": "branch",
-        "param": "",
-        "x": -420,
-        "y": 30
-      },
-      {
-        "id": "b2",
-        "type": "branch",
-        "param": "",
-        "x": -300,
-        "y": 120
-      },
-      {
-        "id": "b3",
         "type": "xor",
         "param": "",
         "x": 300,
         "y": 110
       },
       {
-        "id": "b4",
+        "id": "b2",
         "type": "xor",
         "param": "",
         "x": 20,
         "y": 190
       },
       {
-        "id": "b5",
+        "id": "b3",
         "type": "add",
         "param": "",
         "x": 200,
         "y": 270
       },
       {
-        "id": "b6",
+        "id": "b4",
         "type": "add",
         "param": "",
         "x": -200,
@@ -307,60 +292,48 @@
     "wires": [
       [
         "src",
-        0,
+        4,
         "b1",
-        0
-      ],
-      [
-        "b1",
-        0,
-        "b2",
         0
       ],
       [
         "src",
-        4,
-        "b3",
-        0
-      ],
-      [
+        0,
         "b1",
-        1,
-        "b3",
         1
       ],
       [
         "src",
         3,
-        "b4",
+        "b2",
         0
       ],
       [
+        "src",
+        0,
         "b2",
-        1,
-        "b4",
         1
       ],
       [
         "src",
         2,
-        "b5",
+        "b3",
         0
       ],
       [
-        "b3",
+        "b1",
         0,
-        "b5",
+        "b3",
         1
       ],
       [
-        "b2",
+        "src",
         0,
-        "b5",
+        "b3",
         2
       ],
       [
-        "b5",
+        "b3",
         1,
         "goal",
         1
@@ -368,23 +341,23 @@
       [
         "src",
         1,
-        "b6",
+        "b4",
         0
       ],
       [
-        "b4",
+        "b2",
         0,
-        "b6",
+        "b4",
         1
       ],
       [
-        "b5",
+        "b3",
         0,
-        "b6",
+        "b4",
         2
       ],
       [
-        "b6",
+        "b4",
         1,
         "goal",
         0

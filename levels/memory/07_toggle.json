@@ -4,7 +4,7 @@
   "title": "Toggle",
   "concept": "Flip on command",
   "brief": "A toggle flips each time it's told to, like the power button on a remote: press once for on, again for off. T means Toggle: when T is 1, Q (the remembered bit) must flip at the end of that tick. When T is 0, Q stays put. It's also how a clock is divided down: a toggle fed 1 every tick is on for one tick and off for the next, so it ticks at half the speed.",
-  "hint": "{dff} output to a {branch}: one copy to the GOAL, one into an {xor} with T. The {xor} feeds the {dff}'s D.",
+  "hint": "The {dff}'s output goes two ways: to the GOAL, and into an {xor} with T. The {xor} feeds the {dff}'s D.",
   "inputs": [
     "T"
   ],
@@ -33,12 +33,11 @@
   ],
   "tools": {
     "dff": 1,
-    "xor": 1,
-    "branch": 1
+    "xor": 1
   },
   "stars": [
-    3,
-    4
+    2,
+    3
   ],
   "new_blocks": [],
   "solution": {
@@ -48,21 +47,14 @@
         "type": "xor",
         "param": "",
         "x": -60,
-        "y": 80
+        "y": 110
       },
       {
         "id": "b2",
         "type": "dff",
         "param": "",
         "x": -60,
-        "y": 220
-      },
-      {
-        "id": "b3",
-        "type": "branch",
-        "param": "",
-        "x": -60,
-        "y": 360
+        "y": 280
       }
     ],
     "wires": [
@@ -81,18 +73,12 @@
       [
         "b2",
         0,
-        "b3",
-        0
-      ],
-      [
-        "b3",
-        0,
         "goal",
         0
       ],
       [
-        "b3",
-        1,
+        "b2",
+        0,
         "b1",
         1
       ]

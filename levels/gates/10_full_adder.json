@@ -85,7 +85,7 @@
     ],
     "caption": "This is one column of a longer sum. Ci is the carry coming in from the column to its right; Co carries out to the column on its left. Co S is that column's total in binary (3 = 11)."
   },
-  "hint": "{xor} A and B, then {xor} that with Ci for S. For Co, {or} together (A {and} B) and (Ci {and} the first XOR). Use a {branch} for each signal that's needed twice: A, B, Ci and the first XOR.",
+  "hint": "{xor} A and B, then {xor} that with Ci for S. For Co, {or} together (A {and} B) and (Ci {and} the first XOR). A, B, Ci and the first XOR are each needed twice, so run two wires from each of them.",
   "inputs": [
     "A",
     "B",
@@ -174,12 +174,11 @@
   "tools": {
     "xor": 2,
     "and": 2,
-    "or": 1,
-    "branch": 4
+    "or": 1
   },
   "stars": [
-    9,
-    10
+    5,
+    6
   ],
   "new_blocks": [],
   "chip": "add",
@@ -187,66 +186,38 @@
     "blocks": [
       {
         "id": "b1",
-        "type": "branch",
+        "type": "xor",
         "param": "",
-        "x": -260,
-        "y": 20
+        "x": 60,
+        "y": 100
       },
       {
         "id": "b2",
-        "type": "branch",
+        "type": "xor",
         "param": "",
-        "x": -120,
-        "y": 20
+        "x": 200,
+        "y": 300
       },
       {
         "id": "b3",
-        "type": "branch",
+        "type": "and",
         "param": "",
-        "x": 160,
-        "y": 20
+        "x": -280,
+        "y": 130
       },
       {
         "id": "b4",
-        "type": "xor",
+        "type": "and",
         "param": "",
-        "x": -260,
-        "y": 120
+        "x": -80,
+        "y": 230
       },
       {
         "id": "b5",
-        "type": "branch",
-        "param": "",
-        "x": -260,
-        "y": 220
-      },
-      {
-        "id": "b6",
-        "type": "xor",
-        "param": "",
-        "x": -120,
-        "y": 330
-      },
-      {
-        "id": "b7",
-        "type": "and",
-        "param": "",
-        "x": 20,
-        "y": 160
-      },
-      {
-        "id": "b8",
-        "type": "and",
-        "param": "",
-        "x": 160,
-        "y": 250
-      },
-      {
-        "id": "b9",
         "type": "or",
         "param": "",
-        "x": 160,
-        "y": 370
+        "x": -200,
+        "y": 360
       }
     ],
     "wires": [
@@ -259,89 +230,65 @@
       [
         "src",
         1,
+        "b1",
+        1
+      ],
+      [
+        "b1",
+        0,
         "b2",
         0
       ],
       [
         "src",
         2,
-        "b3",
-        0
-      ],
-      [
-        "b1",
-        0,
-        "b4",
-        0
+        "b2",
+        1
       ],
       [
         "b2",
-        0,
-        "b4",
-        1
-      ],
-      [
-        "b4",
-        0,
-        "b5",
-        0
-      ],
-      [
-        "b5",
-        0,
-        "b6",
-        0
-      ],
-      [
-        "b3",
-        0,
-        "b6",
-        1
-      ],
-      [
-        "b6",
         0,
         "goal",
         1
       ],
       [
-        "b1",
-        1,
-        "b7",
+        "src",
+        0,
+        "b3",
         0
       ],
       [
-        "b2",
+        "src",
         1,
-        "b7",
+        "b3",
+        1
+      ],
+      [
+        "b1",
+        0,
+        "b4",
+        0
+      ],
+      [
+        "src",
+        2,
+        "b4",
+        1
+      ],
+      [
+        "b3",
+        0,
+        "b5",
+        0
+      ],
+      [
+        "b4",
+        0,
+        "b5",
         1
       ],
       [
         "b5",
-        1,
-        "b8",
-        0
-      ],
-      [
-        "b3",
-        1,
-        "b8",
-        1
-      ],
-      [
-        "b7",
-        0,
-        "b9",
-        0
-      ],
-      [
-        "b8",
-        0,
-        "b9",
-        1
-      ],
-      [
-        "b9",
         0,
         "goal",
         0

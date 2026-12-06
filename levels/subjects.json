@@ -51,8 +51,7 @@
       "not",
       "and",
       "or",
-      "xor",
-      "branch"
+      "xor"
     ],
     "layer": "The layer under the code: your programs end up as gates."
   },
@@ -115,8 +114,7 @@
       "or",
       "nor",
       "dff",
-      "xor",
-      "branch"
+      "xor"
     ],
     "layer": "The layer above gates: the step between logic and a machine that runs programs."
   },

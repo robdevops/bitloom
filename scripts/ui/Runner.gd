@@ -41,7 +41,9 @@ func _init(s, r: Dictionary) -> void:
 		if inst["src"] >= 0:
 			_src_of[inst["src"]] = i
 			_events.append({"t": inst["spawn_t"] - LEAD, "kind": "leave", "n": inst["src"]})
-		else:
+		elif not inst.get("fan", false):
+			# (a copy leaving a fanned-out socket is the same bead on another
+			# wire, not a new one: no pop, no sound of its own)
 			_events.append({"t": inst["spawn_t"], "kind": "spawn", "block": inst["spawn"]})
 		for e in inst["events"]:
 			var from: String = stage.graph.wires[e["wire"]]["from"]
@@ -194,7 +196,7 @@ func _state(inst: Dictionary) -> Dictionary:
 			var k: float = (t - e["t0"]) / maxf(0.001, e["t1"] - e["t0"])
 			hot[e["wire"]] = true
 			var sc := 1.0
-			if not from_src and e == evs[0]:
+			if not from_src and e == evs[0] and not inst.get("fan", false):
 				sc = clampf((t - e["t0"]) / 0.15, 0.3, 1.0)
 			return {"pos": _sample(e["wire"], k), "scale": sc}
 		var pts: PackedVector2Array = _wires[e["wire"]]["pts"]

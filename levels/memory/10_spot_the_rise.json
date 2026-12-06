@@ -4,7 +4,7 @@
   "title": "Spot the Rise",
   "concept": "Edge detection",
   "brief": "A key held down should type one letter, not a hundred. Circuits solve that by spotting the edge: the one tick where a signal goes from 0 to 1. A is the signal coming in. Make Q give 1 only on the tick when A has just turned on, by comparing A now with A one tick ago, and 0 every other tick.",
-  "hint": "{branch} A: one copy into a {dff} (that's A one tick ago), then {not} it. {and} the other copy of A with that.",
+  "hint": "A goes two ways. One wire goes into a {dff} (that's A one tick ago), then through a {not}. An {and} joins that with A itself.",
   "inputs": [
     "A"
   ],
@@ -34,39 +34,31 @@
   "tools": {
     "dff": 1,
     "not": 1,
-    "and": 1,
-    "branch": 1
+    "and": 1
   },
   "stars": [
-    4,
-    5
+    3,
+    4
   ],
   "new_blocks": [],
   "solution": {
     "blocks": [
       {
         "id": "b1",
-        "type": "branch",
-        "param": "",
-        "x": -60,
-        "y": 60
-      },
-      {
-        "id": "b2",
         "type": "dff",
         "param": "",
         "x": 120,
-        "y": 180
+        "y": 140
       },
       {
-        "id": "b3",
+        "id": "b2",
         "type": "not",
         "param": "",
         "x": 120,
-        "y": 300
+        "y": 280
       },
       {
-        "id": "b4",
+        "id": "b3",
         "type": "and",
         "param": "",
         "x": -60,
@@ -77,18 +69,18 @@
       [
         "src",
         0,
+        "b3",
+        0
+      ],
+      [
+        "src",
+        0,
         "b1",
         0
       ],
       [
         "b1",
         0,
-        "b4",
-        0
-      ],
-      [
-        "b1",
-        1,
         "b2",
         0
       ],
@@ -96,16 +88,10 @@
         "b2",
         0,
         "b3",
-        0
-      ],
-      [
-        "b3",
-        0,
-        "b4",
         1
       ],
       [
-        "b4",
+        "b3",
         0,
         "goal",
         0

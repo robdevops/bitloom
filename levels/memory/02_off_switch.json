@@ -28,7 +28,7 @@
       ]
     ]
   },
-  "hint": "Q = (S {or} Q) {and} ({not} R). {branch} the {and}'s output: one copy to the GOAL, one back into the {or}.",
+  "hint": "Q = (S {or} Q) {and} ({not} R). The {and}'s output goes two ways: to the GOAL, and back into the {or}.",
   "inputs": [
     "S",
     "R"
@@ -83,12 +83,11 @@
   "tools": {
     "or": 1,
     "and": 1,
-    "not": 1,
-    "branch": 1
+    "not": 1
   },
   "stars": [
-    4,
-    5
+    3,
+    4
   ],
   "new_blocks": [],
   "solution": {
@@ -98,28 +97,21 @@
         "type": "or",
         "param": "",
         "x": -220,
-        "y": 80
+        "y": 100
       },
       {
         "id": "b2",
         "type": "not",
         "param": "",
         "x": 60,
-        "y": 80
+        "y": 100
       },
       {
         "id": "b3",
         "type": "and",
         "param": "",
         "x": -80,
-        "y": 220
-      },
-      {
-        "id": "b4",
-        "type": "branch",
-        "param": "",
-        "x": -80,
-        "y": 340
+        "y": 260
       }
     ],
     "wires": [
@@ -150,18 +142,12 @@
       [
         "b3",
         0,
-        "b4",
-        0
-      ],
-      [
-        "b4",
-        0,
         "goal",
         0
       ],
       [
-        "b4",
-        1,
+        "b3",
+        0,
         "b1",
         1
       ]

@@ -614,7 +614,9 @@ func _press(p: Vector2) -> void:
 	var port := _port_at(p)
 	if not port.is_empty():
 		if port["io"] == "out":
-			var wi := -1 if graph.multi else graph.wire_from(port["id"], port["idx"])
+			# where a socket can feed several wires (Electronics, and outputs in
+			# the gate packs), a used output starts another wire
+			var wi := -1 if (graph.multi or graph.fanout) else graph.wire_from(port["id"], port["idx"])
 			if wi >= 0:
 				graph.wires.remove_at(wi)
 				Sfx.play("wire_off")

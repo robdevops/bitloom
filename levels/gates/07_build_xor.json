@@ -3,8 +3,8 @@
   "pack": "gates",
   "title": "Build an XOR",
   "concept": "Gates from other gates",
-  "brief": "No {xor} this time: build one. XOR means 'A or B, but not both': (A OR B) AND NOT (A AND B). Each input is needed twice, so use a {branch} to copy it.",
-  "hint": "{branch} A and B. One copy of each goes into an {or}, the other copies into an {and} then a {not}. A final {and} joins the OR and the NOT.",
+  "brief": "No {xor} this time: build one. XOR means 'A or B, but not both': (A OR B) AND NOT (A AND B). Each input is needed twice. A socket can feed more than one wire: drag a second wire from the same socket.",
+  "hint": "A and B each go into an {or}, and also into an {and}. Put a {not} after that AND. A final {and} joins the OR and the NOT.",
   "inputs": [
     "A",
     "B"
@@ -39,55 +39,38 @@
   "tools": {
     "and": 2,
     "or": 1,
-    "not": 1,
-    "branch": 2
+    "not": 1
   },
   "stars": [
-    6,
-    7
+    4,
+    5
   ],
-  "new_blocks": [
-    "branch"
-  ],
+  "new_blocks": [],
   "solution": {
     "blocks": [
       {
         "id": "b1",
-        "type": "branch",
-        "param": "",
-        "x": -200,
-        "y": 40
-      },
-      {
-        "id": "b2",
-        "type": "branch",
-        "param": "",
-        "x": 80,
-        "y": 40
-      },
-      {
-        "id": "b3",
         "type": "or",
         "param": "",
         "x": -200,
-        "y": 170
-      },
-      {
-        "id": "b4",
-        "type": "and",
-        "param": "",
-        "x": 80,
         "y": 150
       },
       {
-        "id": "b5",
+        "id": "b2",
+        "type": "and",
+        "param": "",
+        "x": 80,
+        "y": 130
+      },
+      {
+        "id": "b3",
         "type": "not",
         "param": "",
         "x": 80,
-        "y": 260
+        "y": 250
       },
       {
-        "id": "b6",
+        "id": "b4",
         "type": "and",
         "param": "",
         "x": -60,
@@ -104,53 +87,41 @@
       [
         "src",
         1,
+        "b1",
+        1
+      ],
+      [
+        "src",
+        0,
         "b2",
+        0
+      ],
+      [
+        "src",
+        1,
+        "b2",
+        1
+      ],
+      [
+        "b2",
+        0,
+        "b3",
         0
       ],
       [
         "b1",
         0,
-        "b3",
-        0
-      ],
-      [
-        "b2",
-        0,
-        "b3",
-        1
-      ],
-      [
-        "b1",
-        1,
         "b4",
-        0
-      ],
-      [
-        "b2",
-        1,
-        "b4",
-        1
-      ],
-      [
-        "b4",
-        0,
-        "b5",
         0
       ],
       [
         "b3",
         0,
-        "b6",
-        0
-      ],
-      [
-        "b5",
-        0,
-        "b6",
+        "b4",
         1
       ],
       [
-        "b6",
+        "b4",
         0,
         "goal",
         0

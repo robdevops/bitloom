@@ -32,7 +32,7 @@ No other route found: NOT from a Relay.
 
 | Level | Finding | What was found | Status |
 |---|---|---|---|
-| NAND Magic | Different answer, same size | Nothing passes with 4 or fewer. At 5 components there is one other idea (and its A/B mirror): invert only A, branch that NOT A instead of branching B, and compute nand(notA, nand(B, notA)). It is still an OR built purely from NANDs and still uses the NAND-as-NOT trick once, so it demonstrates the concept and is general. | Accepted: all NANDs, same size, general. |
+| NAND Magic | Different answer, same size | Nothing passes with 2 or fewer. At 3 components there is one other idea (and its A/B mirror): invert only A, use that NOT A twice, and compute nand(notA, nand(B, notA)). It is still an OR built purely from NANDs and still uses the NAND-as-NOT trick once, so it demonstrates the concept and is general. | Accepted: all NANDs, same size, general. |
 
 No other route found: Flip It, Both Keys, Either Way, Three Keys, Not Both, Odd One Out, Build an XOR, Half Adder, Full Adder.
 
@@ -41,7 +41,7 @@ No other route found: Flip It, Both Keys, Either Way, Three Keys, Not Both, Odd 
 | Level | Finding | What was found | Status |
 |---|---|---|---|
 | Take Away | Other | The search found exactly one 4-part circuit (the reference), no 5-part one, and seven 6-part ones; all are correct on all 16 inputs, so there is no shortcut and nothing smaller. The issue is which answer gets the top score. The method the brief teaches (flip A, add B, flip the answer) takes 6 parts and scores 2 stars. | OPEN: owner decision. |
-| Add or Subtract | Different answer, same size | Nothing with fewer than 6 parts passes, and all 10 passing wirings are correct on all 32 inputs, so the 10 shown rows are enough. Informational only: because the top column's carry out is discarded, the Sub flip on the left column can sit anywhere in that column. The search found 9 variants besides the reference: XOR Sub with A1 instead of B1, XOR it with the carry between the chips, or XOR it onto the Q1 output. | Accepted: same parts, same idea. |
+| Add or Subtract | Different answer, same size | Nothing with fewer than 4 parts passes, and all 10 passing wirings are correct on all 32 inputs, so the 10 shown rows are enough. Informational only: because the top column's carry out is discarded, the Sub flip on the left column can sit anywhere in that column. The search found 9 variants besides the reference: XOR Sub with A1 instead of B1, XOR it with the carry between the chips, or XOR it onto the Q1 output. | Accepted: same parts, same idea. |
 
 No other route found: Place Value, Two Columns, Ripple Carry, Add One, Below Zero, Same Number?.
 
@@ -50,8 +50,8 @@ No other route found: Place Value, Two Columns, Ripple Carry, Add One, Below Zer
 | Level | Finding | What was found | Status |
 |---|---|---|---|
 | Gated Latch | Other | But the taught circuit only passes when its blocks happen to have been placed in a lucky order. SeqSolver evaluates gates in placement order, and this latch has a real hazard when E drops while Q is 1: if the OR (or the Q branch) is evaluated before the hold-AND has seen NOT E, the 1 is lost. Run through lvl.run, the exact reference wiring passes in only 138 of 720 placement orders and fails in 582. | Fixed: the Memory solver now works gates out in wiring order, so placement order no longer matters. |
-| Load and Hold | Different answer, same size | Nothing smaller passes and nothing passes without the flip-flop. One other 7-part family passes: the level 4 gated latch (feedback taken from the OR output, before the flip-flop) with the flip-flop tacked on after it. It behaves like a register on random inputs when it works, and scores 3 stars, but it inherits level 4's placement-order problem: it passes in only 1,134 of 5,040 placement orders. | Accepted: a real register; the solver fix makes it behave consistently. |
-| Spot the Rise | Shortcut the game did not catch | Nothing smaller passes. But three other 4-part circuits also pass with 3 stars and are not edge detectors; they pass only because the input never stays on for more than two ticks. The clearest (below) stores Q instead of A in the flip-flop, so Q = A and not (Q last tick): a key held down gives 1,0,1,0,. | Fixed: the pattern now holds A on for three ticks, so pulsing circuits fail. |
+| Load and Hold | Different answer, same size | Nothing smaller passes and nothing passes without the flip-flop. One other 5-part family passes: the level 4 gated latch (feedback taken from the OR output, before the flip-flop) with the flip-flop tacked on after it. It behaves like a register on random inputs when it works, and scores 3 stars, but it inherits level 4's placement-order problem: it passes in only 1,134 of 5,040 placement orders. | Accepted: a real register; the solver fix makes it behave consistently. |
+| Spot the Rise | Shortcut the game did not catch | Nothing smaller passes. But three other 3-part circuits also pass with 3 stars and are not edge detectors; they pass only because the input never stays on for more than two ticks. The clearest (below) stores Q instead of A in the flip-flop, so Q = A and not (Q last tick): a key held down gives 1,0,1,0,. | Fixed: the pattern now holds A on for three ticks, so pulsing circuits fail. |
 
 No other route found: Stay On, Off Switch, SR Latch, One Tick Late, Two Ticks Late, Toggle, Count to Three.
 
@@ -72,5 +72,30 @@ No other route found: Stay On, Off Switch, SR Latch, One Tick Late, Two Ticks La
 No other route found: Hello, Wire, Secret Message, Only Red, Reds First, Traffic Light, Backwards, Echo, Echo, Echo, Checkerboard, Rotate, Countdown, Spreadsheet, Level Up.
 
 Total: 71 levels.
+
+## Re-check after the Branch component was removed
+
+Logic Gates, the Number Mill and Memory used to need a Branch component to use a signal twice. An output socket there now feeds any number of wires, so the 16 answers that used a Branch lost those parts and their star targets dropped to match (part counts in the tables above are the new ones). Because a free junction could have opened a shorter answer, each of the 16 was searched again for a passing circuit with fewer parts than its reference, over every wiring of every smaller set of parts from its toolbar:
+
+| Level | Target | Smaller circuits tried | Passing |
+|---|---|---|---|
+| Build an XOR | 4 | 1,491 | 0 |
+| NAND Magic | 3 | 22 | 0 |
+| Half Adder | 2 | 7 | 0 |
+| Full Adder | 5 | 583,699 | 0 |
+| Place Value | 2 | 7 | 0 |
+| Add One | 3 | 160 | 0 |
+| Below Zero | 5 | 37,942 | 0 |
+| Add or Subtract | 4 | 447,806 | 0 |
+| Stay On | 1 | 1 | 0 |
+| Off Switch | 3 | 1,574 | 0 |
+| SR Latch | 2 | 32 | 0 |
+| Gated Latch | 4 | 75,239 | 0 |
+| Toggle | 2 | 19 | 0 |
+| Count to Three | 5 | 2,287,675 | 0 |
+| Load and Hold | 5 | 2,414,931 | 0 |
+| Spot the Rise | 3 | 313 | 0 |
+
+Gate and chip levels: every wiring was worked out with bit masks (checked against `BlockDefs.gate` and `chip_out` first), and any whose wires carried every GOAL column would then have been run through `LevelData.run`; none did. Memory levels: every wiring, loops and unwired inputs included, was run through `LevelData.run`. As a control the same search at the reference size finds the reference answer on the eleven smaller levels. In a Memory search, a wiring with a part that cannot reach the GOAL is counted but not run: it is the same circuit as one already tried with fewer parts. So no target needed lowering. The search is `tools/smaller_search.gd` (`godot --headless --path . --script res://tools/smaller_search.gd -- res://levels/gates/07_build_xor.json`).
 
 The exact circuits behind the fixed findings are kept as tests in `_test_audit_routes` (`tests/run_tests.gd`).

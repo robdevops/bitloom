@@ -157,12 +157,12 @@ const CODING_TOOLS: Array[String] = [
 	"if", "counter", "join", "zip", "split", "reverse", "repeat", "sort",
 	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "discard",
 ]
-const GATE_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "branch"]
+const GATE_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor"]
 const POWER_TOOLS: Array[String] = ["bulb", "led", "resistor", "switch", "relay", "diode", "transistor"]
 ## Parts that give light and are named after a GOAL-strip lamp (L1, L2, Q).
 const LAMPS: Array[String] = ["bulb", "led"]
-const MEMORY_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "branch", "dff"]
-const MILL_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "branch", "ha", "add"]
+const MEMORY_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "dff"]
+const MILL_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "ha", "add"]
 ## Chips: a block that behaves like the answer to the puzzle it came from.
 ## It is unlocked by solving that puzzle, and its ports are that puzzle's
 ## INPUT and GOAL sockets, in order.

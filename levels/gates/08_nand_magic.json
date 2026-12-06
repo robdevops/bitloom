@@ -4,7 +4,7 @@
   "title": "NAND Magic",
   "concept": "One gate to build them all",
   "brief": "{nand} is special: any other gate can be built from NANDs alone, and real chips are full of them. Feed the same bit into both inputs and NAND acts as a NOT. Then NAND(NOT A, NOT B) is the same as A OR B. Make an OR from NANDs.",
-  "hint": "{branch} A into both inputs of a {nand} (that's NOT A). Do the same for B. A third {nand} joins them.",
+  "hint": "Run two wires from A, one into each input of a {nand} (that's NOT A). Do the same for B with a second {nand}. A third {nand} joins them.",
   "inputs": [
     "A",
     "B"
@@ -37,12 +37,11 @@
     "1"
   ],
   "tools": {
-    "nand": 3,
-    "branch": 2
+    "nand": 3
   },
   "stars": [
-    5,
-    6
+    3,
+    4
   ],
   "new_blocks": [
     "nand"
@@ -51,38 +50,24 @@
     "blocks": [
       {
         "id": "b1",
-        "type": "branch",
+        "type": "nand",
         "param": "",
         "x": -200,
-        "y": 40
+        "y": 130
       },
       {
         "id": "b2",
-        "type": "branch",
+        "type": "nand",
         "param": "",
         "x": 80,
-        "y": 40
+        "y": 130
       },
       {
         "id": "b3",
         "type": "nand",
         "param": "",
-        "x": -200,
-        "y": 170
-      },
-      {
-        "id": "b4",
-        "type": "nand",
-        "param": "",
-        "x": 80,
-        "y": 170
-      },
-      {
-        "id": "b5",
-        "type": "nand",
-        "param": "",
         "x": -60,
-        "y": 310
+        "y": 300
       }
     ],
     "wires": [
@@ -94,9 +79,21 @@
       ],
       [
         "src",
+        0,
+        "b1",
+        1
+      ],
+      [
+        "src",
         1,
         "b2",
         0
+      ],
+      [
+        "src",
+        1,
+        "b2",
+        1
       ],
       [
         "b1",
@@ -105,37 +102,13 @@
         0
       ],
       [
-        "b1",
-        1,
+        "b2",
+        0,
         "b3",
         1
       ],
       [
-        "b2",
-        0,
-        "b4",
-        0
-      ],
-      [
-        "b2",
-        1,
-        "b4",
-        1
-      ],
-      [
         "b3",
-        0,
-        "b5",
-        0
-      ],
-      [
-        "b4",
-        0,
-        "b5",
-        1
-      ],
-      [
-        "b5",
         0,
         "goal",
         0

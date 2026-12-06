@@ -4,7 +4,7 @@
   "title": "Stay On",
   "concept": "Feedback is memory",
   "brief": "Every circuit so far forgot everything the moment its inputs changed. Real computers remember: your score, your messages, this sentence. Memory starts with one trick: feed a gate's output back into its own input. The letters are the names engineers use. S means Set: it's the INPUT socket, the button that switches the memory on. Q is the OUTPUT, the bit the memory is holding, wired into the GOAL socket. Time now runs left to right: each bead in the INPUT strip is one tick, and the GOAL bead under it says what Q must be at that tick. Here S is pressed at tick 2 and tick 5, and Q must turn on at tick 2 and stay on, even when S goes back to 0. In this pack, wires may loop back upwards.",
-  "hint": "{or} with S on one input. {branch} its output: one copy to the GOAL, the other back up into the {or}'s other input.",
+  "hint": "One {or}, with S on one input. Its output goes two ways: to the GOAL, and back up into the {or}'s other input. A socket can feed more than one wire: drag a second wire from the same socket.",
   "inputs": [
     "S"
   ],
@@ -28,12 +28,11 @@
     "1"
   ],
   "tools": {
-    "or": 1,
-    "branch": 1
+    "or": 1
   },
   "stars": [
-    2,
-    3
+    1,
+    2
   ],
   "new_blocks": [],
   "solution": {
@@ -43,14 +42,7 @@
         "type": "or",
         "param": "",
         "x": -140,
-        "y": 100
-      },
-      {
-        "id": "b2",
-        "type": "branch",
-        "param": "",
-        "x": -140,
-        "y": 260
+        "y": 180
       }
     ],
     "wires": [
@@ -63,18 +55,12 @@
       [
         "b1",
         0,
-        "b2",
-        0
-      ],
-      [
-        "b2",
-        0,
         "goal",
         0
       ],
       [
-        "b2",
-        1,
+        "b1",
+        0,
         "b1",
         1
       ]
