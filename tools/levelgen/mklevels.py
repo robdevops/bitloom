@@ -258,7 +258,7 @@ power_level(13, "13_no_moving_parts.json", "No Moving Parts", "The transistor",
   require={"transistor": 1})
 
 power_level(14, "14_two_transistors.json", "Two Transistors", "Switches in a row, again",
-  "Two transistors one after the other: current only gets through if both are on. Switch A works one gate and switch B works the other. Light L1 only when A and B are both on. You have seen this shape before with two switches in a row. The difference is that a transistor can be worked by any voltage, even one that comes out of another transistor. That is how gates are built, in the next subject.",
+  "Two transistors one after the other: current only gets through if both are on. Switch A works one gate and switch B works the other. Light L1 only when A and B are both on. You have seen this shape before with two switches in a row. The difference is what works them. A switch needs a finger. A transistor is worked by the voltage on its gate, and that voltage can come from another part of the circuit, even from another transistor. The gate needs more than half the battery's voltage (3 V here) to switch on. That is how gates are built, in the next subject.",
   "+ to {switch} A, A to the first {transistor}'s gate. + to {switch} B, B to the second gate. Then + into the first transistor's 'in', its 'out' into the second one's 'in', that 'out' to the {led}, and the LED to −.",
   ["A", "B"], ["L1"], T2, ["X", "X", "X", "L"], {"led": 1, "switch": 2, "transistor": 2}, [5, 5], [],
   [blk("b1", "switch", "sw=A", -300, 60), blk("b2", "switch", "sw=B", -300, 200), blk("b3", "transistor", "", -40, 130),

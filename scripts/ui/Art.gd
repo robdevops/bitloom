@@ -380,16 +380,23 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 					ci.draw_line(a, b, col, w * 0.7, true)
 					ci.draw_colored_polygon(PackedVector2Array([b + Vector2(h * 0.06, -h * 0.06), b + Vector2(-h * 0.22, -h * 0.02), b + Vector2(-h * 0.02, h * 0.2)]), col)
 		"transistor", "transistor_closed":
-			# a transistor (MOSFET): the gate's plate on the left, facing the
-			# channel that joins 'in' (top) to 'out' (bottom)
-			var gx := c.x - h * 0.16
-			var chx := c.x + h * 0.06
-			var lead := c.x + h * 0.62
-			ci.draw_polyline(PackedVector2Array([c + Vector2(-h * 0.62, -h * 0.98), c + Vector2(-h * 0.62, 0), Vector2(gx, c.y)]), col, w, true)
-			ci.draw_line(Vector2(gx, c.y - h * 0.5), Vector2(gx, c.y + h * 0.5), col, w, true)
-			ci.draw_line(Vector2(chx, c.y - h * 0.6), Vector2(chx, c.y + h * 0.6), col, w * (1.7 if type == "transistor_closed" else 1.0), true)
-			ci.draw_polyline(PackedVector2Array([Vector2(chx, c.y - h * 0.42), Vector2(lead, c.y - h * 0.42), Vector2(lead, c.y - h * 0.98)]), col, w, true)
-			ci.draw_polyline(PackedVector2Array([Vector2(chx, c.y + h * 0.42), Vector2(lead, c.y + h * 0.42), Vector2(lead, c.y + h * 0.98)]), col, w, true)
+			# the textbook transistor: a circle, the gate's lead coming in from the
+			# left to a bar,
+			# and two slanted legs from the bar to 'in' (top) and 'out' (bottom),
+			# with an arrowhead on the bottom leg showing which way current goes
+			var on := type == "transistor_closed"
+			var lw := w * (1.25 if on else 1.0)
+			var bx := c.x - h * 0.3
+			var lead := c.x + h * 0.42
+			ci.draw_arc(c, h * 0.74, 0, TAU, 48, col, w * 0.75, true)
+			ci.draw_line(Vector2(c.x - h * 1.02, c.y), Vector2(bx, c.y), col, w, true)
+			ci.draw_line(Vector2(bx, c.y - h * 0.4), Vector2(bx, c.y + h * 0.4), col, lw * 1.1, true)
+			var top := Vector2(lead, c.y - h * 0.6)
+			var bot := Vector2(lead, c.y + h * 0.6)
+			ci.draw_polyline(PackedVector2Array([Vector2(bx, c.y - h * 0.14), top, Vector2(lead, c.y - h * 1.02)]), col, lw, true)
+			ci.draw_polyline(PackedVector2Array([Vector2(bx, c.y + h * 0.14), bot, Vector2(lead, c.y + h * 1.02)]), col, lw, true)
+			var from := Vector2(bx, c.y + h * 0.14)
+			arrow_head(ci, from.lerp(bot, 0.88), (bot - from).normalized(), h * 0.36, col)
 		"relay", "relay_closed":
 			# a relay, as drawn in textbooks: a coil, a bar, and the switch the
 			# coil's magnet works. The bar keeps the two circuits apart.

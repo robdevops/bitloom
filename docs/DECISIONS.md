@@ -64,3 +64,7 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 
 - **Clicks are a ratcheting dial.** Changing a block's setting plays a "detent": a quiet lead-in tick, a sharp tick and a short knock, rising in pitch with each setting. Coming back round to the first setting plays a heavier end stop (only when there are three or more settings). Buttons and cards use a lighter click from the same family, and a relay changing over during a run has its own duller double knock. All are still synthesised in `scripts/autoload/Sfx.gd`; the numbers for each are constants there (`DETENT`, `DETENT_END`, `CLICK`, `TAP`, `RELAY`). `tools/sfx_export.gd` writes every sound to a WAV file.
 - **Switch letters stay unique, like lamp names.** A new switch takes the next free letter, and changing one to a letter already in use swaps the two. No puzzle needs two switches with the same letter.
+
+## Transistor symbol
+
+- **The transistor is drawn as the textbook circle-and-arrow symbol** (strictly the symbol of an NPN bipolar transistor). Its sockets keep the plain names gate, in and out, and it still behaves as a simple switch whose gate takes no current. The realistic NPN, with base current, stays in `todo.md`.
