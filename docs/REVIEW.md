@@ -72,3 +72,9 @@ After the fixes: 2808 tests pass, all 92 capture checks are true, the stress run
 - The runners still share some duplicated code. Merging it was judged not worth the risk.
 - Android Back was checked by sending the notification, not on a device.
 - The test run ends with a Godot warning about leaked objects at exit. It does not affect the result.
+
+
+## Since resolved
+
+- Relay Room 8 (XOR): the two-relay answer now earns three stars.
+- Take Away (Number Mill 6): three stars now need 4 components.

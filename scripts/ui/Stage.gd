@@ -713,7 +713,7 @@ func _join(end: Dictionary, port: Dictionary) -> void:
 		if level.is_power():
 			message.emit("Wire downwards, from + towards \u2212: a wire can't loop back up into an earlier part.")
 		else:
-			message.emit("Circuits flow one way: a wire can't loop back into an earlier block.")
+			message.emit("Circuits flow one way: a wire can't loop back into an earlier %s." % level.part_word(1))
 		return
 	graph.connect_ports(from, fp, to, tp)
 	Sfx.play("plug")

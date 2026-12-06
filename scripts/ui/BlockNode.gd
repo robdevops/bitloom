@@ -48,7 +48,7 @@ func setup(_id: String, _type: String, _param: String) -> void:
 	size = size_for(type)
 	offset_transform_enabled = true # Godot 4.7: bounce without touching layout or hit boxes
 	offset_transform_pivot_ratio = Vector2(0.5, 0.5)
-	accessibility_name = BlockDefs.get_def(type)["name"] + " block"
+	accessibility_name = BlockDefs.get_def(type)["name"] + " " + BlockDefs.kind(type)
 
 
 func port_local(is_input: bool, idx: int) -> Vector2:

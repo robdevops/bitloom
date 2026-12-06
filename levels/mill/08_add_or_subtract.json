@@ -123,7 +123,7 @@
     ],
     "caption": "Sub = 1 means subtract. Q keeps only the last two bits of the answer."
   },
-  "hint": "Sub is needed three times, so use two {branch} blocks. {xor} B0 with Sub, and B1 with Sub. The first {add} takes A0, the first XOR and Sub (on Ci). The second {add} takes A1, the second XOR and the first one's Co. Their S outputs are Q0 and Q1. Leave the last Co unwired.",
+  "hint": "Sub is needed three times, so use {branch} twice. {xor} B0 with Sub, and B1 with Sub. The first {add} takes A0, the first XOR and Sub (on Ci). The second {add} takes A1, the second XOR and the first one's Co. Their S outputs are Q0 and Q1. Leave the last Co unwired.",
   "inputs": [
     "Sub",
     "A1",

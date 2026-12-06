@@ -68,3 +68,11 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 ## Transistor symbol
 
 - **The transistor is drawn as the textbook circle-and-arrow symbol** (strictly the symbol of an NPN bipolar transistor). Its sockets keep the plain names gate, in and out, and it still behaves as a simple switch whose gate takes no current. The realistic NPN, with base current, stays in `todo.md`.
+
+## Wording, stars and the word "block"
+
+- **"Block" is now only used in Coding**, where the pieces really are blocks of code. Everywhere else the counter, messages and win card say "component", and a new part's card is headed NEW GATE, NEW CHIP or NEW COMPONENT to match what it is (`BlockDefs.kind()`, `LevelData.part_word()`). The code itself still calls them blocks.
+- **Relay Room 8 (XOR) rewards the two-relay answer.** `require` is gone, three stars need 5 components, and the four-relay answer the card describes earns two. The hint gives both.
+- **Take Away (Number Mill 6): three stars now need 4 components** (flip A0, and the half adder's carry becomes the borrow). The "flip, add, flip" method from the card takes 6 and earns two stars.
+- **Two Transistors** no longer says a transistor "can be worked by any voltage": the gate needs more than half the battery's voltage.
+- The title screen's tagline reads "Wire circuits. Build gates. Sort the beads."

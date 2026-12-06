@@ -185,7 +185,7 @@ func _draw() -> void:
 	var loose := graph.user_blocks().size() - used
 	var right := _btn_sound.position.x - 16.0
 	var stars := level.star_rating(used) if level.stars[0] < 99 else 3
-	var info := "Blocks: %d" % used
+	var info := "%s: %d" % [level.part_word().capitalize(), used]
 	if loose > 0:
 		info += "  (+%d not wired in)" % loose
 	Art.text(self, Vector2(right, 18), info, 13, Art.MUTED, 1, Art.bold())
@@ -203,7 +203,7 @@ func _draw() -> void:
 	var tr := Rect2(7, TOP + 3, tool_w - 14, size.y - TOP - 10)
 	Art.panel(self, tr, Color(Art.BAD, 0.25) if stage.trash_hover else Art.PANEL, 14, Art.BAD if stage.trash_hover else Art.PANEL_LINE, 2)
 	if _tools.is_empty():
-		Art.text(self, Vector2(tool_w * 0.5, TOP + 40), "no blocks", 11, Art.MUTED)
+		Art.text(self, Vector2(tool_w * 0.5, TOP + 40), "no " + level.part_word(), 11, Art.MUTED)
 		Art.text(self, Vector2(tool_w * 0.5, TOP + 55), "needed!", 11, Art.MUTED)
 	var trash_c := Vector2(tool_w * 0.5, size.y - 40)
 	Art.draw_icon(self, "bin", trash_c, 20, Art.BAD if stage.trash_hover else Art.PANEL_LINE, 3.0)
@@ -255,9 +255,9 @@ func _chip_locked(t: String) -> bool:
 
 func _on_tool_empty(t: String) -> void:
 	if stage.is_busy():
-		toast("Stop the run before adding blocks.")
+		toast("Stop the run before adding %s." % level.part_word())
 	elif _chip_locked(t):
-		toast("The {%s} chip is locked. You build it yourself in %s: solve that puzzle and it becomes a block you can use here." % [t, Game.chip_origin(t)], 7.0)
+		toast("The {%s} chip is locked. You build it yourself in %s: solve that puzzle and it becomes a chip you can use here." % [t, Game.chip_origin(t)], 7.0)
 	else:
 		toast("That's every {%s} this level allows. Delete one to move it." % t)
 
@@ -930,7 +930,7 @@ func show_tutorial() -> void:
 	var info_r := Rect2(_btn_info.position, _btn_info.size)
 	var mid_y := TOP + (h - TOP) * 0.5
 	var tips := [
-		{"holes": [[tool_r, 20]], "text": "Drag blocks from here onto the board",
+		{"holes": [[tool_r, 20]], "text": "Drag %s from here onto the board" % level.part_word(),
 			"box": Vector2(tool_w + 180, TOP + 150), "to": [Vector2(tool_r.end.x + 4, TOP + 80)]},
 		{"holes": [[Rect2(src - Vector2(18, 18), Vector2(36, 36)), 18], [Rect2(goal - Vector2(18, 18), Vector2(36, 36)), 18]],
 			"text": "Tap one connector circle, then another, to lay a wire (or drag between them)", "rings": [src, goal],
@@ -1100,7 +1100,7 @@ func _show_brief() -> void:
 		var gate: bool = t in _TruthTable.GATES
 		var text_w := 420.0 if gate else 560.0
 		var col := VBoxContainer.new()
-		var head := Chips.rich("NEW BLOCK  {%s}" % t, 18, Art.CATS[BlockDefs.get_def(t)["cat"]].lightened(0.25), text_w)
+		var head := Chips.rich("NEW %s  {%s}" % [BlockDefs.kind(t).to_upper(), t], 18, Art.CATS[BlockDefs.get_def(t)["cat"]].lightened(0.25), text_w)
 		head.add_theme_font_override("normal_font", Art.bold())
 		col.add_child(head)
 		col.add_child(Chips.rich(BlockDefs.get_def(t)["desc"], 17, Art.MUTED, text_w))
@@ -1149,13 +1149,13 @@ func _show_win_banner(stars: int, used: int) -> void:
 	sr.custom_minimum_size = Vector2(0, 80)
 	sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(sr)
-	var msg := "You used %d block%s." % [used, "" if used == 1 else "s"]
+	var msg := "You used %d %s." % [used, level.part_word(used)]
 	if stars < 3:
 		msg += " Can you do it with %d or fewer for three stars?" % level.stars[0]
 	else:
 		msg += " Perfectly efficient!"
 	if level.chip != "":
-		msg += " Your circuit is now a chip: one %s block that does all of this. You'll use it in the Number Mill." % BlockDefs.get_def(level.chip)["name"]
+		msg += " Your circuit is now a chip: a single %s chip that does all of this. You'll use it in the Number Mill." % BlockDefs.get_def(level.chip)["name"]
 	if Game.is_pack_end(index):
 		msg += " That's every puzzle in %s! Try another pack from the puzzle list." % LevelData.PACK_NAMES[level.pack]
 	var ml := _label(msg, 17, Art.MUTED, false, 460)

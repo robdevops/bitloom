@@ -114,11 +114,11 @@ const DEFS := {
 	# ------------------------------------------------ Chips (a solved puzzle as one block)
 	"ha": {
 		"name": "HA", "inputs": ["A", "B"], "outputs": ["C", "S"], "cat": "chip", "sub": "half adder",
-		"desc": "A chip: the Half Adder you built, packed into one block. It adds two bits. S is the sum bit and C is the carry.",
+		"desc": "A chip: the Half Adder you built, packed into a single component. It adds two bits. S is the sum bit and C is the carry.",
 	},
 	"add": {
 		"name": "ADD", "inputs": ["A", "B", "Ci"], "outputs": ["Co", "S"], "cat": "chip", "sub": "full adder",
-		"desc": "A chip: the Full Adder you built, packed into one block. It adds three bits: A, B and a carry in (Ci). S is the sum bit and Co is the carry out, which goes to the next column's Ci.",
+		"desc": "A chip: the Full Adder you built, packed into a single component. It adds three bits: A, B and a carry in (Ci). S is the sum bit and Co is the carry out, which goes to the next column's Ci.",
 	},
 
 	# ------------------------------------------------ Power Plant (electronics)
@@ -272,6 +272,18 @@ static func param_options(t: String, source: Array) -> Array:
 static func has_params(t: String) -> bool:
 	return t in ["if", "counter", "repeat", "sort", "measure", "slice", "map", "lookup", "make", "get", "discard",
 		"bulb", "led", "resistor", "switch", "relay"]
+
+
+## What a player calls this kind of thing: a gate, a chip, an electronic
+## component, or (in Coding) a block.
+static func kind(t: String) -> String:
+	if t in CODING_TOOLS:
+		return "block"
+	if is_chip(t):
+		return "chip"
+	if DEFS.has(t) and DEFS[t]["cat"] == "gate":
+		return "gate"
+	return "component"
 
 
 static func is_chip(t: String) -> bool:

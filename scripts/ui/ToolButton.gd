@@ -24,7 +24,7 @@ func setup(t: String, s) -> void:
 	set_side(70.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	tooltip_text = Chips.plain(BlockDefs.get_def(t)["desc"])
-	accessibility_name = BlockDefs.get_def(t)["name"] + " block"
+	accessibility_name = BlockDefs.get_def(t)["name"] + " " + BlockDefs.kind(t)
 	accessibility_description = tooltip_text
 	# Godot 4.7 offset transform: squash the tile without moving its layout box.
 	offset_transform_enabled = true

@@ -939,7 +939,7 @@ func _test_level_samples() -> void:
 	var lr := l13.run(lg)
 	_check(not lr["success"] and lr.get("missing", "") == "transistor", "samples: a loose required part does not count")
 	_check(l13.missing_part(CircuitGraph.from_dict(l13.solution)) == "", "samples: the wired-in transistor does count")
-	# relay XOR: the two-relay shortcut lights the right lamps but needs all four relays
+	# relay XOR: the neat two-relay answer is allowed and is the 3-star one
 	var r8 := LevelData.load_file(LevelData.RELAY_PACK[7])
 	var xg := r8.new_graph()
 	xg.add_block("switch", "sw=A", Vector2.ZERO, "sa")
@@ -951,7 +951,7 @@ func _test_level_samples() -> void:
 			["src", 0, "sb", 0], ["sb", 0, "rb", 0], ["rb", 0, "goal", 0], ["sb", 0, "ra", 1], ["ra", 1, "q", 0], ["q", 0, "goal", 0]]:
 		xg.connect_ports(w[0], w[1], w[2], w[3])
 	var xr := r8.run(xg)
-	_check(not xr["success"] and xr.get("missing", "") == "relay", "samples: relay XOR needs its four relays")
+	_check(xr["success"] and r8.star_rating(xg.scored_blocks().size()) == 3, "samples: the two-relay XOR passes with three stars")
 	# Load and Hold: next = D OR NOT L has no hold loop and must fail
 	var m9 := _mem_level(9)
 	var hg := m9.new_graph()

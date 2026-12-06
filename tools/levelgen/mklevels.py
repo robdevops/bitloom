@@ -288,7 +288,7 @@ def relay_level(n, fname, title, concept, brief, hint, inputs, fn, tools, stars,
                 options, pack="relay", require=require, table=tt(inputs + ["Q"], fn, k))
 
 relay_level(1, "01_relay_not.json", "NOT from a Relay", "The first gate",
-  "From here on, think of a wire as carrying a 1 (joined to +) or a 0 (not). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a normally closed (NC) {relay}, lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
+  "Digital circuits use high and low voltage to stand for 1 and 0. From here on, think of a wire as carrying a 1 (high: joined to +) or a 0 (low: not joined). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a normally closed (NC) {relay}, lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
   "+ to {switch} A, A to the {relay}'s coil, coil to −. Then + to the relay's switch side (set to 'normally closed'), on to {bulb} Q, and Q to −.",
   ["A"], lambda a: 1 - a, {"bulb": 1, "switch": 1, "relay": 1}, [3, 3],
   [blk("s1", "switch", "sw=A", -220, 80), blk("r1", "relay", "relay=NC", -75, 210), blk("q", "bulb", "Q", 60, 350)],
@@ -350,17 +350,14 @@ relay_level(7, "07_transistor_nand.json", "Transistor NAND", "The gate inside ev
   require={"transistor": 2}, options={"switch": ["sw=A", "sw=B"], "resistor": ["r=2", "r=6"]})
 
 relay_level(8, "08_relay_xor.json", "XOR from Relays", "One or the other, not both",
-  "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path for each. Give every path two relay switch sides in a row, so each switch works two relays: one normally open (NO) and one normally closed (NC). Early computers were rooms full of relays wired exactly like this.",
-  "{switch} A works two {relay} coils, and so does B. Path 1: + through a normally open (NO) relay of A, then a normally closed (NC) relay of B, to {bulb} Q. Path 2: + through an NC relay of A, then an NO relay of B, to Q. Q to −.",
-  ["A", "B"], lambda a, b: a ^ b, {"bulb": 1, "switch": 2, "relay": 4}, [7, 7],
-  [blk("s1", "switch", "sw=A", -520, 50), blk("s2", "switch", "sw=B", 380, 50),
-   blk("r1", "relay", "relay=NO", -450, 170), blk("r3", "relay", "relay=NC", -60, 170),
-   blk("r2", "relay", "relay=NC", -450, 310), blk("r4", "relay", "relay=NO", -60, 310), blk("q", "bulb", "Q", 330, 410)],
-  [["src", 0, "s1", 0], ["s1", 0, "r1", 0], ["s1", 0, "r3", 0], ["r1", 0, "goal", 0], ["r3", 0, "goal", 0],
-   ["src", 0, "s2", 0], ["s2", 0, "r2", 0], ["s2", 0, "r4", 0], ["r2", 0, "goal", 0], ["r4", 0, "goal", 0],
-   ["src", 0, "r1", 1], ["r1", 1, "r2", 1], ["r2", 1, "q", 0],
-   ["src", 0, "r3", 1], ["r3", 1, "r4", 1], ["r4", 1, "q", 0], ["q", 0, "goal", 0]],
-  require={"relay": 4}, options=SW2)
+  "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path to the lamp for each. The plain way uses four relays: each path has two relay switch sides in a row, one normally open (NO) and one normally closed (NC). There is a neater way with only two relays, and it earns three stars. Early computers were rooms full of relays wired like this.",
+  "The plain way: {switch} A works two {relay} coils, and so does B. Path 1: + through an NO relay of A, then an NC relay of B, to {bulb} Q. Path 2: + through an NC relay of A, then an NO relay of B, to Q. Q to −. The neat way: a switch can feed more than its coil. Let A's own output be path 1, passing through B's NC relay to Q, and B's output be path 2, passing through A's NC relay.",
+  ["A", "B"], lambda a, b: a ^ b, {"bulb": 1, "switch": 2, "relay": 4}, [5, 7],
+  [blk("sa", "switch", "sw=A", -360, 60), blk("sb", "switch", "sw=B", 200, 60),
+   blk("ra", "relay", "relay=NC", -450, 230), blk("rb", "relay", "relay=NC", 110, 230), blk("q", "bulb", "Q", -140, 400)],
+  [["src", 0, "sa", 0], ["sa", 0, "ra", 0], ["ra", 0, "goal", 0], ["sa", 0, "rb", 1], ["rb", 1, "q", 0],
+   ["src", 0, "sb", 0], ["sb", 0, "rb", 0], ["rb", 0, "goal", 0], ["sb", 0, "ra", 1], ["ra", 1, "q", 0], ["q", 0, "goal", 0]],
+  options=SW2)
 
 # ---------------------------------------------------------------- Number Mill
 def bits(v, n):
@@ -475,14 +472,12 @@ def sub2(a1, a0, b1, b0):
 
 mill_level(6, "06_take_away.json", "Take Away", "Subtracting with an adder",
   "A computer has no separate machine for subtracting. It uses its adder and some {not} gates. One way: flip the bits of A, add B, then flip the answer. Flipping a 2-bit number turns A into 3 − A, so the adder makes 3 − A + B, and flipping that gives back A − B. When B is bigger than A the answer wraps round below zero: 1 − 2 gives 11, which is two's complement for −1.",
-  "A {not} on A1 and on A0. Add them to B with a {ha} for the right-hand column and an {add} for the left, as in Two Columns. Then a {not} on each S on its way to D1 and D0. Leave the last Co unwired.",
+  "The way in the card: a {not} on A1 and on A0. Add them to B with a {ha} for the right-hand column and an {add} for the left, as in Two Columns. Then a {not} on each S on its way to D1 and D0. Leave the last Co unwired. That takes six. Three stars need four: flip only A0 before the {ha}. Its C is then 1 exactly when the column has to borrow (A0 is 0 and B0 is 1), so send C to the {add}'s Ci with A1 and B1 unflipped. Only the {ha}'s S still needs flipping.",
   ["A1", "A0", "B1", "B0"], ["D1", "D0"], RS, sub2,
-  {"not": 4, "ha": 1, "add": 1}, [6, 7], [],
-  [blk("b1", "not", "", -300, 50), blk("b2", "not", "", -120, 50), blk("b3", "ha", "", 120, 140), blk("b4", "add", "", -200, 230),
-   blk("b5", "not", "", -120, 360), blk("b6", "not", "", 140, 360)],
-  [["src", 0, "b1", 0], ["src", 1, "b2", 0],
-   ["b2", 0, "b3", 0], ["src", 3, "b3", 1], ["b1", 0, "b4", 0], ["src", 2, "b4", 1], ["b3", 0, "b4", 2],
-   ["b4", 1, "b5", 0], ["b3", 1, "b6", 0], ["b5", 0, "goal", 0], ["b6", 0, "goal", 1]],
+  {"not": 4, "ha": 1, "add": 1}, [4, 6], [],
+  [blk("b1", "not", "", -60, 50), blk("b2", "ha", "", 120, 160), blk("b3", "not", "", 240, 330), blk("b4", "add", "", -220, 280)],
+  [["src", 1, "b1", 0], ["b1", 0, "b2", 0], ["src", 3, "b2", 1], ["b2", 1, "b3", 0], ["b3", 0, "goal", 1],
+   ["src", 0, "b4", 0], ["src", 2, "b4", 1], ["b2", 0, "b4", 2], ["b4", 1, "goal", 0]],
   table={**mill_table(["A1", "A0", "B1", "B0", "D1", "D0"], 2, RS, sub2, "A − B", lambda a1, a0, b1, b0: "%d − %d = %s" % (num(a1, a0), num(b1, b0), sgn(num(a1, a0) - num(b1, b0)))),
          "caption": "D is the answer. When B is bigger than A, read 11 as −1 and 10 as −2. Two bits can't tell 2 from −2, or 1 from −3: they keep only the last two bits."})
 
@@ -508,7 +503,7 @@ def unit(s, a1, a0, b1, b0):
 
 mill_level(8, "08_add_or_subtract.json", "Add or Subtract", "One circuit, two jobs",
   "Here is the usual way to subtract: A − B is A plus the negative of B, and the negative is 'flip every bit and add 1'. An {xor} is a flipper you can switch on: with Sub at 1 it flips B's bit, and with Sub at 0 it leaves it alone. Sending Sub into the first carry in adds the extra 1. So one control bit, Sub, turns an adder into a subtractor. This is the start of an ALU, the part of a processor that does its arithmetic. Answers keep two bits, so they wrap round past 3 and below 0.",
-  "Sub is needed three times, so use two {branch} blocks. {xor} B0 with Sub, and B1 with Sub. The first {add} takes A0, the first XOR and Sub (on Ci). The second {add} takes A1, the second XOR and the first one's Co. Their S outputs are Q0 and Q1. Leave the last Co unwired.",
+  "Sub is needed three times, so use {branch} twice. {xor} B0 with Sub, and B1 with Sub. The first {add} takes A0, the first XOR and Sub (on Ci). The second {add} takes A1, the second XOR and the first one's Co. Their S outputs are Q0 and Q1. Leave the last Co unwired.",
   ["Sub", "A1", "A0", "B1", "B0"], ["Q1", "Q0"], RU, unit,
   {"branch": 2, "xor": 2, "add": 2}, [6, 7], [],
   [blk("b1", "branch", "", -420, 30), blk("b2", "branch", "", -300, 120),

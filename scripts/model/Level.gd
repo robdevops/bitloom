@@ -285,6 +285,13 @@ func is_power() -> bool:
 	return pack == "power" or pack == "relay"
 
 
+## What the things on the board are called in this pack: blocks of code in
+## Coding, components everywhere else (gates, chips, bulbs, relays...).
+func part_word(count := 2) -> String:
+	var w := "block" if pack == "logic" else "component"
+	return w if count == 1 else w + "s"
+
+
 ## Bits and power can be peeked at (every wire's value for one step); the
 ## coloured beads of Coding can't.
 func can_peek() -> bool:

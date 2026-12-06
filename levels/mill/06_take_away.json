@@ -94,7 +94,7 @@
     ],
     "caption": "D is the answer. When B is bigger than A, read 11 as −1 and 10 as −2. Two bits can't tell 2 from −2, or 1 from −3: they keep only the last two bits."
   },
-  "hint": "A {not} on A1 and on A0. Add them to B with a {ha} for the right-hand column and an {add} for the left, as in Two Columns. Then a {not} on each S on its way to D1 and D0. Leave the last Co unwired.",
+  "hint": "The way in the card: a {not} on A1 and on A0. Add them to B with a {ha} for the right-hand column and an {add} for the left, as in Two Columns. Then a {not} on each S on its way to D1 and D0. Leave the last Co unwired. That takes six. Three stars need four: flip only A0 before the {ha}. Its C is then 1 exactly when the column has to borrow (A0 is 0 and B0 is 1), so send C to the {add}'s Ci with A1 and B1 unflipped. Only the {ha}'s S still needs flipping.",
   "inputs": [
     "A1",
     "A0",
@@ -195,8 +195,8 @@
     "add": 1
   },
   "stars": [
-    6,
-    7
+    4,
+    6
   ],
   "new_blocks": [],
   "solution": {
@@ -205,72 +205,64 @@
         "id": "b1",
         "type": "not",
         "param": "",
-        "x": -300,
+        "x": -60,
         "y": 50
       },
       {
         "id": "b2",
-        "type": "not",
-        "param": "",
-        "x": -120,
-        "y": 50
-      },
-      {
-        "id": "b3",
         "type": "ha",
         "param": "",
         "x": 120,
-        "y": 140
+        "y": 160
+      },
+      {
+        "id": "b3",
+        "type": "not",
+        "param": "",
+        "x": 240,
+        "y": 330
       },
       {
         "id": "b4",
         "type": "add",
         "param": "",
-        "x": -200,
-        "y": 230
-      },
-      {
-        "id": "b5",
-        "type": "not",
-        "param": "",
-        "x": -120,
-        "y": 360
-      },
-      {
-        "id": "b6",
-        "type": "not",
-        "param": "",
-        "x": 140,
-        "y": 360
+        "x": -220,
+        "y": 280
       }
     ],
     "wires": [
       [
         "src",
-        0,
+        1,
         "b1",
         0
       ],
       [
-        "src",
-        1,
-        "b2",
-        0
-      ],
-      [
-        "b2",
+        "b1",
         0,
-        "b3",
+        "b2",
         0
       ],
       [
         "src",
         3,
-        "b3",
+        "b2",
         1
       ],
       [
-        "b1",
+        "b2",
+        1,
+        "b3",
+        0
+      ],
+      [
+        "b3",
+        0,
+        "goal",
+        1
+      ],
+      [
+        "src",
         0,
         "b4",
         0
@@ -282,7 +274,7 @@
         1
       ],
       [
-        "b3",
+        "b2",
         0,
         "b4",
         2
@@ -290,26 +282,8 @@
       [
         "b4",
         1,
-        "b5",
-        0
-      ],
-      [
-        "b3",
-        1,
-        "b6",
-        0
-      ],
-      [
-        "b5",
-        0,
         "goal",
         0
-      ],
-      [
-        "b6",
-        0,
-        "goal",
-        1
       ]
     ]
   }

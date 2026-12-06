@@ -63,7 +63,7 @@
     "first": "res://levels/mill/01_place_value.json",
     "title": "Number Mill",
     "tagline": "How a computer does sums",
-    "doing": "You're building a computer's arithmetic. A row of bits is a number, and the adders you made in Logic Gates come back as chips: one block each. Chain them and you can add, count, subtract and compare.",
+    "doing": "You're building a computer's arithmetic. A row of bits is a number, and the adders you made in Logic Gates come back as chips: one component each. Chain them and you can add, count, subtract and compare.",
     "used_for": "Every sum a computer does: the score going up, the price with tax, the next frame of a video. The circuit you finish with is a small version of the ALU, the calculating heart of every processor.",
     "how": "Bits are numbered from the right: A0 is worth 1, A1 is worth 2, A2 is worth 4. Each row on the INPUT strip is a sum to try. A chip is locked until you've solved the puzzle where you build it.",
     "learn": [
