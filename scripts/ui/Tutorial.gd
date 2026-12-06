@@ -74,7 +74,7 @@ func show_tips(t: Array, ok_pos: Vector2) -> void:
 	mat.set_shader_parameter("dim", Color(0.02, 0.03, 0.06, 0.8))
 	_boxes.clear()
 	for tip in tips:
-		var lines := _wrap(tip["text"], 19, 250.0)
+		var lines := _wrap(tip["text"], 19, float(tip.get("wrap", 250.0)))
 		var w := 0.0
 		for l in lines:
 			w = maxf(w, Art.text_width(l, 19, Art.bold()))

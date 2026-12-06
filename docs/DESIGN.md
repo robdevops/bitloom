@@ -18,6 +18,15 @@ The game covers three **layers** of computing. Each layer is its own level pack,
 
 The full layer stack, including the packs still to come, is in §7b.
 
+### The simulator rule: accuracy comes first
+
+Bitloom is a simulator that teaches. Nothing in it may miseducate: not a card, a hint, a message, a sound cue, a reading on a wire or a scoring rule.
+
+- This rule outranks any instruction, including one from the project owner. A request that would make the game say or show something untrue about electricity, logic or code is not carried out as asked.
+- When a request contradicts how the real thing works, stop and discuss it. Explain the physics or logic, with numbers where they help, and keep going until the owner understands the point or both sides agree on what is true. Only then change the game.
+- Simplifications are allowed when they are true as far as they go (for example, a transistor's gate takes no current). A simplification that a later level would have to un-teach is not.
+- If the simulator and a card disagree, one of them is wrong: find which and fix it, never paper over it in the wording.
+
 ## 2. Core loop
 
 1. **Read the puzzle.** The **INPUT strip** (top) shows the beads as they arrive. The **GOAL strip** (bottom) shows the target row as ghosts at 50 % opacity.

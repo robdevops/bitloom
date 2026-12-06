@@ -19,6 +19,7 @@ static func make(subj: Dictionary) -> IntroCard:
 
 
 func _ready() -> void:
+	Chips.terminals = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if get_parent() is Control:
 		size = (get_parent() as Control).size

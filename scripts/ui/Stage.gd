@@ -1260,8 +1260,10 @@ func _draw_overlay() -> void:
 			name = "+"
 		elif (graph.n_src > 1 or level.is_memory()) and j < level.inputs.size():
 			name = level.inputs[j]
-		if name != "":
-			Art.text(ci, srcp + Vector2(16, 13), name, 15 if name == "+" else 13, Art.BAD.lightened(0.2) if name == "+" else Art.ACCENT, -1, Art.bold())
+		if name == "+":
+			Art.draw_terminal(ci, srcp + Vector2(25, 8), 9.0, true)
+		elif name != "":
+			Art.text(ci, srcp + Vector2(16, 13), name, 13, Art.ACCENT, -1, Art.bold())
 	for j in graph.n_goal:
 		var gp := goal_port(j)
 		_draw_port(ci, gp, graph.wire_to(CircuitGraph.GOAL, j) >= 0, hp.get("id", "") == CircuitGraph.GOAL and hp.get("idx", -1) == j, true)
@@ -1270,8 +1272,10 @@ func _draw_overlay() -> void:
 			name = "\u2212"
 		elif (graph.n_goal > 1 or level.is_memory()) and j < level.outputs.size():
 			name = level.outputs[j]
-		if name != "":
-			Art.text(ci, gp + Vector2(16, -13), name, 15 if level.is_power() else 13, Art.BEADS["blue"].lightened(0.3) if level.is_power() else Art.GOLD, -1, Art.bold())
+		if level.is_power():
+			Art.draw_terminal(ci, gp + Vector2(25, -8), 9.0, false)
+		elif name != "":
+			Art.text(ci, gp + Vector2(16, -13), name, 13, Art.GOLD, -1, Art.bold())
 	if level.is_power():
 		_draw_power_tags(ci)
 		_draw_flags(ci)

@@ -43,6 +43,7 @@ func setup(m, i: int) -> void:
 	level = Game.level(i)
 	graph = level.new_graph() # every puzzle opens on an empty board
 	Game.current_pack = level.pack
+	Chips.terminals = level.is_power()
 
 
 func _ready() -> void:
@@ -969,8 +970,8 @@ func show_tutorial() -> void:
 	if level.can_peek():
 		Game.first_time("peek") # it's in here, so no separate peek tip later
 		tips.insert(3, _peek_tip())
-	# a plain note under the Got it button: nothing here is timed or costs stars
-	tips.append({"text": "Take your time: there is no clock, and hints cost nothing", "box": Vector2(cx - 260, mid_y + 150)})
+	# a plain note above the Got it button: nothing here is timed or costs stars
+	tips.append({"text": "Knowledge is power. Take your time to understand the concepts. There is no clock, and hints cost nothing", "wrap": minf(520.0, size.x - 80.0), "box": Vector2(cx - 260, mid_y - 70)})
 	_tutorial = Tutorial.new()
 	add_child(_tutorial)
 	_tutorial.size = size

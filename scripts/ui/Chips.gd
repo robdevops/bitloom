@@ -8,9 +8,16 @@ const SCALE := 2.0 ## chips are rendered at 2x so they stay crisp on phones
 const H := 26.0 ## chip height in logical pixels at the reference font size
 const REF_FONT := 20
 const TOKEN := "\\{(\\w+)\\}"
+## With terminals on, a lone + and every \u2212 are the battery's ends and are
+## shown as round badges. Puzzle turns it on for levels with a battery.
+const TERMINAL := "\\{(\\w+)\\}|(?<![\\w+])\\+(?![\\w+])|\u2212"
+const BADGES := ["plus", "minus"]
+
+var terminals := false
 
 var _tex := {}
 var _re := RegEx.create_from_string(TOKEN)
+var _re_term := RegEx.create_from_string(TERMINAL)
 
 
 func _ready() -> void:
@@ -24,11 +31,13 @@ func texture(type: String) -> Texture2D:
 ## Logical size of a chip for the given font size.
 static func chip_size(type: String, font_size: int) -> Vector2:
 	var k := font_size / float(REF_FONT)
+	if type in BADGES:
+		return Vector2(H, H) * k * 0.92
 	return Vector2(Art.chip_width(type, H), H) * k
 
 
 func _render() -> void:
-	var types: Array = BlockDefs.TOOL_ORDER
+	var types: Array = BlockDefs.TOOL_ORDER + BADGES
 	var vp := SubViewport.new()
 	vp.transparent_bg = true
 	vp.disable_3d = true
@@ -36,7 +45,7 @@ func _render() -> void:
 	var widths := []
 	var total := 0.0
 	for t in types:
-		var w := ceilf(Art.chip_width(t, H) * SCALE) + 4.0
+		var w := ceilf((H if t in BADGES else Art.chip_width(t, H)) * SCALE) + 4.0
 		widths.append(w)
 		total += w
 	vp.size = Vector2i(int(total), int(ceilf(H * SCALE)) + 4)
@@ -64,13 +73,17 @@ func fill(rtl: RichTextLabel, text: String, font_size: int, center := false) -> 
 	if center:
 		rtl.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
 	var at := 0
-	for m in _re.search_all(text):
+	for m in (_re_term if terminals else _re).search_all(text):
 		rtl.add_text(text.substr(at, m.get_start() - at))
 		var t := m.get_string(1)
+		if t == "":
+			t = "plus" if m.get_string(0) == "+" else "minus"
 		var tex := texture(t)
 		if tex != null:
 			var s := chip_size(t, font_size)
 			rtl.add_image(tex, int(s.x), int(s.y), Color.WHITE, INLINE_ALIGNMENT_CENTER)
+		elif t in BADGES:
+			rtl.add_text(m.get_string(0))
 		else:
 			rtl.add_text(BlockDefs.get_def(t).get("name", t))
 		at = m.get_end()
@@ -112,5 +125,9 @@ class _Painter extends Control:
 		var x := 0.0
 		for i in types.size():
 			var w: float = widths[i] / Chips.SCALE
+			if types[i] in Chips.BADGES:
+				Art.draw_terminal(self, Vector2(x + Chips.H * 0.5, Chips.H * 0.5), Chips.H * 0.44, types[i] == "plus")
+				x += w
+				continue
 			Art.draw_chip(self, Rect2(x, 0, w - 4.0 / Chips.SCALE, Chips.H), types[i])
 			x += w

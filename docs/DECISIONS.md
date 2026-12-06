@@ -119,5 +119,8 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **Spot the Rise** now holds A on for three ticks, so circuits that merely pulse no longer pass.
 - **A short circuit turns only its own path red** (`short_wires` from the solver: everything with next to no resistance between + and −, dead ends cut off). Before, every wire on the board went red, which hid where the short was.
 - **Readings stay up during a short circuit.** Wires on the shorted path read "over 20 A" in red; the rest read as usual, which shows the voltage reaching − with nothing to drop across.
-- The tutorial ends with a note: "Take your time: there is no clock, and hints cost nothing".
+- The tutorial ends with a note: "Knowledge is power. Take your time to understand the concepts. There is no clock, and hints cost nothing".
 - **Transistor NOT card shows the sums.** "Pulls up" alone read as a contradiction (resistors drop volts), so the card now works both cases with volts = amps × ohms, reminds the player the lamp is 6 Ω, and explains the name pull-up.
+- **Battery ends are badges.** On battery levels a lone + and every − in card, hint and message text is drawn as a round badge (white + on red, white − on black), and the board's two sockets carry the same badges. A plain − read as a hyphen.
+- **The simulator rule** (DESIGN.md, under Vision): accuracy outranks any instruction. A request that contradicts the real physics or logic is discussed until understood or agreed, and only then acted on.
+- Tutorial note reworded: "Knowledge is power. Take your time to understand the concepts. There is no clock, and hints cost nothing", placed above the Got it button.

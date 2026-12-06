@@ -602,6 +602,19 @@ static func chip_width(type: String, h: float) -> float:
 	return h * 0.36 + h * 0.8 + h * 0.2 + text_width(BlockDefs.get_def(type)["name"], fs, bold()) + h * 0.42
 
 
+## The battery's terminals as round badges: + white on red, − white on black.
+## Used on the board's sockets and inside card text, so the minus can't be
+## read as a hyphen.
+static func draw_terminal(ci: CanvasItem, c: Vector2, r: float, plus: bool) -> void:
+	ci.draw_circle(c, r, BAD.darkened(0.15) if plus else Color("06080d"), true, -1.0, true)
+	ci.draw_arc(c, r, 0.0, TAU, 32, BAD.lightened(0.35) if plus else Color("aab4c8"), maxf(1.2, r * 0.14), true)
+	var a := r * 0.5
+	var w := maxf(1.6, r * 0.26)
+	ci.draw_line(c - Vector2(a, 0), c + Vector2(a, 0), Color.WHITE, w, true)
+	if plus:
+		ci.draw_line(c - Vector2(0, a), c + Vector2(0, a), Color.WHITE, w, true)
+
+
 ## A small tile that looks like the block: category colour, white icon, white name.
 static func draw_chip(ci: CanvasItem, rect: Rect2, type: String) -> void:
 	var def := BlockDefs.get_def(type)
