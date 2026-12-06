@@ -546,7 +546,7 @@ func _wire_at(p: Vector2) -> int:
 
 func _remove_wire(wi: int, at: Vector2) -> void:
 	graph.wires.remove_at(wi)
-	Sfx.play("unplug")
+	Sfx.play("tock")
 	burst(at, Art.WIRE_HOT, 8)
 	edited.emit()
 
@@ -594,21 +594,21 @@ func _press(p: Vector2) -> void:
 			var wi := -1 if graph.multi else graph.wire_from(port["id"], port["idx"])
 			if wi >= 0:
 				graph.wires.remove_at(wi)
-				Sfx.play("unplug")
+				Sfx.play("tock")
 				edited.emit()
 			else:
-				Sfx.play("pickup")
+				Sfx.play("tock")
 			_drag_wire = {"from": port["id"], "fp": port["idx"], "pos": p, "start": p}
 		else:
 			var wi := graph.wire_to(port["id"], port["idx"])
 			if wi >= 0:
 				var w: Dictionary = graph.wires[wi]
 				graph.wires.remove_at(wi)
-				Sfx.play("unplug")
+				Sfx.play("tock")
 				edited.emit()
 				_drag_wire = {"from": w["from"], "fp": w["fp"], "pos": p, "start": p}
 			else:
-				Sfx.play("pickup")
+				Sfx.play("tock")
 				_drag_wire = {"to": port["id"], "tp": port["idx"], "pos": p, "start": p}
 		return
 	var id := _node_at(p)
@@ -722,7 +722,7 @@ func _join(end: Dictionary, port: Dictionary) -> void:
 			message.emit("Circuits flow one way: a wire can't loop back into an earlier %s." % level.part_word(1))
 		return
 	graph.connect_ports(from, fp, to, tp)
-	Sfx.play("plug")
+	Sfx.play("tick")
 	var at := port_pos(port["id"], port["io"] == "in", port["idx"])
 	ring(at, Art.ACCENT)
 	burst(at, Art.WIRE_HOT, 6)
@@ -842,7 +842,7 @@ func end_new_drag(gp: Vector2) -> void:
 		var sz := BlockNode.size_for(type)
 		add_block(type, p - sz * 0.5)
 	else:
-		Sfx.play("unplug")
+		Sfx.play("tock")
 
 
 # ------------------------------------------------------------- effects

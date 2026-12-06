@@ -86,3 +86,11 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **Tick and tock.** Turning something on, opening it or putting it down is the higher "tick"; turning off, closing, clearing or picking up is the lower "tock". Run and Hint make no sound. The fail sound is a quick two-note "womp-womp".
 - **The hint closes itself after 10 seconds** (`Puzzle.HINT_SECS`); a tap closes it sooner.
 - **Small screens:** on phones and in windows under 1000 pixels wide a relay's label reads NO or NC (`BlockDefs.is_compact`).
+
+## First gate tables, wire sounds, Clear asks first
+
+- **Electronics 7, 8 and 11** (the first AND, OR and NOT) show a truth table in lamp language: "on" and "off", no 1s and 0s. Each card names the gate in one line. The 1/0 reading starts in Relay Room 1.
+- **Relay Room 1 defines 1 and 0 by voltage alone** ("near the battery's 6 V is a 1, near 0 V is a 0"). "Joined to +" was loose: a wire can be joined to + and, through a bulb, to − as well.
+- **Wires use tick and tock too:** plugging in is a tick; picking up, unplugging and deleting are tocks. The old pickup, unplug and snap sounds are gone.
+- **Clear asks first** ("Clear the board?" with Keep and Clear), because it can't be undone.
+- **Writing rule for cards:** when a real-world name or everyday thing fits naturally (byte, continuity, a car's mileage counter rolling over), say it. Never force one in.

@@ -72,7 +72,7 @@ func _ready() -> void:
 	_btn_hint.sound = "" # a tip, not a card: no sound
 	_btn_hint.pressed.connect(_on_hint)
 	_btn_clear = PillButton.make("Clear", "clear", Vector2(88, 40))
-	_btn_clear.sound = "tock"
+	_btn_clear.sound = "" # the "are you sure" card makes the sound
 	_btn_clear.pressed.connect(_on_clear)
 	_btn_run = PillButton.make("Run", "play", Vector2(104, 40), Art.ACCENT)
 	_btn_run.text_color = Art.INK
@@ -706,6 +706,27 @@ func _update_hint() -> void:
 func _on_clear() -> void:
 	if graph.user_blocks().is_empty() and graph.wires.is_empty():
 		return
+	# clearing can't be undone, so ask first
+	var vb := _open_dialog(520)
+	vb.add_child(_label("Clear the board?", 30, Art.TEXT, true))
+	vb.add_child(_label("This removes every %s and wire." % level.part_word(1), 20, Color("c9d2e3"), false, 440))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 12)
+	var keep := PillButton.make("Keep", "", Vector2(140, 56))
+	keep.sound = "" # closing the card makes the sound
+	keep.pressed.connect(_close_dialog)
+	var yes := PillButton.make("Clear", "clear", Vector2(160, 56), Art.BAD)
+	yes.sound = ""
+	yes.pressed.connect(func():
+		_close_dialog()
+		_clear_board())
+	row.add_child(keep)
+	row.add_child(yes)
+	vb.add_child(row)
+
+
+func _clear_board() -> void:
 	stage.stop_run()
 	_set_state("idle")
 	stage.clear_all()
@@ -1273,8 +1294,10 @@ class _TruthTable extends Control:
 			for c in heads.size():
 				var v = rows[r][c]
 				var word := typeof(v) == TYPE_STRING
-				var one: bool = not word and int(v) == 1
-				Art.text(self, Vector2(_x(c) + _cw[c] * 0.5, y), _cell(v), 16, Art.GOLD if one else (Art.TEXT if word else Art.MUTED), 0, Art.bold())
+				# "on" and "off" are coloured like 1 and 0
+				var one: bool = (not word and int(v) == 1) or (word and str(v) == "on")
+				var plain: bool = word and str(v) != "off"
+				Art.text(self, Vector2(_x(c) + _cw[c] * 0.5, y), _cell(v), 16, Art.GOLD if one else (Art.TEXT if plain else Art.MUTED), 0, Art.bold())
 
 
 class _StarRow extends Control:

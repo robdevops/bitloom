@@ -79,7 +79,7 @@ func update(dt: float) -> void:
 			stage.burst(stage.goal_port(), Art.BEADS["on"], 30)
 			stage.shake(14.0)
 		elif (m["bright"] as Dictionary).values().has("lit") or (m["bright"] as Dictionary).values().has("dim"):
-			Sfx.play("plug", 1.4, -6.0)
+			Sfx.play("glow", 1.4, -6.0)
 	while _landed_n < moments.size() and t >= START + _landed_n * STEP + LAND_AT:
 		_land(_landed_n)
 		_landed_n += 1

@@ -3,7 +3,7 @@
   "pack": "power",
   "title": "Either Lamp",
   "concept": "LEDs and diode logic",
-  "brief": "An {led} (light-emitting diode) is a lamp and a diode in one: it lights when current flows down through it, and blocks current the other way. LEDs are the little lights on every gadget. Here A lights L1, B lights L2, and L3 must light when either switch is on. Feed L3 from both lines through a {diode} each, so the two lines can't light each other's lamp.",
+  "brief": "An {led} (light-emitting diode) is a lamp and a diode in one: it lights when current flows down through it, and blocks current the other way. LEDs are the little lights on every gadget. Here A lights L1, B lights L2, and L3 must light when either switch is on. Feed L3 from both lines through a {diode} each, so the two lines can't light each other's lamp. L3 is the same OR as Either Switch, made a different way.",
   "hint": "+ to {switch} A, A to {led} L1, L1 to −. The same for B and L2. Then A's line through one {diode} and B's line through the other {diode}, both into {led} L3, and L3 to −.",
   "battery": 6,
   "inputs": [

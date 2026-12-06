@@ -135,6 +135,11 @@ gate_level(10, "10_full_adder.json", "Full Adder", "Adding with a carry",
   table={"heads": ["A", "B", "Ci", "Co", "S", "total"], "outs": [3, 4], "rows": [[0, 0, 0, 0, 0, "0"], [0, 0, 1, 0, 1, "1"], [0, 1, 0, 0, 1, "1"], [0, 1, 1, 1, 0, "2"], [1, 0, 0, 0, 1, "1"], [1, 0, 1, 1, 0, "2"], [1, 1, 0, 1, 0, "2"], [1, 1, 1, 1, 1, "3"]], "caption": "This is one column of a longer sum. Ci is the carry coming in from the column to its right; Co carries out to the column on its left. Co S is that column's total in binary (3 = 11)."}, chip="add")
 
 # ------------------------------------------------------------ power
+def lamp_table(heads, fn, n):
+    """A truth table in lamp language: on and off, for the first gate ideas."""
+    word = lambda v: "on" if v else "off"
+    return {"heads": heads, "rows": [[word(x) for x in b] + [word(fn(*b))] for b in itertools.product([0, 1], repeat=n)]}
+
 def power_level(n, fname, title, concept, brief, hint, inputs, outputs, moments, goal, tools, stars, new, blocks, wires, options=None,
                 pack="power", require=None, table=None):
     opts = {}
@@ -195,20 +200,20 @@ power_level(6, "06_shortcut.json", "Shortcut", "Current takes the easy path",
   [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0], ["b1", 0, "b3", 0], ["b3", 0, "goal", 0]])
 
 power_level(7, "07_both_switches.json", "Both Switches", "Switches in series make AND",
-  "Two switches in series: current has to get through A and then B, so the bulb lights only when both are on. That's an AND gate made of switches. Early computers worked exactly like this.",
+  "Two switches in series: current has to get through A and then B, so the bulb lights only when both are on. The table lists every case. Engineers call this an AND gate, and early computers were built from switches wired exactly like this.",
   "+ to {switch} A, A to {switch} B, B to the {bulb}, the bulb to −.",
   ["A", "B"], ["L1"], T2, ["X", "X", "X", "L"], {"bulb": 1, "switch": 2}, [3, 3], [],
   [blk("b1", "switch", "sw=A", -58, 60), blk("b2", "switch", "sw=B", -58, 180), blk("b3", "bulb", "L1", -58, 300)],
   [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "b3", 0], ["b3", 0, "goal", 0]],
-  {"switch": ["sw=A", "sw=B"]})
+  {"switch": ["sw=A", "sw=B"]}, table=lamp_table(["A", "B", "lamp"], lambda a, b: a & b, 2))
 
 power_level(8, "08_either_switch.json", "Either Switch", "Switches in parallel make OR",
-  "Two switches side by side, in parallel: current can get through A or through B, so the bulb lights when either is on. That's OR, made of switches.",
+  "Two switches side by side, in parallel: current can get through A or through B, so the bulb lights when either is on. The table lists every case. Engineers call this an OR gate.",
   "A wire from + to each {switch}. Both switches to the {bulb}, the bulb to −.",
   ["A", "B"], ["L1"], T2, ["X", "L", "L", "L"], {"bulb": 1, "switch": 2}, [3, 3], [],
   [blk("b1", "switch", "sw=A", -160, 100), blk("b2", "switch", "sw=B", 60, 100), blk("b3", "bulb", "L1", -58, 280)],
   [["src", 0, "b1", 0], ["src", 0, "b2", 0], ["b1", 0, "b3", 0], ["b2", 0, "b3", 0], ["b3", 0, "goal", 0]],
-  {"switch": ["sw=A", "sw=B"]})
+  {"switch": ["sw=A", "sw=B"]}, table=lamp_table(["A", "B", "lamp"], lambda a, b: a | b, 2))
 
 power_level(9, "09_one_way.json", "One Way", "Diodes",
   "Switch A must light only L1. Switch B must light both L1 and L2. If you simply join the two lines with a wire, A's current sneaks back along it and lights L2 as well. A {diode} fixes that: it is a one-way street. Current passes from its top socket to its bottom socket, and nothing gets back the other way.",
@@ -222,7 +227,7 @@ power_level(9, "09_one_way.json", "One Way", "Diodes",
   {"switch": ["sw=A", "sw=B"]})
 
 power_level(10, "10_either_lamp.json", "Either Lamp", "LEDs and diode logic",
-  "An {led} (light-emitting diode) is a lamp and a diode in one: it lights when current flows down through it, and blocks current the other way. LEDs are the little lights on every gadget. Here A lights L1, B lights L2, and L3 must light when either switch is on. Feed L3 from both lines through a {diode} each, so the two lines can't light each other's lamp.",
+  "An {led} (light-emitting diode) is a lamp and a diode in one: it lights when current flows down through it, and blocks current the other way. LEDs are the little lights on every gadget. Here A lights L1, B lights L2, and L3 must light when either switch is on. Feed L3 from both lines through a {diode} each, so the two lines can't light each other's lamp. L3 is the same OR as Either Switch, made a different way.",
   "+ to {switch} A, A to {led} L1, L1 to −. The same for B and L2. Then A's line through one {diode} and B's line through the other {diode}, both into {led} L3, and L3 to −.",
   ["A", "B"], ["L1", "L2", "L3"], T2, [["X", "X", "X"], ["X", "L", "L"], ["L", "X", "L"], ["L", "L", "L"]],
   {"led": 3, "switch": 2, "diode": 2}, [7, 7], ["led"],
@@ -233,12 +238,13 @@ power_level(10, "10_either_lamp.json", "Either Lamp", "LEDs and diode logic",
   {"switch": ["sw=A", "sw=B"]})
 
 power_level(11, "11_inverter.json", "Inverter", "Relays make NOT",
-  "A {switch} follows its letter: A on, light on. Here the light must do the opposite of A, so you need a {relay}. Put its coil in A's loop, and the bulb in a second loop through its switch side. Tap the relay to set it to 'normally closed' (NC). 'Normally' means with no power on its coil: an NC relay lets current through until its coil is powered, then it opens. So when A comes on, the light goes off. That's a NOT gate.",
+  "A {switch} follows its letter: A on, light on. Here the light must do the opposite of A, so you need a {relay}. Put its coil in A's loop, and the bulb in a second loop through its switch side. Tap the relay to set it to 'normally closed' (NC). 'Normally' means with no power on its coil: an NC relay lets current through until its coil is powered, then it opens. So when A comes on, the light goes off, as the table shows. Engineers call this a NOT gate.",
   "Loop 1, the signal: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2, the light: + to the relay's switch side (set to 'normally closed'), then to the {bulb}, bulb to −.",
   ["A"], ["L1"], ["0", "1", "1", "0"], ["L", "X", "X", "L"], {"bulb": 1, "switch": 1, "relay": 1}, [3, 3], ["relay"],
   [blk("b1", "switch", "sw=A", -200, 90), blk("b2", "relay", "relay=NC", -58, 220), blk("b3", "bulb", "L1", 100, 350)],
   [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0],
-   ["src", 0, "b2", 1], ["b2", 1, "b3", 0], ["b3", 0, "goal", 0]])
+   ["src", 0, "b2", 1], ["b2", 1, "b3", 0], ["b3", 0, "goal", 0]],
+  table=lamp_table(["A", "lamp"], lambda a: 1 - a, 1))
 
 power_level(12, "12_changeover.json", "Changeover", "One switch, two outcomes",
   "Railway signals and two-way lights use a changeover: when A is off, L1 shines; when A is on, L1 goes out and L2 shines. One switch drives both a bulb and a {relay}'s coil, and the relay's switch side, in a loop of its own, flips the other bulb.",
@@ -289,7 +295,7 @@ def relay_level(n, fname, title, concept, brief, hint, inputs, fn, tools, stars,
                 options, pack="relay", require=require, table=tt(inputs + ["Q"], fn, k))
 
 relay_level(1, "01_relay_not.json", "NOT from a Relay", "The first gate",
-  "Digital circuits use high and low voltage to stand for 1 and 0. From here on, think of a wire as carrying a 1 (high voltage: joined to +) or a 0 (low voltage: joined to −, or not joined at all). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a normally closed (NC) {relay}, lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
+  "Digital circuits use high and low voltage to stand for 1 and 0. From here on, read a wire's voltage tag as a number: near the battery's 6 V is a 1, near 0 V is a 0. A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a normally closed (NC) {relay}, lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
   "+ to {switch} A, A to the {relay}'s coil, coil to −. Then + to the relay's switch side (set to 'normally closed'), on to {bulb} Q, and Q to −.",
   ["A"], lambda a: 1 - a, {"bulb": 1, "switch": 1, "relay": 1}, [3, 3],
   [blk("s1", "switch", "sw=A", -220, 80), blk("r1", "relay", "relay=NC", -75, 210), blk("q", "bulb", "Q", 60, 350)],
@@ -503,7 +509,7 @@ def unit(s, a1, a0, b1, b0):
     return tuple(int(c) for c in bits((a - b if s else a + b) % 4, 2))
 
 mill_level(8, "08_add_or_subtract.json", "Add or Subtract", "One circuit, two jobs",
-  "Here is the usual way to subtract: A − B is A plus the negative of B, and the negative is 'flip every bit and add 1'. An {xor} is a flipper you can switch on: with Sub at 1 it flips B's bit, and with Sub at 0 it leaves it alone. Sending Sub into the first carry in adds the extra 1. So one control bit, Sub, turns an adder into a subtractor. This is the start of an ALU, the part of a processor that does its arithmetic. Answers are 2-bit words, so they wrap round past 3 and below 0.",
+  "Here is the usual way to subtract: A − B is A plus the negative of B, and the negative is 'flip every bit and add 1'. An {xor} is a flipper you can switch on: with Sub at 1 it flips B's bit, and with Sub at 0 it leaves it alone. Sending Sub into the first carry in adds the extra 1. So one control bit, Sub, turns an adder into a subtractor. This is the start of an ALU, the part of a processor that does its arithmetic. Answers are 2-bit words, so they wrap round past 3 and below 0, like a car's mileage counter rolling over from 999999 to 000000.",
   "Sub is needed three times, so use {branch} twice. {xor} B0 with Sub, and B1 with Sub. The first {add} takes A0, the first XOR and Sub (on Ci). The second {add} takes A1, the second XOR and the first one's Co. Their S outputs are Q0 and Q1. Leave the last Co unwired.",
   ["Sub", "A1", "A0", "B1", "B0"], ["Q1", "Q0"], RU, unit,
   {"branch": 2, "xor": 2, "add": 2}, [6, 7], [],

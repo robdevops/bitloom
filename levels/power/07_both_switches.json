@@ -3,7 +3,36 @@
   "pack": "power",
   "title": "Both Switches",
   "concept": "Switches in series make AND",
-  "brief": "Two switches in series: current has to get through A and then B, so the bulb lights only when both are on. That's an AND gate made of switches. Early computers worked exactly like this.",
+  "brief": "Two switches in series: current has to get through A and then B, so the bulb lights only when both are on. The table lists every case. Engineers call this an AND gate, and early computers were built from switches wired exactly like this.",
+  "table": {
+    "heads": [
+      "A",
+      "B",
+      "lamp"
+    ],
+    "rows": [
+      [
+        "off",
+        "off",
+        "off"
+      ],
+      [
+        "off",
+        "on",
+        "off"
+      ],
+      [
+        "on",
+        "off",
+        "off"
+      ],
+      [
+        "on",
+        "on",
+        "on"
+      ]
+    ]
+  },
   "hint": "+ to {switch} A, A to {switch} B, B to the {bulb}, the bulb to −.",
   "battery": 6,
   "inputs": [

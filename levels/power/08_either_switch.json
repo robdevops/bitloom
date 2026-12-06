@@ -3,7 +3,36 @@
   "pack": "power",
   "title": "Either Switch",
   "concept": "Switches in parallel make OR",
-  "brief": "Two switches side by side, in parallel: current can get through A or through B, so the bulb lights when either is on. That's OR, made of switches.",
+  "brief": "Two switches side by side, in parallel: current can get through A or through B, so the bulb lights when either is on. The table lists every case. Engineers call this an OR gate.",
+  "table": {
+    "heads": [
+      "A",
+      "B",
+      "lamp"
+    ],
+    "rows": [
+      [
+        "off",
+        "off",
+        "off"
+      ],
+      [
+        "off",
+        "on",
+        "on"
+      ],
+      [
+        "on",
+        "off",
+        "on"
+      ],
+      [
+        "on",
+        "on",
+        "on"
+      ]
+    ]
+  },
   "hint": "A wire from + to each {switch}. Both switches to the {bulb}, the bulb to −.",
   "battery": 6,
   "inputs": [
