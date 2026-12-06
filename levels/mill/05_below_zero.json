@@ -3,7 +3,7 @@
   "pack": "mill",
   "title": "Below Zero",
   "concept": "Negative numbers",
-  "brief": "Bits have no minus sign, so computers use a trick called two's complement. With a 3-bit word, count down from 000: one step below zero wraps round to 111, so 111 means −1, 110 means −2, and so on down to 100, which is −4. The left-hand bit ends up as the sign: 1 means negative. To turn any number into its negative, flip every bit and add 1. Build that: Q is −A.",
+  "brief": "Bits have no minus sign, so computers use a trick called two's complement to represent signed integers. This repurposes the leftmost bit (aka the most significant bit, or MSB) to have a negative weight. Take 101 for example: in a 3-bit word the MSB represents −4, and the other bits work as usual: −4 + 1 = −3. Another way of looking at it is to count down from 000: one step below zero wraps round to 111, so 111 means −1, 110 means −2, and so on down to 100, which is −4. To turn any number into its negative, flip every bit and add 1. Build that: Q is −A.",
   "table": {
     "heads": [
       "A2",
