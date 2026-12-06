@@ -118,3 +118,5 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **Every part that feeds the GOAL is counted**, and a Measure with nothing wired in makes nothing, so no Coding answer can be built from parts that never touch the INPUT.
 - **Spot the Rise** now holds A on for three ticks, so circuits that merely pulse no longer pass.
 - **A short circuit turns only its own path red** (`short_wires` from the solver: everything with next to no resistance between + and −, dead ends cut off). Before, every wire on the board went red, which hid where the short was.
+- **Readings stay up during a short circuit.** Wires on the shorted path read "over 20 A" in red; the rest read as usual, which shows the voltage reaching − with nothing to drop across.
+- The tutorial ends with a note: "Take your time: there is no clock, and hints cost nothing".

@@ -638,6 +638,34 @@ func _ready() -> void:
 	await _shot("28_short_circuit")
 	await _wait_finished(pp)
 	print("CHECK short circuit explained: ", pp._failure_reason().begins_with("Short circuit"))
+	# a short through a closed switch: only its own path turns red, and the
+	# readings stay up to show where the voltage has nothing to drop across
+	main.show_puzzle(Game.pack_start("relay") + 5)
+	await _wait(0.9)
+	var shp = main.current
+	shp._close_dialog()
+	var shg: CircuitGraph = shp.level.new_graph()
+	shg.add_block("switch", "sw=A", Vector2(-330, 120), "s")
+	shg.add_block("bulb", "Q", Vector2(200, 220), "q")
+	shg.add_block("resistor", "r=2", Vector2(-120, 300), "res")
+	shg.add_block("transistor", "", Vector2(-400, 460), "t")
+	for w in [["src", 0, "s", 0], ["src", 0, "q", 0], ["s", 0, "t", 0], ["s", 0, "res", 0], ["q", 0, "res", 0], ["q", 0, "goal", 0],
+			["res", 0, "t", 1], ["res", 0, "goal", 0], ["t", 0, "goal", 0]]:
+		shg.connect_ports(w[0], w[1], w[2], w[3])
+	shp.graph = shg
+	shp.stage.setup(shp.level, shg)
+	shp._refresh_tools()
+	await _wait(0.4)
+	shp._on_run()
+	await _wait_finished(shp)
+	await _wait(0.5)
+	shp.dismiss_toast()
+	shp.stage.set_peek(1)
+	await _wait(0.4)
+	var shw_marked: Array = shp.stage.power_view.get("short_wires", [])
+	print("CHECK a short marks only its own path: ", shp.stage.power_view.get("short", false) and shw_marked.size() == 4)
+	await _shot("28b_short_path")
+	shp.stage.set_peek(-1)
 
 	# new parts: diode, LED and transistor
 	pp = await _open_solved(p0 + 8) # One Way

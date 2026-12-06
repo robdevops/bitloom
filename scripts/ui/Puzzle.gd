@@ -406,7 +406,7 @@ func _power_reason() -> String:
 	var moments: Array = _result["moments"]
 	for k in moments.size():
 		if moments[k]["short"]:
-			return "Short circuit! In step %d current ran from + to \u2212 without going through a bulb or resistor. Real batteries get dangerously hot like that: make sure every path passes through something." % (k + 1)
+			return "Short circuit! In step %d current ran from + to \u2212 without going through a bulb or resistor. Real batteries and circuits get dangerously hot like that: make sure every path passes through something." % (k + 1)
 	var buzz := Logic.unstable_step(moments)
 	if buzz >= 0:
 		return "In step %d the circuit keeps switching itself on and off, so the lamps never settle. A relay or transistor is cutting its own power, like a buzzer. Power its coil or gate from a loop that it does not switch itself." % (buzz + 1)
@@ -969,6 +969,8 @@ func show_tutorial() -> void:
 	if level.can_peek():
 		Game.first_time("peek") # it's in here, so no separate peek tip later
 		tips.insert(3, _peek_tip())
+	# a plain note under the Got it button: nothing here is timed or costs stars
+	tips.append({"text": "Take your time: there is no clock, and hints cost nothing", "box": Vector2(cx - 260, mid_y + 150)})
 	_tutorial = Tutorial.new()
 	add_child(_tutorial)
 	_tutorial.size = size

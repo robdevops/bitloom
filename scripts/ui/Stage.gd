@@ -1129,7 +1129,7 @@ func _draw_power_tags(ci: CanvasItem) -> void:
 		if _drag_wire != null:
 			break
 		var v: float = wire_v[i] if i < wire_v.size() else NAN
-		if is_nan(v) or short:
+		if is_nan(v):
 			continue
 		var pts := wire_pts(i)
 		var p := pts[pts.size() / 2]
@@ -1138,8 +1138,13 @@ func _draw_power_tags(ci: CanvasItem) -> void:
 			continue
 		drawn[key] = true
 		var a: float = wire_i[i] if i < wire_i.size() else 0.0
+		# in a short circuit the readings stay up: they show the voltage with
+		# nothing to drop across, and which wires carry the runaway current
+		if short and i in (power_view.get("short_wires", []) as Array):
+			_tag(ci, p + Vector2(10, 0), "%s V · %s" % [_num(v), _amps(a)], Art.BAD.lightened(0.25), -1)
+			continue
 		_tag(ci, p + Vector2(10, 0), "%s V · %s" % [_num(v), _amps(a)], Art.BEADS["on"] if v > 0.05 else Art.MUTED, -1)
-	if not short and not power_view.is_empty():
+	if not power_view.is_empty() and not (short and wire_v.has(NAN) and not wire_v.any(func(x): return not is_nan(x))):
 		_tag(ci, src_port() + Vector2(34, 13), "%s V" % _num(level.battery), Art.BAD.lightened(0.2), -1)
 		_tag(ci, goal_port() + Vector2(34, -13), "0 V", Art.BEADS["blue"].lightened(0.3), -1)
 	var term_v: Dictionary = power_view.get("term_v", {})
@@ -1169,10 +1174,10 @@ func _draw_power_tags(ci: CanvasItem) -> void:
 			_:
 				if ohms > 0.0:
 					lines.append("%s Ω" % _num(ohms))
-		if not is_nan(across) and not short:
+		if not is_nan(across):
 			var i: float = coil.get(id, 0.0) if n.type == "relay" else amps.get(id, 0.0)
 			var reading := "%s V across · %s" % [_num(absf(across)), _amps(absf(i))]
-			if n.type in BlockDefs.LAMPS:
+			if n.type in BlockDefs.LAMPS and not short:
 				# power = volts x amps (a closed switch's sliver of resistance is rounded away)
 				var watts := absf(across * i)
 				reading += " · %s W" % _num(roundf(watts) if absf(watts - roundf(watts)) < 0.12 else watts)
@@ -1188,6 +1193,8 @@ func _draw_power_tags(ci: CanvasItem) -> void:
 ## Current as a meter shows it: mA below 1 A.
 static func _amps(a: float) -> String:
 	a = absf(a)
+	if a > PowerSolver.SHORT_AMPS:
+		return "over %d A" % int(PowerSolver.SHORT_AMPS) # a short circuit: far more than any part here should carry
 	if a < 0.0005:
 		return "0 A"
 	if a < 0.995:
