@@ -59,7 +59,7 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and _down:
 		if not _dragging and e.global_position.distance_to(_start) > 12:
 			_dragging = true
-			Sfx.play("pickup")
+			Sfx.play("tock")
 			stage.begin_new_drag(type, e.global_position)
 		if _dragging:
 			stage.update_new_drag(e.global_position)

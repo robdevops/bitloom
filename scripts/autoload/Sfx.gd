@@ -12,7 +12,7 @@ const CLICK_RATE := 44100
 ## Clicks are very short, so they can peak higher than the tones and still
 ## sound no louder; this keeps them well clear of clipping.
 const CLICK_GAIN := 0.5
-const VARIED := ["click", "tap", "detent", "detent_end", "relay"]
+const VARIED := ["click", "tap", "detent", "detent_end", "relay", "tick", "tock"]
 
 var enabled := true
 var _streams := {}
@@ -49,14 +49,17 @@ func _build() -> void:
 	_add("click", _detent(CLICK), CLICK_RATE)
 	_add("tap", _detent(TAP), CLICK_RATE)
 	_add("relay", _detent(RELAY), CLICK_RATE)
+	_add("tick", _detent(TICK), CLICK_RATE)
+	_add("tock", _detent(TOCK), CLICK_RATE)
 	_add("pickup", _tone(520, 860, 0.07, "sine", 0.35))
 	_add("snap", _mix(_tone(240, 150, 0.08, "tri", 0.45, 0.18), _tone(1500, 1100, 0.03, "square", 0.10), 0.0))
 	_add("plug", _mix(_tone(420, 980, 0.07, "sine", 0.40), _tone(2200, 1800, 0.025, "tri", 0.18), 0.05))
 	_add("unplug", _tone(820, 330, 0.08, "sine", 0.30))
 	_add("delete", _tone(650, 140, 0.2, "square", 0.16, 0.3))
-	_add("tick", _mix(_tone(1046, 1046, 0.16, "sine", 0.35), _tone(2093, 2093, 0.08, "sine", 0.12), 0.0))
+	_add("step", _mix(_tone(1046, 1046, 0.16, "sine", 0.35), _tone(2093, 2093, 0.08, "sine", 0.12), 0.0))
 	_add("land", _mix(_tone(784, 784, 0.22, "sine", 0.38), _tone(1568, 1568, 0.12, "tri", 0.12), 0.0))
-	_add("wrong", _mix(_tone(160, 110, 0.3, "square", 0.22), _tone(167, 115, 0.3, "square", 0.18), 0.0))
+	# a quick "womp-womp": two sagging notes, the second lower and longer
+	_add("wrong", _mix(_womp(233.0, 196.0, 0.15), _womp(185.0, 131.0, 0.26), 0.17))
 	_add("spill", _tone(900, 180, 0.4, "tri", 0.30, 0.75))
 	_add("bin", _tone(320, 110, 0.16, "tri", 0.40, 0.35))
 	_add("spawn", _tone(700, 1400, 0.08, "sine", 0.30))
@@ -108,6 +111,11 @@ const DETENT_END := {"tick": 0.5, "tick_ms": 1.4, "f1": 620.0, "f2": 1510.0, "bo
 ## A button: one light stop, no ratchet lead-in.
 const CLICK := {"tick": 0.45, "tick_ms": 0.9, "f1": 1500.0, "f2": 3400.0, "body": 0.3, "body_ms": 4.0, "lead": 0.0, "lead_ms": 0.0}
 const TAP := {"tick": 0.3, "tick_ms": 0.9, "f1": 1100.0, "f2": 2500.0, "body": 0.3, "body_ms": 5.0, "lead": 0.0, "lead_ms": 0.0}
+## Tick and tock: the rule across the game is that turning something on or
+## opening it is the higher "tick", and turning it off or closing it is the
+## lower "tock". Same shape, the tock about a fifth lower and a little fuller.
+const TICK := {"tick": 0.5, "tick_ms": 0.9, "f1": 1750.0, "f2": 3900.0, "body": 0.34, "body_ms": 4.0, "lead": 0.0, "lead_ms": 0.0}
+const TOCK := {"tick": 0.42, "tick_ms": 1.2, "f1": 980.0, "f2": 2250.0, "body": 0.46, "body_ms": 6.0, "lead": 0.0, "lead_ms": 0.0}
 ## A relay: the armature lands, then the contact, both dull.
 const RELAY := {"tick": 0.35, "tick_ms": 1.6, "f1": 430.0, "f2": 1180.0, "body": 0.55, "body_ms": 9.0, "lead": 0.55, "lead_ms": 9.0}
 
@@ -191,6 +199,11 @@ func _tone(f0: float, f1: float, dur: float, wave: String, vol: float, noise := 
 		var env := minf(1.0, t / attack) * pow(1.0 - k, 2.2)
 		buf[i] = s * env * vol
 	return buf
+
+
+## One "womp" of the fail sound: a soft brassy note that sags in pitch.
+func _womp(f0: float, f1: float, dur: float) -> PackedFloat32Array:
+	return _mix(_tone(f0, f1, dur, "tri", 0.34, 0.0, 0.012), _tone(f0 * 2.0, f1 * 2.0, dur, "square", 0.07, 0.0, 0.012), 0.0)
 
 
 func _mix(a: PackedFloat32Array, b: PackedFloat32Array, offset_sec: float) -> PackedFloat32Array:

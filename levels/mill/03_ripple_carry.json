@@ -2,8 +2,8 @@
   "id": 3,
   "pack": "mill",
   "title": "Ripple Carry",
-  "concept": "Adding 4-bit numbers",
-  "brief": "Longer numbers need nothing new: just one more {add} for each column. Each chip's carry out feeds the next chip's carry in, so a carry can ripple all the way from the right-hand column to the left. Four bits count up to 15. Your phone adds 64-bit numbers with the same chain, only longer.",
+  "concept": "Adding 4-bit words",
+  "brief": "Longer numbers need nothing new: just one more {add} for each column. Each chip's carry out feeds the next chip's carry in, so a carry can ripple all the way from the right-hand column to the left. A 4-bit word counts up to 15. An 8-bit word has its own name, a byte, and counts up to 255. Your phone adds 64-bit words with the same chain, only longer.",
   "table": {
     "heads": [
       "A",

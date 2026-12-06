@@ -3,7 +3,7 @@
   "pack": "mill",
   "title": "Add or Subtract",
   "concept": "One circuit, two jobs",
-  "brief": "Here is the usual way to subtract: A − B is A plus the negative of B, and the negative is 'flip every bit and add 1'. An {xor} is a flipper you can switch on: with Sub at 1 it flips B's bit, and with Sub at 0 it leaves it alone. Sending Sub into the first carry in adds the extra 1. So one control bit, Sub, turns an adder into a subtractor. This is the start of an ALU, the part of a processor that does its arithmetic. Answers keep two bits, so they wrap round past 3 and below 0.",
+  "brief": "Here is the usual way to subtract: A − B is A plus the negative of B, and the negative is 'flip every bit and add 1'. An {xor} is a flipper you can switch on: with Sub at 1 it flips B's bit, and with Sub at 0 it leaves it alone. Sending Sub into the first carry in adds the extra 1. So one control bit, Sub, turns an adder into a subtractor. This is the start of an ALU, the part of a processor that does its arithmetic. Answers are 2-bit words, so they wrap round past 3 and below 0.",
   "table": {
     "heads": [
       "Sub",

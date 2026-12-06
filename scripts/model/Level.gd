@@ -37,7 +37,7 @@ const GATE_PACK := [
 	"res://levels/gates/09_half_adder.json",
 	"res://levels/gates/10_full_adder.json",
 ]
-const POWER_PACK_V4 := [
+const POWER_PACK := [
 	"res://levels/power/01_first_light.json",
 	"res://levels/power/02_switch_on.json",
 	"res://levels/power/03_dimmer.json",
@@ -46,12 +46,10 @@ const POWER_PACK_V4 := [
 	"res://levels/power/06_shortcut.json",
 	"res://levels/power/07_both_switches.json",
 	"res://levels/power/08_either_switch.json",
-	"res://levels/power/09_inverter.json",
-	"res://levels/power/10_changeover.json",
-]
-const POWER_PACK := POWER_PACK_V4 + [
-	"res://levels/power/11_one_way.json",
-	"res://levels/power/12_either_lamp.json",
+	"res://levels/power/09_one_way.json",
+	"res://levels/power/10_either_lamp.json",
+	"res://levels/power/11_inverter.json",
+	"res://levels/power/12_changeover.json",
 	"res://levels/power/13_no_moving_parts.json",
 	"res://levels/power/14_two_transistors.json",
 ]

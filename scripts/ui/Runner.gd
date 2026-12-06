@@ -91,7 +91,7 @@ func source_left(slot: int) -> bool:
 func _fire(e: Dictionary) -> void:
 	match e["kind"]:
 		"leave":
-			Sfx.play("tick", 0.75 + 0.03 * e["n"], -8.0)
+			Sfx.play("step", 0.75 + 0.03 * e["n"], -8.0)
 		"spawn":
 			Sfx.play("spawn", 1.0, -6.0)
 			stage.pulse_block(e["block"])

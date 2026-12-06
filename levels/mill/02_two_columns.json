@@ -2,7 +2,7 @@
   "id": 2,
   "pack": "mill",
   "title": "Two Columns",
-  "concept": "Adding 2-bit numbers",
+  "concept": "Adding 2-bit words",
   "brief": "You add binary numbers the way you add on paper: one column at a time, starting from the right, carrying into the next column. The right-hand column adds two bits (A0 and B0), which is a job for the {ha} chip you built. The next column adds three: A1, B1 and the carry. That's the {add} chip. Its carry out becomes the answer's third bit, S2.",
   "table": {
     "heads": [

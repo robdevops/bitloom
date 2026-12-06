@@ -22,6 +22,10 @@ var pips := Vector2i.ZERO:
 		pips = v
 		queue_redraw()
 
+## The sound of a press: "" for none. Buttons that turn something on or open
+## it use "tick"; ones that turn off, clear or close use "tock".
+var sound := "click"
+
 var _down := false
 var _hover := false
 var _tween: Tween
@@ -69,7 +73,8 @@ func _gui_input(e: InputEvent) -> void:
 			_squash(1.0)
 			accept_event()
 			if Rect2(Vector2.ZERO, size).has_point(e.position):
-				Sfx.play("click")
+				if sound != "":
+					Sfx.play(sound)
 				pressed.emit()
 
 
@@ -78,12 +83,16 @@ static func make_sound_toggle(sz: Vector2) -> PillButton:
 	var b := make("", "sound" if Sfx.enabled else "mute", sz)
 	b.accessibility_name = "Sound"
 	b.accessibility_description = "Turns the game's sound on or off"
+	b.sound = ""
 	b.pressed.connect(func():
+		if Sfx.enabled:
+			Sfx.play("tock") # heard before the sound goes off
 		Sfx.enabled = not Sfx.enabled
 		b.set_label("", "sound" if Sfx.enabled else "mute")
 		b.accessibility_name = "Sound " + ("on" if Sfx.enabled else "off")
 		Game.save_settings()
-		Sfx.play("tap"))
+		if Sfx.enabled:
+			Sfx.play("tick"))
 	return b
 
 

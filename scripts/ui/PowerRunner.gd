@@ -53,7 +53,23 @@ func update(dt: float) -> void:
 		for id in now:
 			if stage.graph.blocks.has(id) and stage.graph.blocks[id]["type"] == "relay" and now[id] != was.get(id, now[id] if k == 0 else not now[id]):
 				relay_moved = true
-		Sfx.play("relay" if relay_moved else "click", 0.9, -4.0)
+		# switches: a higher tick when one turns on, a lower tock when they
+		# only turn off (before the first step every switch counts as off)
+		var turned_on := false
+		var turned_off := false
+		var switches := 0
+		for id in now:
+			if stage.graph.blocks.has(id) and stage.graph.blocks[id]["type"] == "switch":
+				switches += 1
+				var before: bool = was.get(id, false)
+				turned_on = turned_on or (now[id] and not before)
+				turned_off = turned_off or (before and not now[id])
+		if turned_on or (switches == 0 and k == 0):
+			Sfx.play("tick", 1.0, -3.0)
+		elif turned_off:
+			Sfx.play("tock", 1.0, -3.0)
+		if relay_moved:
+			Sfx.play("relay", 0.9, -5.0)
 		if m["short"]:
 			Sfx.play("error")
 			Sfx.play("spill", 1.4, -2.0)

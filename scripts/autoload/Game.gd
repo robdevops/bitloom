@@ -7,9 +7,17 @@ extends Node
 var save_path := "user://progress.cfg"
 ## 2: "Secret Message" inserted as puzzle 2. 3: circuits are no longer saved.
 ## 4: High Score and Add It Up moved up to follow How Many?.
-## 5: entries are stored under the puzzle's file name ("power/09_inverter"),
+## 5: entries are stored under the puzzle's file name ("power/11_inverter"),
 ## not its position, so adding puzzles and packs never moves anyone's stars.
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
+## Level files renamed in save version 6, when the diode puzzles moved ahead
+## of the relay puzzles in Electronics. Old name -> new name.
+const RENAMED_V6 := {
+	"power/09_inverter": "power/11_inverter",
+	"power/10_changeover": "power/12_changeover",
+	"power/11_one_way": "power/09_one_way",
+	"power/12_either_lamp": "power/10_either_lamp",
+}
 ## Version 4 reorder, old index -> new index (0-based).
 const MOVED_V4 := {15: 12, 16: 13, 12: 14, 13: 15, 14: 16}
 
@@ -297,6 +305,18 @@ static func _migrate(cfg: ConfigFile) -> void:
 			for i in old:
 				if i >= 0 and i < LevelData.V4_ORDER.size():
 					cfg.set_value(sec, key_of(LevelData.V4_ORDER[i]), old[i])
+	if v < 6:
+		# some level files were renamed: carry their entries across
+		for sec in ["stars", "fails", "briefs"]:
+			if not cfg.has_section(sec):
+				continue
+			var moved := {}
+			for k in cfg.get_section_keys(sec):
+				if RENAMED_V6.has(k):
+					moved[RENAMED_V6[k]] = cfg.get_value(sec, k)
+					cfg.erase_section_key(sec, k)
+			for k in moved:
+				cfg.set_value(sec, k, moved[k])
 
 
 ## Moves saved entries to new puzzle positions so stars stay with their puzzle.

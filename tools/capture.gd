@@ -476,7 +476,7 @@ func _ready() -> void:
 	swm = InputEventMouseMotion.new()
 	swm.position = pp.stage.size * 0.5
 	pp.stage._gui_input(swm)
-	pp = await _open_solved(p0 + 9) # changeover
+	pp = await _open_solved(p0 + 11) # changeover
 	pp._on_run()
 	await _wait(2.0)
 	await _shot("27_changeover_running")
@@ -628,7 +628,7 @@ func _ready() -> void:
 	print("CHECK short circuit explained: ", pp._failure_reason().begins_with("Short circuit"))
 
 	# new parts: diode, LED and transistor
-	pp = await _open_solved(p0 + 10) # One Way
+	pp = await _open_solved(p0 + 8) # One Way
 	var dm := InputEventMouseMotion.new()
 	dm.position = pp.stage.source_slot_pos(2) # A on, B off: the diode blocks
 	pp.stage._gui_input(dm)
@@ -637,7 +637,7 @@ func _ready() -> void:
 	pp._on_run()
 	await _wait_finished(pp)
 	print("CHECK One Way solves: ", pp._state == "won")
-	pp = await _open_solved(p0 + 11) # Either Lamp
+	pp = await _open_solved(p0 + 9) # Either Lamp
 	pp._show_brief()
 	await _wait(0.6)
 	await _shot("29b_led_card")

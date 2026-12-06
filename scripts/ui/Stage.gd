@@ -289,6 +289,12 @@ func _make_node(id: String) -> BlockNode:
 
 
 func _layout_nodes() -> void:
+	var compact := BlockDefs.is_compact(get_window().size.x) if is_inside_tree() else false
+	if compact != BlockDefs.compact:
+		BlockDefs.compact = compact
+		for c in get_children():
+			if c is BlockNode:
+				c.queue_redraw()
 	if graph == null:
 		return
 	for id in nodes:
@@ -332,7 +338,7 @@ func add_block(type: String, stage_pos: Vector2) -> void:
 	var n := _make_node(id)
 	n.position = p
 	n.pop_in()
-	Sfx.play("snap")
+	Sfx.play("tick")
 	edited.emit()
 
 
@@ -630,7 +636,7 @@ func _motion(p: Vector2) -> void:
 		if not _drag_block["moved"] and p.distance_to(_drag_block["start"]) > 10.0:
 			_drag_block["moved"] = true
 			n.lifted = true
-			Sfx.play("pickup")
+			Sfx.play("tock")
 		if _drag_block["moved"]:
 			n.position = p + _drag_block["offset"]
 			trash_hover = p.x < 0.0
@@ -678,7 +684,7 @@ func _release(p: Vector2) -> void:
 					_held_block = {"id": id}
 					n.lifted = true
 					move_child(n, get_child_count() - 2)
-					Sfx.play("pickup")
+					Sfx.play("tock")
 					if Game.first_time("tap_move"):
 						message.emit("Now tap where it should go.")
 			elif p.x < 0.0:
@@ -757,7 +763,7 @@ func _place_block(id: String) -> void:
 	tw.tween_property(n, "position", target, 0.12)
 	n.land()
 	n.queue_redraw()
-	Sfx.play("snap")
+	Sfx.play("tick")
 	edited.emit()
 
 

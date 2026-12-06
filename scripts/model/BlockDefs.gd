@@ -170,6 +170,11 @@ const CHIPS := {
 	"ha": "res://levels/gates/09_half_adder.json",
 	"add": "res://levels/gates/10_full_adder.json",
 }
+## True on phones and in small windows, where long labels are shortened
+## (a relay shows NO or NC). Set by the board whenever its size changes.
+static var compact := false
+## Phones, and windows under this many real pixels wide, count as compact.
+const COMPACT_BELOW := 1000
 static var _chip_rows := {} # chip type -> {"010": [0, 1]}
 
 ## Ohms of the parts that don't have a setting.
@@ -378,6 +383,10 @@ static func sort_key(param: String, b: Bead) -> float:
 
 
 ## Returns [text, swatch colour name or ""] for a block's parameter chip.
+static func is_compact(window_width: int) -> bool:
+	return window_width < COMPACT_BELOW or OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+
+
 static func param_label(param: String) -> Array:
 	if param.begins_with("color="):
 		return [param.substr(6) + "?", param.substr(6)]
@@ -425,9 +434,9 @@ static func param_label(param: String) -> Array:
 	if param.begins_with("sw="):
 		return ["switch " + param.substr(3), ""]
 	if param == "relay=NO":
-		return ["normally open", ""]
+		return ["NO" if compact else "normally open", ""]
 	if param == "relay=NC":
-		return ["normally closed", ""]
+		return ["NC" if compact else "normally closed", ""]
 	return [param, ""]
 
 

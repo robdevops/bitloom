@@ -76,3 +76,13 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **Take Away (Number Mill 6): three stars now need 4 components** (flip A0, and the half adder's carry becomes the borrow). The "flip, add, flip" method from the card takes 6 and earns two stars.
 - **Two Transistors** no longer says a transistor "can be worked by any voltage": the gate needs more than half the battery's voltage.
 - The title screen's tagline reads "Wire circuits. Build gates. Sort the beads."
+
+## Diodes before relays, new terms, tick and tock
+
+- **Electronics order:** the diode puzzles (One Way, Either Lamp) now come before the relay puzzles (Inverter, Changeover), so the pack runs switches, diodes, relay, transistor and ends on "a switch worked by electricity". The four files were renamed to match; save version 6 carries stars across (`Game.RENAMED_V6`).
+- **Relay Room 6 is now titled "Transistor NOT"** (it was "Pull-Up"). It always was the transistor NOT gate; the title hid that. No new level was needed.
+- **Terms introduced:** "continuity" on Electronics 1; "word" on Number Mill 1 (and "byte" on Ripple Carry), used in place of "2-bit number" from then on.
+- **The 1 and 0 card** says 1 is high voltage (joined to +) and 0 is low voltage (joined to −, or not joined at all).
+- **Tick and tock.** Turning something on, opening it or putting it down is the higher "tick"; turning off, closing, clearing or picking up is the lower "tock". Run and Hint make no sound. The fail sound is a quick two-note "womp-womp".
+- **The hint closes itself after 10 seconds** (`Puzzle.HINT_SECS`); a tap closes it sooner.
+- **Small screens:** on phones and in windows under 1000 pixels wide a relay's label reads NO or NC (`BlockDefs.is_compact`).

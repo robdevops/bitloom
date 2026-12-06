@@ -50,7 +50,7 @@ func _ready() -> void:
 	add_child(_shade)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
-	Sfx.play("whoosh", 1.2, -8.0)
+	Sfx.play("tick")
 
 
 ## Call after adding to the tree, with tips in this control's coordinates.
@@ -85,6 +85,7 @@ func show_tips(t: Array, ok_pos: Vector2) -> void:
 	_ok = PillButton.make("Got it", "next", Vector2(200, 64), Art.ACCENT)
 	_ok.text_color = Art.INK
 	_ok.position = ok_pos - _ok.size * 0.5
+	_ok.sound = "tock"
 	_ok.pressed.connect(close)
 	add_child(_ok)
 	queue_redraw()

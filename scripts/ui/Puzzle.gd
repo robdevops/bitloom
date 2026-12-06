@@ -26,6 +26,7 @@ var _win_banner: Control = null
 var _toast: PanelContainer
 var _toast_label: RichTextLabel
 var _toast_tween: Tween
+const HINT_SECS := 10.0 ## how long the hint stays up by itself
 var _hint_open := false ## the toast on screen is the hint
 var _hint_closed_by_press := false ## the press on Hint just hid it: don't reopen
 var _dialog: Control = null
@@ -63,16 +64,20 @@ func _ready() -> void:
 	_btn_back = PillButton.make("", "back", Vector2(44, 40))
 	_btn_back.pressed.connect(_go_back)
 	_btn_info = PillButton.make("", "info", Vector2(44, 40))
+	_btn_info.sound = "" # the card makes the sound as it opens
 	_btn_info.pressed.connect(func(): _show_brief())
 	_btn_sound = PillButton.make_sound_toggle(Vector2(44, 40))
 	add_child(_btn_sound)
 	_btn_hint = PillButton.make("Hint", "hint", Vector2(84, 40))
+	_btn_hint.sound = "" # a tip, not a card: no sound
 	_btn_hint.pressed.connect(_on_hint)
 	_btn_clear = PillButton.make("Clear", "clear", Vector2(88, 40))
+	_btn_clear.sound = "tock"
 	_btn_clear.pressed.connect(_on_clear)
 	_btn_run = PillButton.make("Run", "play", Vector2(104, 40), Art.ACCENT)
 	_btn_run.text_color = Art.INK
 	_btn_run.font_size = 17
+	_btn_run.sound = ""
 	_btn_run.pressed.connect(_on_run)
 	var last := Game.is_pack_end(index)
 	_btn_next = PillButton.make("Levels" if last else "Next", "levels" if last else "next", Vector2(96, 40), Art.ACCENT)
@@ -266,7 +271,6 @@ func _on_run() -> void:
 	match _state:
 		"running":
 			stage.stop_run()
-			Sfx.play("unplug")
 			_set_state("idle")
 		_:
 			if _state == "done" or _state == "won":
@@ -685,7 +689,7 @@ func _on_hint() -> void:
 		_hint_closed_by_press = false
 		return
 	if Game.hint_unlocked(index):
-		toast(level.hint, 0.0) # stays until the player taps
+		toast(level.hint, HINT_SECS) # closes itself, or sooner on a tap
 		_hint_open = true
 	else:
 		var left := Game.HINT_AFTER - Game.fails(index)
@@ -705,7 +709,6 @@ func _on_clear() -> void:
 	stage.stop_run()
 	_set_state("idle")
 	stage.clear_all()
-	Sfx.play("unplug")
 
 
 func _go_back() -> void:
@@ -728,6 +731,7 @@ func toast(t: String, secs := 4.0) -> void:
 	if secs > 0.0: # 0: stays until the player taps
 		_toast_tween.chain().tween_interval(secs)
 		_toast_tween.chain().tween_property(_toast, "modulate:a", 0.0, 0.4)
+		_toast_tween.chain().tween_callback(func(): _hint_open = false)
 
 
 ## Any tap dismisses a showing tip or error; the tap still goes on to do its job.
@@ -837,6 +841,7 @@ func _edit_slice(id: String) -> void:
 	hb.alignment = BoxContainer.ALIGNMENT_END
 	var done := PillButton.make("Done", "next", Vector2(180, 60), Art.ACCENT)
 	done.text_color = Art.INK
+	done.sound = "" # closing the card makes the sound
 	done.pressed.connect(_close_dialog)
 	hb.add_child(done)
 	vb.add_child(hb)
@@ -905,6 +910,7 @@ func _edit_discard(id: String) -> void:
 	hb.alignment = BoxContainer.ALIGNMENT_END
 	var done := PillButton.make("Done", "next", Vector2(180, 60), Art.ACCENT)
 	done.text_color = Art.INK
+	done.sound = "" # closing the card makes the sound
 	done.pressed.connect(_close_dialog)
 	hb.add_child(done)
 	vb.add_child(hb)
@@ -1031,7 +1037,7 @@ func _open_dialog(width: float) -> VBoxContainer:
 	var tw := create_tween().set_parallel()
 	tw.tween_property(dim, "modulate:a", 1.0, 0.18)
 	tw.tween_property(card, "offset_transform_scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Sfx.play("whoosh", 1.4, -8.0)
+	Sfx.play("tick")
 	return vb
 
 
@@ -1039,6 +1045,7 @@ func _close_dialog() -> void:
 	if _dialog != null:
 		var d := _dialog
 		_dialog = null
+		Sfx.play("tock")
 		var tw := create_tween()
 		tw.tween_property(d, "modulate:a", 0.0, 0.15)
 		tw.tween_callback(d.queue_free)
@@ -1113,6 +1120,7 @@ func _show_brief() -> void:
 		vb.add_child(row)
 	var go := PillButton.make("Let's build", "next", Vector2(240, 68), Art.ACCENT)
 	go.text_color = Art.INK
+	go.sound = "" # closing the card makes the sound
 	go.pressed.connect(_close_dialog)
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_END

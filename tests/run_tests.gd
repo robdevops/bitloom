@@ -139,7 +139,7 @@ func _power_level(n: int) -> LevelData:
 func _test_parts() -> void:
 	# One Way: with the diode, A lights only L1; swap the diode for a wire and
 	# A's current sneaks back to L2
-	var lv := _power_level(11)
+	var lv := _power_level(9)
 	var g := CircuitGraph.from_dict(lv.solution)
 	g.set_io(lv)
 	var a_on := PowerSolver.solve(g, lv, {"A": 1, "B": 0})
@@ -156,7 +156,7 @@ func _test_parts() -> void:
 	_check(PowerSolver.solve(plain, lv, {"A": 1, "B": 0})["bright"]["b5"] == "lit", "without the diode the current sneaks back")
 	_check(not lv.run(plain)["success"], "One Way can't be solved with a plain wire")
 	# an LED straight across the battery lights; a diode there is a short
-	var l12 := _power_level(12)
+	var l12 := _power_level(10)
 	var led := l12.new_graph()
 	var lid := led.add_block("led", "L1", Vector2.ZERO)
 	led.connect_ports("src", 0, lid, 0)
@@ -196,7 +196,7 @@ func _test_parts() -> void:
 ## How relays, diodes and transistors settle.
 func _test_settling() -> void:
 	# a buzzer: the relay's own contact feeds its coil, so it never comes to rest
-	var l9 := _power_level(9)
+	var l9 := _power_level(11)
 	var bz := l9.new_graph()
 	bz.add_block("relay", "relay=NC", Vector2.ZERO, "r")
 	bz.add_block("bulb", "L1", Vector2.ZERO, "b")
@@ -270,7 +270,7 @@ func _test_settling() -> void:
 		same = same and cs["contact"]["r%d" % k] == cs["contact"]["r0"]
 	_check(same and cs["contact"]["r0"] and not cs["unstable"], "settling: four coils in series all pull in")
 	# a diode with a loose end carries nothing, so it does not read as conducting
-	var l11 := _power_level(11)
+	var l11 := _power_level(9)
 	var dd := l11.new_graph()
 	dd.add_block("diode", "", Vector2.ZERO, "d")
 	dd.connect_ports("src", 0, "d", 0)
@@ -361,7 +361,7 @@ func _test_power() -> void:
 	var rs := PowerSolver.solve(rg, lv3, {})
 	_check(_near(absf(rs["amps"]["b2"]), 1.0 / 3.0), "Ohm's law: 6 V over 18 ohms")
 	# relay: the inverter's bulb is lit only while A is off
-	var lv9 := _power_level(9)
+	var lv9 := _power_level(11)
 	var r9 := lv9.run(CircuitGraph.from_dict(lv9.solution))
 	_check(r9["success"], "inverter works")
 	var nc := CircuitGraph.from_dict(lv9.solution)
@@ -451,8 +451,14 @@ func _old_save(version: int, stars: Dictionary, fails := {}, briefs := {}) -> Co
 
 
 func _test_saves() -> void:
+	# small screens shorten the relay's label
+	BlockDefs.compact = true
+	_check(BlockDefs.param_label("relay=NO")[0] == "NO" and BlockDefs.param_label("relay=NC")[0] == "NC", "compact: a relay shows NO and NC")
+	BlockDefs.compact = false
+	_check(BlockDefs.param_label("relay=NC")[0] == "normally closed", "roomy: a relay shows the full words")
+	_check(BlockDefs.is_compact(800) and not BlockDefs.is_compact(1280), "compact: windows under 1000 pixels wide")
 	var GameScript = load("res://scripts/autoload/Game.gd")
-	_check(GameScript.key_of("res://levels/power/09_inverter.json") == "power/09_inverter", "saves: key_of is the level file name")
+	_check(GameScript.key_of("res://levels/power/11_inverter.json") == "power/11_inverter", "saves: key_of is the level file name")
 	_check(GameScript.key_of("res://levels/data/12_how_many.json") == "data/12_how_many", "saves: key_of keeps the folder")
 	# the frozen version-4 order must not follow the live pack lists
 	var v4: Array = LevelData.V4_ORDER
@@ -501,7 +507,19 @@ func _test_saves() -> void:
 	_check(c4.get_value("stars", "data/13_high_score", 0) == 1 and c4.get_value("stars", "gates/01_flip_it", 0) == 2, "saves v4: positions become file names")
 	_check(c4.get_value("stars", "memory/01_stay_on", 0) == 3 and c4.get_value("stars", "memory/10_spot_the_rise", 0) == 1, "saves v4: Memory followed Electronics")
 	_check(c4.get_section_keys("stars").size() == 4, "saves v4: a position past the end is dropped")
-	_check(c4.get_value("fails", "power/10_changeover", 0) == 5 and c4.has_section_key("briefs", "power/01_first_light"), "saves v4: failed runs and help cards too")
+	_check(c4.get_value("fails", "power/12_changeover", 0) == 5 and c4.has_section_key("briefs", "power/01_first_light"), "saves v4: failed runs and help cards too")
+	# version 5: four Electronics files were renamed when the diode puzzles moved up
+	var c56 := ConfigFile.new()
+	c56.set_value("stars", "power/11_one_way", 3)
+	c56.set_value("stars", "power/09_inverter", 2)
+	c56.set_value("stars", "power/12_either_lamp", 1)
+	c56.set_value("stars", "relay/08_relay_xor", 3)
+	c56.set_value("fails", "power/10_changeover", 4)
+	c56.set_value("settings", "save_version", 5)
+	GameScript._migrate(c56)
+	_check(c56.get_value("stars", "power/09_one_way", 0) == 3 and c56.get_value("stars", "power/11_inverter", 0) == 2 and c56.get_value("stars", "power/10_either_lamp", 0) == 1, "saves v5: stars follow the renamed files")
+	_check(not c56.has_section_key("stars", "power/11_one_way") and not c56.has_section_key("stars", "power/09_inverter"), "saves v5: the old names are gone")
+	_check(c56.get_value("fails", "power/12_changeover", 0) == 4 and c56.get_value("stars", "relay/08_relay_xor", 0) == 3, "saves v5: failed runs move too, other puzzles stay")
 	# the current version is left alone
 	var c5 := ConfigFile.new()
 	c5.set_value("stars", "relay/01_relay_not", 3)
@@ -887,7 +905,7 @@ func _test_puzzle_messages() -> void:
 	sol.set_io(m2)
 	_check(PL.unwired_reason(sol) == "", "messages: the reference answer has no empty socket")
 	# a buzzer is found, and the step it happens in
-	var l9 := _power_level(9)
+	var l9 := _power_level(11)
 	var bz := l9.new_graph()
 	bz.add_block("relay", "relay=NC", Vector2.ZERO, "r")
 	bz.add_block("bulb", "L1", Vector2.ZERO, "b")

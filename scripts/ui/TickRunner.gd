@@ -38,7 +38,7 @@ func update(dt: float) -> void:
 		_tick = k
 		var m: Dictionary = moments[k]
 		stage.show_bits(m)
-		Sfx.play("tick", 0.9 + 0.04 * (k % 4), -6.0)
+		Sfx.play("step", 0.9 + 0.04 * (k % 4), -6.0)
 		if m["unstable"]:
 			Sfx.play("error")
 			stage.shake(6.0)

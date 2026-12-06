@@ -70,6 +70,7 @@ func _ready() -> void:
 	foot.add_child(layer)
 	var go := PillButton.make("Let's go", "next", Vector2(220, 64), Art.ACCENT)
 	go.text_color = Art.INK
+	go.sound = "" # close() makes the sound
 	go.pressed.connect(close)
 	foot.add_child(go)
 	var gap := Control.new()
@@ -84,7 +85,7 @@ func _ready() -> void:
 	var tw := create_tween().set_parallel()
 	tw.tween_property(self, "modulate:a", 1.0, 0.2)
 	tw.tween_property(_card, "offset_transform_scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Sfx.play("whoosh", 1.2, -8.0)
+	Sfx.play("tick")
 
 
 func _part(vb: VBoxContainer, heading: String, text: String) -> void:
@@ -109,6 +110,7 @@ func close() -> void:
 	if _closing:
 		return
 	_closing = true
+	Sfx.play("tock")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.18)

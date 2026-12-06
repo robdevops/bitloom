@@ -153,7 +153,7 @@ def power_level(n, fname, title, concept, brief, hint, inputs, outputs, moments,
         "solution": {"blocks": blocks, "wires": wires}})
 
 power_level(1, "01_first_light.json", "First Light", "A complete loop",
-  "Welcome to Electronics. The INPUT socket is the battery's + side and the GOAL socket is its − side. Current only flows around a complete loop: out of +, through the parts, and back into −. Make a loop through the {bulb} to light it. The tags on the wires show volts: how hard the battery pushes. The tag on each part shows its resistance in ohms (Ω).",
+  "Welcome to Electronics. The INPUT socket is the battery's + side and the GOAL socket is its − side. Current only flows around a complete loop (engineers say the circuit has continuity): out of +, through the parts, and back into −. Make a loop through the {bulb} to light it. The tags on the wires show volts: how hard the battery pushes. The tag on each part shows its resistance in ohms (Ω).",
   "+ into the {bulb}, and the bulb out to −.",
   [], ["L1"], ["1"], ["L"], {"bulb": 1}, [1, 1], ["bulb"],
   [blk("b1", "bulb", "L1", -58, 180)],
@@ -210,24 +210,7 @@ power_level(8, "08_either_switch.json", "Either Switch", "Switches in parallel m
   [["src", 0, "b1", 0], ["src", 0, "b2", 0], ["b1", 0, "b3", 0], ["b2", 0, "b3", 0], ["b3", 0, "goal", 0]],
   {"switch": ["sw=A", "sw=B"]})
 
-power_level(9, "09_inverter.json", "Inverter", "Relays make NOT",
-  "A {switch} follows its letter: A on, light on. Here the light must do the opposite of A, so you need a {relay}. Put its coil in A's loop, and the bulb in a second loop through its switch side. Tap the relay to set it to 'normally closed' (NC). 'Normally' means with no power on its coil: an NC relay lets current through until its coil is powered, then it opens. So when A comes on, the light goes off. That's a NOT gate.",
-  "Loop 1, the signal: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2, the light: + to the relay's switch side (set to 'normally closed'), then to the {bulb}, bulb to −.",
-  ["A"], ["L1"], ["0", "1", "1", "0"], ["L", "X", "X", "L"], {"bulb": 1, "switch": 1, "relay": 1}, [3, 3], ["relay"],
-  [blk("b1", "switch", "sw=A", -200, 90), blk("b2", "relay", "relay=NC", -58, 220), blk("b3", "bulb", "L1", 100, 350)],
-  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0],
-   ["src", 0, "b2", 1], ["b2", 1, "b3", 0], ["b3", 0, "goal", 0]])
-
-power_level(10, "10_changeover.json", "Changeover", "One switch, two outcomes",
-  "Railway signals and two-way lights use a changeover: when A is off, L1 shines; when A is on, L1 goes out and L2 shines. One switch drives both a bulb and a {relay}'s coil, and the relay's switch side, in a loop of its own, flips the other bulb.",
-  "+ to {switch} A. From A, one wire to {bulb} L2 and one to the {relay}'s coil, both back to −. Then + through the relay's switch side (set to 'normally closed') to {bulb} L1 and on to −.",
-  ["A"], ["L1", "L2"], ["0", "1", "0", "1"], [["L", "X"], ["X", "L"], ["L", "X"], ["X", "L"]],
-  {"bulb": 2, "switch": 1, "relay": 1}, [4, 4], [],
-  [blk("b1", "switch", "sw=A", -200, 60), blk("b2", "bulb", "L2", -260, 240), blk("b3", "relay", "relay=NC", -58, 200),
-   blk("b4", "bulb", "L1", 120, 340)],
-  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0], ["b1", 0, "b3", 0], ["b3", 0, "goal", 0],
-   ["src", 0, "b3", 1], ["b3", 1, "b4", 0], ["b4", 0, "goal", 0]])
-power_level(11, "11_one_way.json", "One Way", "Diodes",
+power_level(9, "09_one_way.json", "One Way", "Diodes",
   "Switch A must light only L1. Switch B must light both L1 and L2. If you simply join the two lines with a wire, A's current sneaks back along it and lights L2 as well. A {diode} fixes that: it is a one-way street. Current passes from its top socket to its bottom socket, and nothing gets back the other way.",
   "+ to {switch} A, A to {bulb} L1, L1 to −. + to {switch} B, B to {bulb} L2, L2 to −. Then B's line through the {diode} into L1: current can cross from B to L1, but not from A to L2.",
   ["A", "B"], ["L1", "L2"], T2, [["X", "X"], ["L", "L"], ["L", "X"], ["L", "L"]],
@@ -238,7 +221,7 @@ power_level(11, "11_one_way.json", "One Way", "Diodes",
    ["b4", 0, "goal", 0], ["b5", 0, "goal", 0]],
   {"switch": ["sw=A", "sw=B"]})
 
-power_level(12, "12_either_lamp.json", "Either Lamp", "LEDs and diode logic",
+power_level(10, "10_either_lamp.json", "Either Lamp", "LEDs and diode logic",
   "An {led} (light-emitting diode) is a lamp and a diode in one: it lights when current flows down through it, and blocks current the other way. LEDs are the little lights on every gadget. Here A lights L1, B lights L2, and L3 must light when either switch is on. Feed L3 from both lines through a {diode} each, so the two lines can't light each other's lamp.",
   "+ to {switch} A, A to {led} L1, L1 to −. The same for B and L2. Then A's line through one {diode} and B's line through the other {diode}, both into {led} L3, and L3 to −.",
   ["A", "B"], ["L1", "L2", "L3"], T2, [["X", "X", "X"], ["X", "L", "L"], ["L", "X", "L"], ["L", "L", "L"]],
@@ -248,6 +231,24 @@ power_level(12, "12_either_lamp.json", "Either Lamp", "LEDs and diode logic",
   [["src", 0, "b1", 0], ["src", 0, "b2", 0], ["b1", 0, "b5", 0], ["b2", 0, "b7", 0], ["b1", 0, "b3", 0], ["b2", 0, "b4", 0],
    ["b3", 0, "b6", 0], ["b4", 0, "b6", 0], ["b5", 0, "goal", 0], ["b6", 0, "goal", 0], ["b7", 0, "goal", 0]],
   {"switch": ["sw=A", "sw=B"]})
+
+power_level(11, "11_inverter.json", "Inverter", "Relays make NOT",
+  "A {switch} follows its letter: A on, light on. Here the light must do the opposite of A, so you need a {relay}. Put its coil in A's loop, and the bulb in a second loop through its switch side. Tap the relay to set it to 'normally closed' (NC). 'Normally' means with no power on its coil: an NC relay lets current through until its coil is powered, then it opens. So when A comes on, the light goes off. That's a NOT gate.",
+  "Loop 1, the signal: + to {switch} A, A to the {relay}'s coil, coil to −. Loop 2, the light: + to the relay's switch side (set to 'normally closed'), then to the {bulb}, bulb to −.",
+  ["A"], ["L1"], ["0", "1", "1", "0"], ["L", "X", "X", "L"], {"bulb": 1, "switch": 1, "relay": 1}, [3, 3], ["relay"],
+  [blk("b1", "switch", "sw=A", -200, 90), blk("b2", "relay", "relay=NC", -58, 220), blk("b3", "bulb", "L1", 100, 350)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0],
+   ["src", 0, "b2", 1], ["b2", 1, "b3", 0], ["b3", 0, "goal", 0]])
+
+power_level(12, "12_changeover.json", "Changeover", "One switch, two outcomes",
+  "Railway signals and two-way lights use a changeover: when A is off, L1 shines; when A is on, L1 goes out and L2 shines. One switch drives both a bulb and a {relay}'s coil, and the relay's switch side, in a loop of its own, flips the other bulb.",
+  "+ to {switch} A. From A, one wire to {bulb} L2 and one to the {relay}'s coil, both back to −. Then + through the relay's switch side (set to 'normally closed') to {bulb} L1 and on to −.",
+  ["A"], ["L1", "L2"], ["0", "1", "0", "1"], [["L", "X"], ["X", "L"], ["L", "X"], ["X", "L"]],
+  {"bulb": 2, "switch": 1, "relay": 1}, [4, 4], [],
+  [blk("b1", "switch", "sw=A", -200, 60), blk("b2", "bulb", "L2", -260, 240), blk("b3", "relay", "relay=NC", -58, 200),
+   blk("b4", "bulb", "L1", 120, 340)],
+  [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0], ["b1", 0, "b3", 0], ["b3", 0, "goal", 0],
+   ["src", 0, "b3", 1], ["b3", 1, "b4", 0], ["b4", 0, "goal", 0]])
 
 power_level(13, "13_no_moving_parts.json", "No Moving Parts", "The transistor",
   "A relay is a switch worked by a magnet. A {transistor} is a switch worked by voltage alone, with nothing that moves. It has three sockets: gate, in and out. While the gate is joined to +, current can flow from 'in' to 'out'. The gate takes no current of its own. Let switch A work the gate, and let the transistor switch the lamp.",
@@ -288,7 +289,7 @@ def relay_level(n, fname, title, concept, brief, hint, inputs, fn, tools, stars,
                 options, pack="relay", require=require, table=tt(inputs + ["Q"], fn, k))
 
 relay_level(1, "01_relay_not.json", "NOT from a Relay", "The first gate",
-  "Digital circuits use high and low voltage to stand for 1 and 0. From here on, think of a wire as carrying a 1 (high: joined to +) or a 0 (low: not joined). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a normally closed (NC) {relay}, lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
+  "Digital circuits use high and low voltage to stand for 1 and 0. From here on, think of a wire as carrying a 1 (high voltage: joined to +) or a 0 (low voltage: joined to −, or not joined at all). A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a normally closed (NC) {relay}, lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
   "+ to {switch} A, A to the {relay}'s coil, coil to −. Then + to the relay's switch side (set to 'normally closed'), on to {bulb} Q, and Q to −.",
   ["A"], lambda a: 1 - a, {"bulb": 1, "switch": 1, "relay": 1}, [3, 3],
   [blk("s1", "switch", "sw=A", -220, 80), blk("r1", "relay", "relay=NC", -75, 210), blk("q", "bulb", "Q", 60, 350)],
@@ -330,7 +331,7 @@ relay_level(5, "05_relay_nor.json", "NOR from Relays", "Neither",
   A_COIL + B_COIL + [["src", 0, "r1", 1], ["r1", 1, "r2", 1], ["r2", 1, "q", 0], ["q", 0, "goal", 0]],
   require={"relay": 2}, options=SW2)
 
-relay_level(6, "06_pull_up.json", "Pull-Up", "NOT from a transistor",
+relay_level(6, "06_pull_up.json", "Transistor NOT", "The pull-up",
   "A {transistor} can only close a path, so how can it turn a lamp off? With a pull-up. Feed lamp Q from + through a small {resistor}: the resistor pulls Q's wire up towards 6 V and the lamp lights. Then let the transistor join that same wire straight to −. When A switches the transistor on, the current takes that easy way down and the lamp goes dark. The resistor is what stops this being a short circuit. This is how the first transistor chips made a NOT gate.",
   "+ to the {resistor} (2 Ω), and the resistor to {bulb} Q, Q to −. From the resistor's bottom socket, a second wire into the {transistor}'s 'in', and its 'out' to −. Gate: + to {switch} A, A to the gate.",
   ["A"], lambda a: 1 - a, {"bulb": 1, "switch": 1, "transistor": 1, "resistor": 1}, [4, 4],
@@ -387,7 +388,7 @@ def mill_table(heads, outs_n, rows, fn, extra_head, extra):
     return {"heads": heads + [extra_head], "outs": list(range(n_in, n_in + outs_n)), "rows": out}
 
 mill_level(1, "01_place_value.json", "Place Value", "Reading a binary number",
-  "Welcome to the Number Mill, where bits become numbers. Two bits side by side make one number. The right-hand bit (A0) is worth 1 and the left-hand bit (A1) is worth 2, so 1 0 is two and 1 1 is three. Two bits can count from 0 to 3. Make Z give 1 when the number is zero, and T give 1 when it is three.",
+  "Welcome to the Number Mill, where bits become numbers. Two bits side by side make one number. A group of bits read together like this is called a word: here, a 2-bit word. The right-hand bit (A0) is worth 1 and the left-hand bit (A1) is worth 2, so 1 0 is two and 1 1 is three. A 2-bit word can count from 0 to 3. Make Z give 1 when the number is zero, and T give 1 when it is three.",
   "The number is zero when neither bit is 1: that's a {nor}. It is three when both are 1: that's an {and}. Each bit is needed twice, so {branch} A1 and A0 first.",
   ["A1", "A0"], ["Z", "T"], T2, lambda a1, a0: (1 - (a1 | a0), a1 & a0),
   {"nor": 1, "and": 1, "branch": 2}, [4, 5], [],
@@ -403,7 +404,7 @@ R2 = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 1), (1, 2), (2, 2), (3, 1
 def add2(a1, a0, b1, b0):
     return tuple(int(c) for c in bits(num(a1, a0) + num(b1, b0), 3))
 
-mill_level(2, "02_two_columns.json", "Two Columns", "Adding 2-bit numbers",
+mill_level(2, "02_two_columns.json", "Two Columns", "Adding 2-bit words",
   "You add binary numbers the way you add on paper: one column at a time, starting from the right, carrying into the next column. The right-hand column adds two bits (A0 and B0), which is a job for the {ha} chip you built. The next column adds three: A1, B1 and the carry. That's the {add} chip. Its carry out becomes the answer's third bit, S2.",
   "{ha} takes A0 and B0: its S is S0. Its C goes to the Ci of {add}, which also takes A1 and B1. The {add} gives S1 from S, and S2 from Co.",
   ["A1", "A0", "B1", "B0"], ["S2", "S1", "S0"], R2, add2,
@@ -418,8 +419,8 @@ R4 = [bits(a, 4) + bits(b, 4) for a, b in [(1, 1), (3, 5), (7, 1), (9, 6), (15, 
 def add4(*b):
     return tuple(int(c) for c in bits(num(*b[:4]) + num(*b[4:]), 5))
 
-mill_level(3, "03_ripple_carry.json", "Ripple Carry", "Adding 4-bit numbers",
-  "Longer numbers need nothing new: just one more {add} for each column. Each chip's carry out feeds the next chip's carry in, so a carry can ripple all the way from the right-hand column to the left. Four bits count up to 15. Your phone adds 64-bit numbers with the same chain, only longer.",
+mill_level(3, "03_ripple_carry.json", "Ripple Carry", "Adding 4-bit words",
+  "Longer numbers need nothing new: just one more {add} for each column. Each chip's carry out feeds the next chip's carry in, so a carry can ripple all the way from the right-hand column to the left. A 4-bit word counts up to 15. An 8-bit word has its own name, a byte, and counts up to 255. Your phone adds 64-bit words with the same chain, only longer.",
   "Work from the right. {ha} adds A0 and B0. Then three {add} chips add columns 1, 2 and 3, each taking the carry from the column before on Ci. Every S goes to the GOAL in order, and the last Co is S4.",
   ["A3", "A2", "A1", "A0", "B3", "B2", "B1", "B0"], ["S4", "S3", "S2", "S1", "S0"], R4, add4,
   {"ha": 1, "add": 3}, [4, 5], [],
@@ -453,7 +454,7 @@ def neg3(a2, a1, a0):
     return tuple(int(c) for c in bits((8 - num(a2, a1, a0)) % 8, 3))
 
 mill_level(5, "05_below_zero.json", "Below Zero", "Negative numbers",
-  "Bits have no minus sign, so computers use a trick called two's complement. With three bits, count down from 000: one step below zero wraps round to 111, so 111 means −1, 110 means −2, and so on down to 100, which is −4. The left-hand bit ends up as the sign: 1 means negative. To turn any number into its negative, flip every bit and add 1. Build that: Q is −A.",
+  "Bits have no minus sign, so computers use a trick called two's complement. With a 3-bit word, count down from 000: one step below zero wraps round to 111, so 111 means −1, 110 means −2, and so on down to 100, which is −4. The left-hand bit ends up as the sign: 1 means negative. To turn any number into its negative, flip every bit and add 1. Build that: Q is −A.",
   "Flip all three bits with a {not} each. Then add 1 the same way as in Add One: the flipped A0 is the carry, and flipping it again gives Q0, which is just A0. So {branch} A0: one copy straight to Q0, the other through its {not} into a {ha} with flipped A1. A second {ha} adds flipped A2 and the first one's C. Leave the last C unwired.",
   ["A2", "A1", "A0"], ["Q2", "Q1", "Q0"], T3, neg3,
   {"not": 3, "branch": 1, "ha": 2}, [6, 7], [],
@@ -464,14 +465,14 @@ mill_level(5, "05_below_zero.json", "Below Zero", "Negative numbers",
    ["b3", 0, "b5", 0], ["b2", 0, "b5", 1], ["b5", 1, "goal", 1],
    ["b4", 0, "b6", 0], ["b5", 0, "b6", 1], ["b6", 1, "goal", 0]],
   table={**mill_table(["A2", "A1", "A0", "Q2", "Q1", "Q0"], 3, T3, neg3, "means", lambda a2, a1, a0: "−(%s) = %s" % (sgn(signed3(num(a2, a1, a0))), sgn(signed3((8 - num(a2, a1, a0)) % 8)))),
-         "caption": "Three bits hold −4 to 3. There is no +4, so −(−4) wraps round to −4."})
+         "caption": "A 3-bit word holds −4 to 3. There is no +4, so −(−4) wraps round to −4."})
 
 RS = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 0), (3, 1), (2, 1), (3, 3), (1, 2), (0, 1), (2, 3)]]
 def sub2(a1, a0, b1, b0):
     return tuple(int(c) for c in bits((num(a1, a0) - num(b1, b0)) % 4, 2))
 
 mill_level(6, "06_take_away.json", "Take Away", "Subtracting with an adder",
-  "A computer has no separate machine for subtracting. It uses its adder and some {not} gates. One way: flip the bits of A, add B, then flip the answer. Flipping a 2-bit number turns A into 3 − A, so the adder makes 3 − A + B, and flipping that gives back A − B. When B is bigger than A the answer wraps round below zero: 1 − 2 gives 11, which is two's complement for −1.",
+  "A computer has no separate machine for subtracting. It uses its adder and some {not} gates. One way: flip the bits of A, add B, then flip the answer. Flipping a 2-bit word turns A into 3 − A, so the adder makes 3 − A + B, and flipping that gives back A − B. When B is bigger than A the answer wraps round below zero: 1 − 2 gives 11, which is two's complement for −1.",
   "The way in the card: a {not} on A1 and on A0. Add them to B with a {ha} for the right-hand column and an {add} for the left, as in Two Columns. Then a {not} on each S on its way to D1 and D0. Leave the last Co unwired. That takes six. Three stars need four: flip only A0 before the {ha}. Its C is then 1 exactly when the column has to borrow (A0 is 0 and B0 is 1), so send C to the {add}'s Ci with A1 and B1 unflipped. Only the {ha}'s S still needs flipping.",
   ["A1", "A0", "B1", "B0"], ["D1", "D0"], RS, sub2,
   {"not": 4, "ha": 1, "add": 1}, [4, 6], [],
@@ -479,7 +480,7 @@ mill_level(6, "06_take_away.json", "Take Away", "Subtracting with an adder",
   [["src", 1, "b1", 0], ["b1", 0, "b2", 0], ["src", 3, "b2", 1], ["b2", 1, "b3", 0], ["b3", 0, "goal", 1],
    ["src", 0, "b4", 0], ["src", 2, "b4", 1], ["b2", 0, "b4", 2], ["b4", 1, "goal", 0]],
   table={**mill_table(["A1", "A0", "B1", "B0", "D1", "D0"], 2, RS, sub2, "A − B", lambda a1, a0, b1, b0: "%d − %d = %s" % (num(a1, a0), num(b1, b0), sgn(num(a1, a0) - num(b1, b0)))),
-         "caption": "D is the answer. When B is bigger than A, read 11 as −1 and 10 as −2. Two bits can't tell 2 from −2, or 1 from −3: they keep only the last two bits."})
+         "caption": "D is the answer. When B is bigger than A, read 11 as −1 and 10 as −2. A 2-bit word can't tell 2 from −2, or 1 from −3: it keeps only the last two bits."})
 
 RE = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 1), (2, 0), (2, 2), (1, 3), (3, 3), (2, 1), (0, 1), (0, 3)]]
 def eq2(a1, a0, b1, b0):
@@ -502,7 +503,7 @@ def unit(s, a1, a0, b1, b0):
     return tuple(int(c) for c in bits((a - b if s else a + b) % 4, 2))
 
 mill_level(8, "08_add_or_subtract.json", "Add or Subtract", "One circuit, two jobs",
-  "Here is the usual way to subtract: A − B is A plus the negative of B, and the negative is 'flip every bit and add 1'. An {xor} is a flipper you can switch on: with Sub at 1 it flips B's bit, and with Sub at 0 it leaves it alone. Sending Sub into the first carry in adds the extra 1. So one control bit, Sub, turns an adder into a subtractor. This is the start of an ALU, the part of a processor that does its arithmetic. Answers keep two bits, so they wrap round past 3 and below 0.",
+  "Here is the usual way to subtract: A − B is A plus the negative of B, and the negative is 'flip every bit and add 1'. An {xor} is a flipper you can switch on: with Sub at 1 it flips B's bit, and with Sub at 0 it leaves it alone. Sending Sub into the first carry in adds the extra 1. So one control bit, Sub, turns an adder into a subtractor. This is the start of an ALU, the part of a processor that does its arithmetic. Answers are 2-bit words, so they wrap round past 3 and below 0.",
   "Sub is needed three times, so use {branch} twice. {xor} B0 with Sub, and B1 with Sub. The first {add} takes A0, the first XOR and Sub (on Ci). The second {add} takes A1, the second XOR and the first one's Co. Their S outputs are Q0 and Q1. Leave the last Co unwired.",
   ["Sub", "A1", "A0", "B1", "B0"], ["Q1", "Q0"], RU, unit,
   {"branch": 2, "xor": 2, "add": 2}, [6, 7], [],
