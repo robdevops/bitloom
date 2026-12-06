@@ -1081,6 +1081,7 @@ func _ready() -> void:
 	await _wait(0.3)
 	print("CHECK peek shows a word wire's number: ", pp.stage.peek == 2 and pp.stage.bit_view.get("wire_v", []) == [9, 8, 1, 1])
 	await _shot("29y_word_wires_peek")
+	print("CHECK the peek tip on Word Wires speaks of numbers, not of 1 or 0: ", str(pp._peek_tip()["text"]).contains("the number on every wire"))
 	pp.stage.set_peek(-1)
 	pp._on_run()
 	await _wait(1.5)

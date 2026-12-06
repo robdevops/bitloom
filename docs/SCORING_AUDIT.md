@@ -75,7 +75,7 @@ No other route found: Stay On, Off Switch, SR Latch, One Tick Late, Two Ticks La
 
 No other route found: Hello, Wire, Secret Message, Only Red, Reds First, Traffic Light, Backwards, Echo, Echo, Echo, Checkerboard, Rotate, Countdown, Spreadsheet, Level Up.
 
-Total: 72 levels.
+Total: 73 levels.
 
 ## Re-check after the Branch component was removed
 

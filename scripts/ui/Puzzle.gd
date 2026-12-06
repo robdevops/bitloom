@@ -999,7 +999,8 @@ func _peek_tip() -> Dictionary:
 	var top := Rect2(stage.position + Vector2(10, 4), Vector2(stage.size.x - 20, stage.strip_h - 8))
 	var cx := top.get_center().x
 	var t := "Point at a step (or hold it) to see the meter readings for it" if level.is_power() \
-		else "Point at a bead (or hold it) to see the 1 or 0 on every wire for that step"
+		else ("Point at a bead (or hold it) to see the number on every wire for that step" if not level.widths.is_empty() \
+		else "Point at a bead (or hold it) to see the 1 or 0 on every wire for that step")
 	return {"holes": [[top, 14]], "text": t,
 		"box": Vector2(cx + 140, top.end.y + 130), "to": [Vector2(cx + 60, top.end.y + 4)]}
 
