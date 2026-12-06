@@ -1,5 +1,5 @@
 {
-  "id": 3,
+  "id": 4,
   "pack": "mill",
   "title": "Ripple Carry",
   "concept": "Adding 4-bit words",
@@ -180,6 +180,24 @@
     5
   ],
   "new_blocks": [],
+  "labels": {
+    "in": [
+      "1 + 1",
+      "3 + 5",
+      "7 + 1",
+      "9 + 6",
+      "15 + 15",
+      "1 + 3"
+    ],
+    "out": [
+      "2",
+      "8",
+      "8",
+      "15",
+      "30",
+      "4"
+    ]
+  },
   "checks": [
     {
       "source": [

@@ -64,6 +64,7 @@ const RELAY_PACK := [
 	"res://levels/relay/08_relay_xor.json",
 ]
 const MILL_PACK := [
+	"res://levels/mill/00_double_it.json",
 	"res://levels/mill/01_place_value.json",
 	"res://levels/mill/02_two_columns.json",
 	"res://levels/mill/03_ripple_carry.json",
@@ -148,7 +149,7 @@ const ALL := LOGIC_PACK + GATE_PACK + POWER_PACK + MEMORY_PACK + RELAY_PACK + MI
 ## Electricity makes switches, switches make gates, gates make arithmetic and
 ## memory, and code runs on all of it.
 const PACKS := ["power", "relay", "gates", "mill", "memory", "logic"]
-const PACK_NAMES := {"logic": "Coding", "gates": "Logic Gates", "memory": "Memory", "power": "Electronics", "relay": "Relay Room", "mill": "Number Mill"}
+const PACK_NAMES := {"logic": "Coding", "gates": "Logic Gates", "memory": "Memory", "power": "Electronics", "relay": "Relay Room", "mill": "Arithmetic"}
 
 ## From this puzzle on, every block type is in the toolbox, with no limit.
 const OPEN_TOOLBOX_FROM := 12
@@ -181,6 +182,10 @@ var checks: Array = []
 ## Tailored words for this puzzle's shortcut card: why the known way round
 ## the lesson is not a general solution. Replaces the stock explanation.
 var shortcut_note: String = ""
+## What each row means as ordinary numbers, written by the level generator:
+## {"in": ["2 + 3", ...], "out": ["5", ...]}, one entry per INPUT row and per
+## GOAL row. Shown under the rows on the strips. Empty on most packs.
+var labels: Dictionary = {}
 ## Gate House and Power Plant: names of the INPUT sockets (bits, or switches)
 ## and of the GOAL sockets (bits, or bulbs). One unnamed socket each otherwise.
 var inputs: Array = []
@@ -263,6 +268,7 @@ static func load_file(p: String) -> LevelData:
 	l.require = d.get("require", {})
 	l.checks = d.get("checks", [])
 	l.shortcut_note = d.get("shortcut_note", "")
+	l.labels = d.get("labels", {})
 	l.chip = d.get("chip", "")
 	l.solution = d.get("solution", {})
 	l.goal = []
@@ -309,13 +315,33 @@ func can_peek() -> bool:
 
 
 ## Puzzles whose beads are bits worked on by gates, with a truth table on the
-## strips: Logic Gates and the Number Mill.
+## strips: Logic Gates and Arithmetic.
 func is_bits() -> bool:
 	return pack == "gates" or pack == "mill"
 
 
+## True when the rows on the strips carry plain-number labels.
+func has_labels() -> bool:
+	return not (labels.get("in", []) as Array).is_empty() or not (labels.get("out", []) as Array).is_empty()
+
+
+## The plain-number label of INPUT row i (top) or GOAL row i, or "".
+func row_label(top: bool, i: int) -> String:
+	var list: Array = labels.get("in" if top else "out", [])
+	return str(list[i]) if i >= 0 and i < list.size() else ""
+
+
+## Step i as one line, "2 + 3 → 5": what goes in and what should come out.
+func row_sum(i: int) -> String:
+	var a := row_label(true, i)
+	var b := row_label(false, i)
+	if a == "" or b == "":
+		return a + b
+	return a + "  →  " + b
+
+
 ## Packs where an output socket can feed several wires, each carrying the
-## same bit, as a real wire junction does: Logic Gates, the Number Mill and
+## same bit, as a real wire junction does: Logic Gates, Arithmetic and
 ## Memory. (Electronics and the Relay Room join wires at any socket; Coding
 ## keeps one wire per socket.)
 func has_fanout() -> bool:

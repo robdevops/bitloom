@@ -861,12 +861,12 @@ func _ready() -> void:
 	await _wait_finished(pp)
 	print("CHECK relay XOR solves: ", pp._state == "won")
 
-	# Chips and the Number Mill
+	# Chips and Arithmetic (pack id "mill")
 	var gc0: int = Game.pack_start("gates")
 	var nm0: int = Game.pack_start("mill")
 	Game._stars.erase(gc0 + 8)
 	Game._stars.erase(gc0 + 9)
-	main.show_puzzle(nm0 + 1) # Two Columns, before the adders are solved
+	main.show_puzzle(nm0 + 2) # Two Columns, before the adders are solved
 	await _wait(0.8)
 	pp = main.current
 	pp._close_dialog()
@@ -886,24 +886,63 @@ func _ready() -> void:
 	print("CHECK solving the Half Adder makes the HA chip: ", pp._state == "won" and Game.chip_unlocked("ha") and pp.level.chip == "ha" and pp._win_banner != null)
 	await _shot("29n_chip_made")
 	Game.set_stars(gc0 + 9, 3)
-	for k in 8:
-		Game.set_stars(nm0 + k, 3 if k != 4 else 2)
+	for k in 9:
+		Game.set_stars(nm0 + k, 3 if k != 5 else 2)
 	main.show_levels()
 	await _wait(0.4)
 	main.current.show_pack("mill")
 	await _wait(0.5)
 	await _shot("29o_mill_levels")
-	# the Number Mill intro card carries a binary/decimal table
+	# the Arithmetic intro card carries a table of worked examples, headed 8 4 2 1
 	Game._intros.erase("mill")
 	main.show_puzzle(nm0)
 	await _wait(1.0)
 	var mill_intro = main.current._intro
-	print("CHECK Number Mill intro shows the bits table: ", mill_intro != null and mill_intro.find_children("*", "", true, false).any(func(n): return n.get("heads") is Array and (n.get("heads") as Array).size() == 9 and n.get("heads")[0] == "number"))
+	print("CHECK Arithmetic intro shows the 8 4 2 1 table: ", mill_intro != null and mill_intro.find_children("*", "", true, false).any(func(n): return n.get("heads") is Array and n.get("heads") == ["8", "4", "2", "1", "number"]))
 	await _shot("29o2_mill_intro")
 	if mill_intro != null:
 		mill_intro.close()
 	await _wait(0.4)
-	main.show_puzzle(nm0 + 1)
+	# the opener: Double It, four wires and no gates
+	pp = main.current
+	print("CHECK Arithmetic opens on Double It, with no gates on the toolbar: ", pp.level.title == "Double It" and pp._tools.is_empty() and LevelData.PACK_NAMES["mill"] == "Arithmetic")
+	pp._close_dialog()
+	pp._show_brief()
+	await _wait(0.6)
+	print("CHECK Double It card shows its table: ", pp._dialog != null and pp._dialog.find_children("*", "", true, false).any(func(n): return n.get("heads") is Array and (n.get("heads") as Array).has("A × 2")))
+	await _shot("29o3_double_it_card")
+	pp._close_dialog()
+	# Q0 left without a wire is not a 0
+	var dg: CircuitGraph = pp.level.new_graph()
+	for dw in [["src", 1, "goal", 0], ["src", 2, "goal", 1], ["src", 3, "goal", 2]]:
+		dg.connect_ports(dw[0], dw[1], dw[2], dw[3])
+	pp.graph = dg
+	pp.stage.setup(pp.level, dg)
+	await _wait(0.3)
+	pp._on_run()
+	await _wait_finished(pp)
+	await _wait(0.5)
+	print("CHECK Double It: Q0 with no wire is not a pass, and the message says it got nothing: ", pp._state != "won" and pp._failure_reason().contains("Q0 should be 0 but got nothing"))
+	print("FEEDBACK double it, Q0 unwired: ", pp._failure_reason())
+	await _shot("29o4_double_it_q0_unwired")
+	pp = await _open_solved(nm0)
+	print("CHECK Double It rows carry plain-number labels: ", pp.stage.strip_h > pp.stage.STRIP_H and pp.level.row_label(true, 3) == "5 × 2" and pp.level.row_label(false, 3) == "10")
+	var dmm := InputEventMouseMotion.new()
+	dmm.position = pp.stage.source_slot_pos(3)
+	pp.stage._gui_input(dmm)
+	await _wait(0.3)
+	print("CHECK peek names the step's sum in plain numbers: ", pp.stage.peek == 3 and pp.stage._peek_hint().contains("5 × 2") and pp.stage._peek_hint().contains("10"))
+	await _shot("29o5_double_it_peek")
+	pp.stage.set_peek(-1)
+	Game._stars.erase(nm0)
+	pp._on_run()
+	await _wait(1.6)
+	await _shot("29o6_double_it_run")
+	await _wait_finished(pp)
+	await _wait(0.6)
+	print("CHECK Double It solves with four wires for three stars: ", pp._state == "won" and Game.get_stars(nm0) == 3)
+	await _shot("29o7_double_it_won")
+	main.show_puzzle(nm0 + 2)
 	await _wait(0.8)
 	pp = main.current
 	pp._close_dialog()
@@ -915,14 +954,15 @@ func _ready() -> void:
 	for ctb2 in pp._tools:
 		if ctb2.type == "ha":
 			chip_tb = ctb2
-	print("CHECK the chip unlocks in the Number Mill: ", chip_tb != null and chip_tb.remaining == 1)
-	pp = await _open_solved(nm0 + 1)
+	print("CHECK the chip unlocks in Arithmetic: ", chip_tb != null and chip_tb.remaining == 1)
+	pp = await _open_solved(nm0 + 2)
+	print("CHECK Two Columns rows read as sums: ", pp.level.row_label(true, 3) == "1 + 3" and pp.level.row_label(false, 3) == "4")
 	pp._on_run()
 	await _wait(2.2)
 	await _shot("29q_two_columns_run")
 	await _wait_finished(pp)
 	print("CHECK Two Columns solves with chips: ", pp._state == "won")
-	pp = await _open_solved(nm0 + 2) # 4-bit ripple adder: the widest strips
+	pp = await _open_solved(nm0 + 3) # 4-bit ripple adder: the widest strips
 	var nmm := InputEventMouseMotion.new()
 	nmm.position = pp.stage.source_slot_pos(3)
 	pp.stage._gui_input(nmm)
@@ -936,7 +976,7 @@ func _ready() -> void:
 	await _shot("29s_ripple_won")
 	# with free fan-out, three chips that reuse inputs fit all six shown sums;
 	# the hidden sums catch it and the card shows one it gets wrong
-	main.show_puzzle(nm0 + 2)
+	main.show_puzzle(nm0 + 3)
 	await _wait(0.9)
 	pp = main.current
 	pp._close_dialog()
@@ -958,7 +998,10 @@ func _ready() -> void:
 	print("CHECK Ripple Carry: a circuit that only fits the six shown sums is not a pass: ", pp._state == "done" and pp._result.get("shortcut", "") == "check" and pp._win_banner != null)
 	await _shot("29s2_ripple_shortcut_card")
 	pp._dismiss_win_banner()
-	pp = await _open_solved(nm0 + 7) # Add or Subtract
+	pp = await _open_solved(nm0 + 6) # Take Away: answers below zero
+	print("CHECK Take Away labels a row below zero: ", pp.level.row_label(true, 5) == "1 − 2" and pp.level.row_label(false, 5) == "−1")
+	await _shot("29s3_take_away_labels")
+	pp = await _open_solved(nm0 + 8) # Add or Subtract
 	pp._show_brief()
 	await _wait(0.6)
 	await _shot("29t_add_sub_card")

@@ -37,7 +37,7 @@ Bitloom is a simulator that teaches. Nothing in it may miseducate: not a card, a
 
 ### Rules
 * Beads flow **one way**, from INPUT towards GOAL. A wire that would create a loop is refused when you try to connect it.
-* In Coding each socket holds **one wire**. Plugging into a used socket replaces the old wire, and dragging from a used input picks its wire up again. In Logic Gates, the Number Mill and Memory an **output socket fans out**: it can feed any number of wires, each carrying the same bit, as a wire junction does in a real circuit (`CircuitGraph.fanout`). Dragging or tapping from a used output there starts another wire; an input still takes exactly one, and a wire comes off by tapping it or by dragging it off its input end. There is no Branch component in those packs. (Electronics and the Relay Room join any number of wires at any socket.) A wire can also be laid without dragging: tap one socket (it pulses while it holds the wire end), then tap the socket it should go to. The loose end follows the pointer meanwhile. Tapping the board only cancels: it never also moves a block or cuts a wire. Blocks move the same way: tap a block (anywhere but its setting chip) to pick it up, then tap where it should go. Tapping the setting chip still changes the setting.
+* In Coding each socket holds **one wire**. Plugging into a used socket replaces the old wire, and dragging from a used input picks its wire up again. In Logic Gates, Arithmetic and Memory an **output socket fans out**: it can feed any number of wires, each carrying the same bit, as a wire junction does in a real circuit (`CircuitGraph.fanout`). Dragging or tapping from a used output there starts another wire; an input still takes exactly one, and a wire comes off by tapping it or by dragging it off its input end. There is no Branch component in those packs. (Electronics and the Relay Room join any number of wires at any socket.) A wire can also be laid without dragging: tap one socket (it pulses while it holds the wire end), then tap the socket it should go to. The loose end follows the pointer meanwhile. Tapping the board only cancels: it never also moves a block or cuts a wire. Blocks move the same way: tap a block (anywhere but its setting chip) to pick it up, then tap where it should go. Tapping the setting chip still changes the setting.
 * **Unused data is discarded.** A bead that reaches an output with no wire is quietly thrown away, like a value a real program never uses. Filtering is just leaving an output unconnected.
 * Each level limits which blocks are available and how many of each. Some levels include a red-herring block.
 
@@ -124,7 +124,7 @@ The game teaches from the lowest layer upwards. Later puzzles combine layers int
 | 1 | Electricity | Power Plant ✓ | current, voltage, resistance, series and parallel | built |
 | 2 | Switching | Relay Room | gates made from relays, then transistors and diodes | built: 8 levels |
 | 3 | Logic | Gate House ✓ | NOT, AND, OR, XOR, NAND, truth tables | built |
-| 4 | Arithmetic | Number Mill | binary numbers, a 4-bit adder made by chaining full adders, subtraction, comparison, a tiny ALU | built: 8 levels |
+| 4 | Arithmetic | Arithmetic ✓ (id `mill`) | binary numbers and what each column is worth, a 4-bit adder made by chaining full adders, subtraction, comparison, a tiny ALU. Each row on the strips is labelled with the sum in ordinary numbers | built: 9 levels |
 | 5 | Memory and time | Memory ✓ | feedback, SR latch, flip-flop, register, counter, edge detection | built (§7c) |
 | 6 | Encoding | Code Book | bits ↔ numbers, letters (ASCII), colours (RGB), parity | missing (explains Logic Lab's beads) |
 | 7 | Machine | Machine Room | registers, instructions, program counter, jumps; loops and ifs as jumps | missing (the bridge from hardware to code) |
@@ -134,7 +134,7 @@ The game teaches from the lowest layer upwards. Later puzzles combine layers int
 In the Power Plant and the Relay Room, each step of the switch sequence starts with every relay at rest, so a relay cannot hold itself on from one step to the next (the Memory pack is where values carry over).
 
 ### How the layers combine
-* **Chips (built: HA and ADD):** a solved puzzle can be packed into one block and used in the layer above. For example, the full adder you built becomes an ADD block in the Number Mill, and your relay NOT becomes the NOT in the Gate House.
+* **Chips (built: HA and ADD):** a solved puzzle can be packed into one block and used in the layer above. For example, the full adder you built becomes an ADD block in Arithmetic, and your relay NOT becomes the NOT in the Gate House.
 * **Translator blocks** at the boundaries, such as Encode (letter → bits) and Decode (bits → letter), let one puzzle span several layers.
 * **Hard capstone puzzles** mix layers. Examples:
   - a 2-bit adder made only from relays;
@@ -202,6 +202,7 @@ Backlog:
   "stars":  [4, 5],                      // max blocks for 3★ and for 2★
   "checks": [{"source": [...], "goal": [...]}], // optional, Coding and bit puzzles: hidden lists (or rows) the circuit must also get right
   "shortcut_note": "...",                // optional: tailored words for the shortcut card
+  "labels": {"in": ["2 + 3"], "out": ["5"]}, // optional, Arithmetic: what each INPUT row and GOAL row means in ordinary numbers, written by the generator
   "sums": "...",                         // optional: a worked-sums paragraph shown under the truth table
   "new_blocks": ["sort"],                // the ? button glows until the player reads about these
   "solution": {                          // reference answer, checked by tests
@@ -220,8 +221,8 @@ A circuit that matches the goal without being the general solution is a **shortc
 
 1. **The three-star answer is the general one.** In the reference solution each input is used only as a signal: a switch feeds a relay's coil or a transistor's gate, never the lamp's own loop, and no two inputs are joined together. Ask: would this circuit still work if A and B came from other gates instead of switches? For a Coding level, ask: would it still work on a different list?
 2. **Every shortcut is a real shortcut.** Anything a level's `require`, the switch rule or a hidden `checks` list turns away must fail that same question. If a smaller answer passes it, it is not a shortcut: lower the star target or change the level instead. A check must never turn away a circuit that is right for every list.
-3. **A known shortcut gets a tailored explanation.** When we find a way to match a puzzle's goal that misses its concept, the puzzle gets a `shortcut_note`: one or two plain sentences, shown on the shortcut card, that say what the trick leans on and what the general solution needs. The stock wording is only a fallback. Where a hidden check caught it (Coding levels, and Ripple Carry in the Number Mill) the card also shows the hidden list or row the circuit got wrong, what it made and what was wanted.
+3. **A known shortcut gets a tailored explanation.** When we find a way to match a puzzle's goal that misses its concept, the puzzle gets a `shortcut_note`: one or two plain sentences, shown on the shortcut card, that say what the trick leans on and what the general solution needs. The stock wording is only a fallback. Where a hidden check caught it (Coding levels, and Ripple Carry in Arithmetic) the card also shows the hidden list or row the circuit got wrong, what it made and what was wanted.
 4. **No spare parts.** The toolbar holds exactly what the reference answer uses. An exception needs its reason listed in `SPARE` in `tests/run_tests.gd`.
 5. **Stars.** Three: the general solution at or under the target count. Two: a few over (`stars[1]`). One: well over. A shortcut earns none.
-6. **Search the whole toolbar.** In Logic Gates, the Number Mill and Memory any signal can be used any number of times, so rows that looked enough can be fitted by a wrong wiring. After changing a puzzle's rows, parts or the wiring rules there, run `tools/audit/` (see its README): no circuit may pass the shown rows and be wrong elsewhere. Add a shown row if the strip has room, a hidden `checks` row if not.
+6. **Search the whole toolbar.** In Logic Gates, Arithmetic and Memory any signal can be used any number of times, so rows that looked enough can be fitted by a wrong wiring. After changing a puzzle's rows, parts or the wiring rules there, run `tools/audit/` (see its README): no circuit may pass the shown rows and be wrong elsewhere. Add a shown row if the strip has room, a hidden `checks` row if not.
 7. **Run the tests.** `_test_general_solutions` checks points 1 and 4 for every puzzle, and that each reference answer earns three stars, passes every hidden check and is not marked as a shortcut.

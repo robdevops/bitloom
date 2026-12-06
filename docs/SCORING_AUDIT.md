@@ -36,14 +36,16 @@ No other route found: NOT from a Relay.
 
 No other route found: Flip It, Both Keys, Either Way, Three Keys, Not Both, Odd One Out, Build an XOR, Half Adder, Full Adder.
 
-## Number Mill (8 levels, 2 with findings)
+## Arithmetic (9 levels, 2 with findings)
 
 | Level | Finding | What was found | Status |
 |---|---|---|---|
 | Take Away | Other | The search found exactly one 4-part circuit (the reference), no 5-part one, and seven 6-part ones; all are correct on all 16 inputs, so there is no shortcut and nothing smaller. The issue is which answer gets the top score. The method the brief teaches (flip A, add B, flip the answer) takes 6 parts and scores 2 stars. | OPEN: owner decision. |
 | Add or Subtract | Different answer, same size | Nothing with fewer than 4 parts passes, and all 10 passing wirings are correct on all 32 inputs, so the 10 shown rows are enough. Informational only: because the top column's carry out is discarded, the Sub flip on the left column can sit anywhere in that column. The search found 9 variants besides the reference: XOR Sub with A1 instead of B1, XOR it with the carry between the chips, or XOR it onto the Q1 output. | Accepted: same parts, same idea. |
 
-No other route found: Place Value, Two Columns, Ripple Carry, Add One, Below Zero, Same Number?.
+Double It (the opener, added later) has no parts: the answer is four wires, and its target is 0. Of the 256 ways to wire its four INPUT sockets to its four GOAL sockets, only the reference passes the six rows, and it is right for every A (a test builds all 256). A GOAL socket with no wire gets no bit, so Q0 must be wired to the INPUT socket marked 0.
+
+No other route found: Double It, Place Value, Two Columns, Ripple Carry, Add One, Below Zero, Same Number?.
 
 ## Memory (10 levels, 3 with findings)
 
@@ -71,11 +73,11 @@ No other route found: Stay On, Off Switch, SR Latch, One Tick Late, Two Ticks La
 
 No other route found: Hello, Wire, Secret Message, Only Red, Reds First, Traffic Light, Backwards, Echo, Echo, Echo, Checkerboard, Rotate, Countdown, Spreadsheet, Level Up.
 
-Total: 71 levels.
+Total: 72 levels.
 
 ## Re-check after the Branch component was removed
 
-Logic Gates, the Number Mill and Memory used to need a Branch component to use a signal twice. An output socket there now feeds any number of wires, so the 16 answers that used a Branch lost those parts and their star targets dropped to match (part counts in the tables above are the new ones). Because a free junction could have opened a shorter answer, each of the 16 was searched again for a passing circuit with fewer parts than its reference, over every wiring of every smaller set of parts from its toolbar:
+Logic Gates, Arithmetic and Memory used to need a Branch component to use a signal twice. An output socket there now feeds any number of wires, so the 16 answers that used a Branch lost those parts and their star targets dropped to match (part counts in the tables above are the new ones). Because a free junction could have opened a shorter answer, each of the 16 was searched again for a passing circuit with fewer parts than its reference, over every wiring of every smaller set of parts from its toolbar:
 
 | Level | Target | Smaller circuits tried | Passing |
 |---|---|---|---|
@@ -100,7 +102,7 @@ Gate and chip levels: every wiring was worked out with bit masks (checked agains
 
 ## Whole-toolbar search after fan-out
 
-The re-check above asked only whether anything smaller passes, and only of the 16 puzzles that had a Branch. Fan-out changes more than that: any input or output can now be reused in any puzzle, so wirings that were impossible before can be built from the same parts. A second search therefore built every circuit each toolbar allows, in all 28 puzzles of Logic Gates, the Number Mill and Memory, and asked whether any passes the rows shown while getting some other input wrong (`tools/audit/`). It found four puzzles where one did:
+The re-check above asked only whether anything smaller passes, and only of the 16 puzzles that had a Branch. Fan-out changes more than that: any input or output can now be reused in any puzzle, so wirings that were impossible before can be built from the same parts. A second search therefore built every circuit each toolbar allows, in all 28 puzzles of Logic Gates, Arithmetic and Memory, and asked whether any passes the rows shown while getting some other input wrong (`tools/audit/`). It found four puzzles where one did:
 
 | Level | What passed | Fix |
 |---|---|---|

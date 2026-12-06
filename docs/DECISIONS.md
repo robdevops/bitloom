@@ -142,6 +142,7 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **No fanfare before the stars.** The win arpeggio is gone; the star notes on the card are the win sound.
 - **A shorted path is red in peek too**, not only during a run.
 - **Number Mill intro.** Names the Integrated Circuit (IC) chip and the Arithmetic Logic Unit (ALU) in full, and shows the numbers 0 to 7 with their bits. Intro cards now scale down to fit a short screen.
+- **Tables rule off each word.** A faint vertical line separates the columns of one word from the next (A1 A0 | B1 B0 | S2 S1 S0).
 
 ## Fan-out replaces the Branch component
 
@@ -153,8 +154,21 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **Where the idea is taught:** Build an XOR (Logic Gates 7), the first puzzle that uses a signal twice, says "A socket can feed more than one wire: drag a second wire from the same socket". Stay On (Memory 1) repeats it in its hint, and later hints say "run two wires from it".
 - **No shorter answers appeared.** All 16 changed puzzles were searched again for a passing circuit with fewer parts than the new target; none exists (table in `docs/SCORING_AUDIT.md`).
 - **Every Memory answer is tested in every placement order**, not only the Gated Latch.
+- **Binary is introduced properly at the start of the Number Mill (owner's request).** The intro card explains that the columns of a 4-bit word are worth 8, 4, 2 and 1, how to read a word (add the columns that hold a 1) and how to write a number (take each column that fits, from the left), with worked examples in a table headed 8 4 2 1. Keep this explanation and table; the pack's first level must build on it with the same 8 4 2 1 wording and its own examples.
 - **A wire that turns back up swings out to one side** (`Art.wire_points`). With no Branch to stand off to the side, a loop from a gate's output to a socket straight above it folded flat and hid behind the gate.
 - **`tools/smaller_search.gd`** is the search used above, kept so the check can be run again after a level changes.
 - **Fan-out review: rows that pin the answer down.** Free reuse of any signal let wrong wirings fit the rows of four puzzles that never had a Branch or had too few (found by building every circuit each toolbar allows, `tools/audit/`). Two Columns gained the row 1 + 3; Add or Subtract swapped 1 + 1 for 2 + 0; Load and Hold's third tick now loads a 0. Each change is the smallest one after which no wrong circuit passes.
 - **Ripple Carry checks four sums out of sight.** Six sums out of 256 cannot pin a 4-bit adder down and the INPUT strip has no room for more, so 9 + 7, 4 + 13, 10 + 5 and 6 + 11 are hidden `checks`. A circuit that fits the six but fails one is a shortcut, not a pass: the card shows the sum it got wrong. Hidden checks were a Coding-only tool until now; the generator takes `checks` and `shortcut_note` for bit puzzles too.
 - **The sideways swing of a wire that turns back up is only for the fan-out packs.** Electronics, the Relay Room and Coding draw their wires exactly as before.
+
+## Arithmetic: the Number Mill made easier to follow
+
+- **The pack is now called Arithmetic.** Only the displayed name changed; the pack id, the folder and every file name are still `mill`, so saves keep their stars. Earlier entries in this file say "Number Mill" because that was its name when they were written.
+- **Every row on the strips says what it means in ordinary numbers** ("2 + 3" under an INPUT row, "5" under its GOAL row), so the player sees the sum without decoding bits. The words come from a `labels` list that the level generator works out from the same bits the puzzle runs on; the board only prints them.
+- **Labels sit under the row**, below the peek ring, with the column letters (A1 A0) above as before. The strips are 14 px taller on a labelled puzzle and the rows do not move. On a narrow screen the type shrinks (11 down to 7) so neighbouring labels never touch.
+- **Peek shows the step's sum** beside the step number ("step 4:  1 + 3  →  4") when there is room, and only the step number when there is not (Ripple Carry).
+- **What each label says:** adding "2 + 3" and "5"; Add One "5 + 1" and "6"; Below Zero the signed number and its negative ("−3" and "3"); Take Away "1 − 2" and "−1"; Same Number? "2 = 1?" and "no"; Place Value the number, and nothing under its Z and T outputs because they are not a number. In Add or Subtract an answer too big for the 2-bit word reads "5 → 1": the real sum, then what the word keeps.
+- **A new opener, Double It, comes before Place Value.** Inputs 0 A2 A1 A0, outputs Q3 Q2 Q1 Q0, no gates: moving each bit one column to the left doubles the number, because each column is worth twice the one to its right (8, 4, 2, 1, the intro card's wording). The card compares it with writing a 0 on the end of an ordinary number to multiply by ten.
+- **Q0 gets its 0 from a socket, not from being left empty.** In the game a GOAL socket with no wire gets no bit at all, and a real unconnected input floats, so "unwired = 0" would be untrue. The INPUT strip's first socket is marked 0 and gives 0 on every row, so an INPUT row reads as A in the same four columns as Q and every wire slants one column to the left; the card says that in a real circuit it is a wire to the − end of the battery. Leaving Q0 unwired fails, and the message says Q0 "got nothing" (it used to print −1 for a socket with no bit).
+- **Double It tests every A from 1 to 7 except 4.** With these six rows no two INPUT columns are alike, so only the one wiring passes out of the 256 possible.
+- **All eight earlier puzzles stay**, in the same order and under the same file names, with ids moved up by one. Their puzzles are unchanged; only Place Value's card lost its "Welcome to" sentence, which moved to the opener.

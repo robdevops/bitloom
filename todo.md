@@ -41,4 +41,4 @@ The transistor in the game is a simple switch: voltage on the gate closes it and
 - **Machine Room pack:** registers, instructions, a program counter and jumps. The bridge from Memory to Coding.
 - **Chips that hold your own circuit:** today a chip behaves like its puzzle's answer. Storing and opening the player's own circuit needs saved circuits.
 - **More chips:** an SR latch or flip-flop chip built from the Memory puzzles (needs chips with memory, not a truth table), and relay NOT/AND/OR "you built this" badges on the gate blocks.
-- **A constant 1 / 0 block** for the Number Mill, so Take Away can use the usual carry-in method.
+- **A constant 1 / 0 block** for Arithmetic, so Take Away can use the usual carry-in method.

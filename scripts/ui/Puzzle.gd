@@ -149,7 +149,7 @@ func _layout() -> void:
 		x -= b.size.x
 		b.position = Vector2(x, 7)
 		x -= 8.0
-	_toast.position = Vector2(tool_w + (w - tool_w) * 0.5 - _toast.size.x * 0.5, TOP + Stage.STRIP_H + 10)
+	_toast.position = Vector2(tool_w + (w - tool_w) * 0.5 - _toast.size.x * 0.5, TOP + stage.strip_h + 10)
 
 
 ## Fits the toolbar: one column of big tiles when it can, otherwise smaller
@@ -620,7 +620,7 @@ func _bits_reason(out: Array, goal: Array) -> String:
 		for j in want.size():
 			var name: String = level.outputs[j] if j < level.outputs.size() else "the GOAL"
 			if j >= got.size() or got[j] != want[j]:
-				wrong.append("%s should be %d but got %s" % [name, want[j], str(got[j]) if j < got.size() else "nothing"])
+				wrong.append("%s should be %d but got %s" % [name, want[j], str(got[j]) if j < got.size() and got[j] >= 0 else "nothing"])
 		var when := "%s %d" % [step, k + 1]
 		if not ins.is_empty():
 			when += " (%s)" % ", ".join(ins)
@@ -957,7 +957,7 @@ func show_tutorial() -> void:
 	var cx := tool_w + (w - tool_w) * 0.5
 	var src := stage.position + stage.src_port()
 	var goal := stage.position + stage.goal_port()
-	var goal_strip := Rect2(stage.position + Vector2(10, stage.size.y - Stage.STRIP_H), Vector2(stage.size.x - 20, Stage.STRIP_H - 6))
+	var goal_strip := Rect2(stage.position + Vector2(10, stage.size.y - stage.strip_h), Vector2(stage.size.x - 20, stage.strip_h - 6))
 	var tool_r := Rect2(7, TOP + 3, tool_w - 14, minf(h - TOP - 10, 300))
 	var run_r := Rect2(_btn_run.position, _btn_run.size)
 	var info_r := Rect2(_btn_info.position, _btn_info.size)
@@ -993,7 +993,7 @@ func show_tutorial() -> void:
 
 ## Tutorial tip: point at (or hold) a bead to peek at every wire for that step.
 func _peek_tip() -> Dictionary:
-	var top := Rect2(stage.position + Vector2(10, 4), Vector2(stage.size.x - 20, Stage.STRIP_H - 8))
+	var top := Rect2(stage.position + Vector2(10, 4), Vector2(stage.size.x - 20, stage.strip_h - 8))
 	var cx := top.get_center().x
 	var t := "Point at a step (or hold it) to see the meter readings for it" if level.is_power() \
 		else "Point at a bead (or hold it) to see the 1 or 0 on every wire for that step"
@@ -1230,7 +1230,7 @@ func _show_win_banner(stars: int, used: int) -> void:
 	if shortcut != "":
 		pass
 	elif level.chip != "":
-		msg += " Your circuit is now a chip: a single %s chip that does all of this. You'll use it in the Number Mill." % BlockDefs.get_def(level.chip)["name"]
+		msg += " Your circuit is now a chip: a single %s chip that does all of this. You'll use it in Arithmetic." % BlockDefs.get_def(level.chip)["name"]
 	if shortcut == "" and Game.is_pack_end(index):
 		msg += " That's every puzzle in %s! Try another pack from the puzzle list." % LevelData.PACK_NAMES[level.pack]
 	var ml := Chips.rich(msg, 17, Art.MUTED, 460, true)
@@ -1258,7 +1258,7 @@ func _show_win_banner(stars: int, used: int) -> void:
 	vb.add_child(row)
 	add_child(card)
 	card.reset_size()
-	card.position = Vector2(tool_w + (size.x - tool_w) * 0.5 - card.size.x * 0.5, TOP + Stage.STRIP_H + 30)
+	card.position = Vector2(tool_w + (size.x - tool_w) * 0.5 - card.size.x * 0.5, TOP + stage.strip_h + 30)
 	card.modulate.a = 0.0
 	card.offset_transform_scale = Vector2(0.85, 0.85)
 	var tw := create_tween().set_parallel()
@@ -1322,6 +1322,20 @@ class _TruthTable extends Control:
 			x += _cw[k]
 		return x
 
+	## The word a column belongs to: "A" for A1, "" for a head with no number.
+	static func _word(head: String) -> String:
+		var i := head.length()
+		while i > 0 and head[i - 1] >= "0" and head[i - 1] <= "9":
+			i -= 1
+		return head.substr(0, i) if i > 0 and i < head.length() else ""
+
+	## True when column c sits in a word of two or more columns.
+	func _word_run(c: int) -> bool:
+		var g := _word(str(heads[c]))
+		if g == "":
+			return false
+		return (c > 0 and _word(str(heads[c - 1])) == g) or (c + 1 < heads.size() and _word(str(heads[c + 1])) == g)
+
 	static func _cell(v) -> String:
 		return str(v) if typeof(v) == TYPE_STRING else str(int(v))
 
@@ -1337,6 +1351,12 @@ class _TruthTable extends Control:
 			var x: float = _x(c) + _cw[c] * 0.5
 			Art.text(self, Vector2(x, 2 + RH * 0.5), str(heads[c]), 13, cat.lightened(0.3) if c in outs else Art.MUTED, 0, Art.bold())
 		draw_line(Vector2(2, 2 + RH), Vector2(2 + w, 2 + RH), Art.PANEL_LINE, 1.0)
+		# a faint rule between words: A1 A0 | B1 B0 | S2 S1 S0
+		for c in range(1, heads.size()):
+			var g0 := _word(str(heads[c - 1]))
+			var g1 := _word(str(heads[c]))
+			if g0 != g1 and (g0 != "" or g1 != "") and (g0 != "" and g1 != "" or _word_run(c - 1) or _word_run(c)):
+				draw_line(Vector2(_x(c), 6), Vector2(_x(c), h - 2), Color(Art.MUTED, 0.45), 1.0)
 		for r in rows.size():
 			var y := 2 + RH * (r + 1.5)
 			for c in heads.size():

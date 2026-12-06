@@ -1,9 +1,9 @@
 {
-  "id": 1,
+  "id": 2,
   "pack": "mill",
   "title": "Place Value",
   "concept": "Reading a binary number",
-  "brief": "Welcome to the Number Mill, where bits become numbers. Two bits side by side make one number. A group of bits read together like this is called a word: here, a 2-bit word. The right-hand bit (A0) is worth 1 and the left-hand bit (A1) is worth 2, so 1 0 is two and 1 1 is three. A 2-bit word can count from 0 to 3. Make Z give 1 when the number is zero, and T give 1 when it is three.",
+  "brief": "Two bits side by side make one number. A group of bits read together like this is called a word: here, a 2-bit word. The right-hand bit (A0) is worth 1 and the left-hand bit (A1) is worth 2, so 1 0 is two and 1 1 is three. A 2-bit word can count from 0 to 3. Make Z give 1 when the number is zero, and T give 1 when it is three.",
   "table": {
     "heads": [
       "A1",
@@ -102,6 +102,20 @@
     3
   ],
   "new_blocks": [],
+  "labels": {
+    "in": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "out": [
+      "",
+      "",
+      "",
+      ""
+    ]
+  },
   "solution": {
     "blocks": [
       {

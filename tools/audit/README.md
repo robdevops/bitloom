@@ -8,7 +8,7 @@ They are separate programs in C, written from the rules rather than from the gam
 gcc -O2 -o /tmp/comb tools/audit/comb_search.c
 gcc -O2 -o /tmp/mem tools/audit/memory_search.c
 mkdir -p /tmp/specs
-python3 tools/audit/comb_specs.py . /tmp/specs      # Logic Gates and Number Mill
+python3 tools/audit/comb_specs.py . /tmp/specs      # Logic Gates and Arithmetic
 python3 tools/audit/memory_specs.py . /tmp/specs    # Memory
 for s in /tmp/specs/*.spec; do PRUNE=1 /tmp/comb $s; done
 for s in /tmp/specs/*.mspec; do /tmp/mem $s; done

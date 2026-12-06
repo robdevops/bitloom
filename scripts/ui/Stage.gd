@@ -16,6 +16,11 @@ signal run_reset
 signal edit_requested(id: String) ## a block set up in a dialog was tapped
 
 const STRIP_H := 68.0
+## Extra strip height on a puzzle whose rows carry a plain-number label
+## ("2 + 3" under the INPUT row, "5" under the GOAL row).
+const LABEL_H := 14.0
+## This puzzle's strip height: STRIP_H, plus LABEL_H when rows are labelled.
+var strip_h := STRIP_H
 ## The INPUT/GOAL step being peeked at (pointer over its bead, or a finger
 ## held on it): every wire then shows its 1/0 for that step. -1 = none.
 var peek := -1
@@ -71,6 +76,7 @@ func setup(lvl: LevelData, g: CircuitGraph) -> void:
 	_tap_wire = null
 	_held_block = null
 	peek = -1
+	strip_h = STRIP_H + (LABEL_H if level.has_labels() else 0.0)
 	graph.set_io(level)
 	if not edited.is_connected(_refresh_power):
 		edited.connect(_refresh_power)
@@ -110,9 +116,9 @@ func _refresh_bits() -> void:
 
 ## Which step's bead is under p in the INPUT or GOAL strip, else -1.
 func _bead_at(p: Vector2) -> int:
-	if level == null or not level.can_peek() or (p.y > STRIP_H and p.y < size.y - STRIP_H):
+	if level == null or not level.can_peek() or (p.y > strip_h and p.y < size.y - strip_h):
 		return -1
-	var top := p.y <= STRIP_H
+	var top := p.y <= strip_h
 	var count := level.source_preview().size() if top else _goal_count()
 	var r := _bead_r()
 	var beads: Array = level.source_preview() if top else level.goal
@@ -144,6 +150,12 @@ func _peek_hint() -> String:
 	if src.is_empty():
 		return hint
 	var last_end := source_slot_pos(src.size() - 1).x + Art.bead_extent(src[src.size() - 1], _bead_r()).x * 0.5
+	# the peeked step's sum in plain numbers, when there is room for it
+	var sum := level.row_sum(peek) if peek >= 0 else ""
+	if sum != "":
+		var full := hint + ":  " + sum
+		if size.x - 8.0 - 14.0 - Art.text_width(full, 13, Art.bold()) >= last_end + 8.0:
+			return full
 	var hint_start := size.x - 8.0 - 14.0 - Art.text_width(hint, 13, Art.bold())
 	return hint if hint_start >= last_end + 8.0 else ""
 
@@ -205,11 +217,11 @@ func is_busy() -> bool:
 # ------------------------------------------------------------ coordinates
 
 func to_stage(p: Vector2) -> Vector2:
-	return Vector2(size.x * 0.5 + p.x, STRIP_H + p.y)
+	return Vector2(size.x * 0.5 + p.x, strip_h + p.y)
 
 
 func to_board(p: Vector2) -> Vector2:
-	return Vector2(p.x - size.x * 0.5, p.y - STRIP_H)
+	return Vector2(p.x - size.x * 0.5, p.y - strip_h)
 
 
 const SOCKET_GAP := 92.0 ## spacing of several INPUT or GOAL sockets
@@ -217,12 +229,12 @@ const SOCKET_GAP := 92.0 ## spacing of several INPUT or GOAL sockets
 
 func src_port(j := 0) -> Vector2:
 	var n := graph.n_src if graph != null else 1
-	return Vector2(size.x * 0.5 + (j - (n - 1) * 0.5) * SOCKET_GAP, STRIP_H - 6)
+	return Vector2(size.x * 0.5 + (j - (n - 1) * 0.5) * SOCKET_GAP, strip_h - 6)
 
 
 func goal_port(j := 0) -> Vector2:
 	var n := graph.n_goal if graph != null else 1
-	return Vector2(size.x * 0.5 + (j - (n - 1) * 0.5) * SOCKET_GAP, size.y - STRIP_H + 6)
+	return Vector2(size.x * 0.5 + (j - (n - 1) * 0.5) * SOCKET_GAP, size.y - strip_h + 6)
 
 
 func port_pos(id: String, is_input: bool, idx: int) -> Vector2:
@@ -262,7 +274,7 @@ func _goal_count() -> int:
 
 
 func goal_slot_pos(i: int) -> Vector2:
-	var s := _slots(level.goal, _goal_count(), size.y - STRIP_H * 0.5 + 2)
+	var s := _slots(level.goal, _goal_count(), size.y - STRIP_H * 0.5 + 2 - (strip_h - STRIP_H))
 	return s[i] if i < s.size() else goal_port()
 
 
@@ -304,7 +316,7 @@ func _layout_nodes() -> void:
 func _clamp_pos(p: Vector2, sz: Vector2) -> Vector2:
 	return Vector2(
 		clampf(p.x, 10.0, maxf(10.0, size.x - sz.x - 10.0)),
-		clampf(p.y, STRIP_H + 18.0, maxf(STRIP_H + 18.0, size.y - STRIP_H - sz.y - 18.0)))
+		clampf(p.y, strip_h + 18.0, maxf(strip_h + 18.0, size.y - strip_h - sz.y - 18.0)))
 
 
 func _snap(p: Vector2, sz: Vector2) -> Vector2:
@@ -986,13 +998,13 @@ func _draw() -> void:
 	var h := size.y
 	draw_rect(Rect2(Vector2.ZERO, size), Art.BG)
 	# breadboard: dot grid aligned to the snapping grid, with power rails
-	var board := Rect2(0, STRIP_H, w, h - STRIP_H * 2)
+	var board := Rect2(0, strip_h, w, h - strip_h * 2)
 	Art.panel(self, board.grow_individual(-4, 4, -4, 4), Art.BOARD, 20)
 	var cx := w * 0.5
 	var x0 := cx - floorf(cx / GRID) * GRID
-	var y := STRIP_H + GRID
+	var y := strip_h + GRID
 	var row := 0
-	while y < h - STRIP_H - 6:
+	while y < h - strip_h - 6:
 		var x := x0
 		var col := 0
 		while x < w:
@@ -1002,8 +1014,8 @@ func _draw() -> void:
 			col += 1
 		y += GRID
 		row += 1
-	draw_line(Vector2(24, STRIP_H + 12), Vector2(w - 24, STRIP_H + 12), Color(Art.BAD, 0.22), 2.0)
-	draw_line(Vector2(24, h - STRIP_H - 12), Vector2(w - 24, h - STRIP_H - 12), Color(Art.BEADS["blue"], 0.22), 2.0)
+	draw_line(Vector2(24, strip_h + 12), Vector2(w - 24, strip_h + 12), Color(Art.BAD, 0.22), 2.0)
+	draw_line(Vector2(24, h - strip_h - 12), Vector2(w - 24, h - strip_h - 12), Color(Art.BEADS["blue"], 0.22), 2.0)
 
 	_draw_strip(true)
 	_draw_strip(false)
@@ -1051,7 +1063,7 @@ func _draw() -> void:
 
 func _draw_strip(top: bool) -> void:
 	var w := size.x
-	var rect := Rect2(8, 5, w - 16, STRIP_H - 11) if top else Rect2(8, size.y - STRIP_H + 6, w - 16, STRIP_H - 11)
+	var rect := Rect2(8, 5, w - 16, strip_h - 11) if top else Rect2(8, size.y - strip_h + 6, w - 16, strip_h - 11)
 	Art.panel(self, rect, Art.PANEL, 12, Art.PANEL_LINE, 2, 4)
 	var label := "INPUT" if top else "GOAL"
 	if level.is_power():
@@ -1100,6 +1112,7 @@ func _draw_strip(top: bool) -> void:
 			else:
 				_draw_source_bead(p, src[i], r)
 			_draw_cell_names(p, src[i], r, level.inputs, i, src.size(), Art.ACCENT)
+			_draw_row_label(p, src[i], r, level.row_label(true, i), true, peek == i)
 	else:
 		for i in _goal_count():
 			var p := goal_slot_pos(i)
@@ -1110,6 +1123,7 @@ func _draw_strip(top: bool) -> void:
 				_draw_empty_slot(p, level.goal[0], r)
 			if i < level.goal.size():
 				_draw_cell_names(p, level.goal[i], r, level.outputs, i, _goal_count(), Art.GOLD)
+				_draw_row_label(p, level.goal[i], r, level.row_label(false, i), false, peek == i)
 
 
 ## Electronics shows each step's switches as switch symbols, not 1s and 0s.
@@ -1132,6 +1146,34 @@ func _draw_cell_names(p: Vector2, b: Bead, r: float, names: Array, i: int, count
 	for k in names.size():
 		var c := Art.row_cell_pos(p, b.cells.size(), r, k)
 		Art.text(self, Vector2(c.x, top - 5), str(names[k]), 10, Color(col, 0.85), 0, Art.bold())
+
+
+## Where a row's plain-number label is centred: under the bead, clear of the
+## peek ring around it and of the column letters above it.
+func row_label_pos(p: Vector2, b: Bead, r: float) -> Vector2:
+	return Vector2(p.x, p.y + Art.bead_extent(b, r).y * 0.5 + 12.0)
+
+
+## The label's type size: 11, or smaller when the slots are squeezed together
+## on a narrow screen, so neighbouring labels never touch.
+func row_label_size(top: bool) -> int:
+	var count := level.source_preview().size() if top else level.goal.size()
+	if count < 2:
+		return 11
+	var gap := absf((source_slot_pos(1) if top else goal_slot_pos(1)).x - (source_slot_pos(0) if top else goal_slot_pos(0)).x)
+	var widest := 0.0
+	for i in count:
+		widest = maxf(widest, Art.text_width(level.row_label(top, i), 11, Art.bold()))
+	if widest <= 0.0:
+		return 11
+	return clampi(int(floor(11.0 * (gap - 6.0) / widest)), 7, 11)
+
+
+## What a row's bits mean as ordinary numbers ("2 + 3", "5"), under the row.
+func _draw_row_label(p: Vector2, b: Bead, r: float, label: String, top: bool, lit: bool) -> void:
+	if label == "":
+		return
+	Art.text(self, row_label_pos(p, b, r), label, row_label_size(top), Art.TEXT if lit else Color(Art.ACCENT if top else Art.GOLD, 0.9), 0, Art.bold())
 
 
 func _draw_empty_slot(p: Vector2, b: Bead, r: float) -> void:
@@ -1214,7 +1256,7 @@ func _draw_power_tags(ci: CanvasItem) -> void:
 			_tag(ci, n.position + Vector2(n.size.x + 4, y0 + k * 20.0), lines[k], Art.MUTED if k == 0 else Art.TEXT, -1)
 	if short:
 		var a := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
-		_tag(ci, Vector2(size.x * 0.5, STRIP_H + 30), "SHORT CIRCUIT", Color(Art.BAD, 0.6 + 0.4 * a), 0)
+		_tag(ci, Vector2(size.x * 0.5, strip_h + 30), "SHORT CIRCUIT", Color(Art.BAD, 0.6 + 0.4 * a), 0)
 
 
 ## Current as a meter shows it: mA below 1 A.
@@ -1248,7 +1290,7 @@ func _draw_bit_tags(ci: CanvasItem) -> void:
 		_tag(ci, p + Vector2(10, 0), "1" if one else "0", Art.BEADS["on"] if one else Art.MUTED, -1)
 	if bit_view.get("unstable", false) and runner != null:
 		var a := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
-		_tag(ci, Vector2(size.x * 0.5, STRIP_H + 30), "NEVER SETTLES", Color(Art.BAD, 0.6 + 0.4 * a), 0)
+		_tag(ci, Vector2(size.x * 0.5, strip_h + 30), "NEVER SETTLES", Color(Art.BAD, 0.6 + 0.4 * a), 0)
 
 
 ## Watts to check a sum against: 1.125, not 1.1. A closed switch's sliver of

@@ -22,7 +22,7 @@ var n_src := 1
 var n_goal := 1
 ## Power Plant: a socket can take several wires (a junction), like real wiring.
 var multi := false
-## Logic Gates, Number Mill and Memory: an output socket can feed several
+## Logic Gates, Arithmetic and Memory: an output socket can feed several
 ## wires, as a real wire junction does. Every wire carries the same value. An
 ## input socket still takes one wire. Coding keeps one wire per socket.
 var fanout := false

@@ -1,5 +1,5 @@
 {
-  "id": 5,
+  "id": 6,
   "pack": "mill",
   "title": "Below Zero",
   "concept": "Negative numbers",
@@ -168,6 +168,28 @@
     6
   ],
   "new_blocks": [],
+  "labels": {
+    "in": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "−4",
+      "−3",
+      "−2",
+      "−1"
+    ],
+    "out": [
+      "0",
+      "−1",
+      "−2",
+      "−3",
+      "−4",
+      "3",
+      "2",
+      "1"
+    ]
+  },
   "solution": {
     "blocks": [
       {

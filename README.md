@@ -22,7 +22,7 @@ godot --path .
 
 The game controls:
 - **Drag from a block in the toolbar** to place it. **Tap** a block in the toolbar to drop it in a free spot.
-- **Drag from socket to socket** to wire. **Tap a wire** to remove it. In Logic Gates, the Number Mill and Memory an output can feed several inputs: drag (or tap) from a socket that already has a wire to lay another.
+- **Drag from socket to socket** to wire. **Tap a wire** to remove it. In Logic Gates, Arithmetic and Memory an output can feed several inputs: drag (or tap) from a socket that already has a wire to lay another.
 - **Tap a block** that has a setting to change its question or setting.
 - An output with **no wire** throws its beads away, like a value a program never uses.
 - Drag a block (or tap it, then tap the toolbar) back onto the toolbar to delete it.
@@ -41,7 +41,7 @@ Stars and unlocks are saved to `user://progress.cfg`; circuits are not, so every
 - **Electronics pack (Power Plant):** 14 levels with a 6 V battery, bulbs, LEDs, resistors, switches, relays, diodes and transistors, worked out by a real DC circuit solver. Readings work like a multimeter: each wire shows its voltage and current, and each part its resistance, the voltage across it and the current through it. Charge flows faster where there is more current, and a short circuit is caught and explained. The pack runs from First Light to a relay changeover.
 - **Relay Room pack:** 8 levels on the same circuit solver that build the logic gates from switching parts: NOT, AND, OR, NAND, NOR and XOR from relays, then NOT and NAND from transistors (Transistor NOT, Transistor NAND) with a pull-up resistor. The switch sequence plays every row of the gate's truth table, and each card shows that table.
 - **Chips:** solving the Half Adder and the Full Adder turns each into a chip, one block (HA, ADD) that behaves like the puzzle's answer.
-- **Number Mill pack:** 8 levels of binary arithmetic built from gates and chips: place value, 2-bit and 4-bit ripple-carry adders, add one, negative numbers (two's complement), subtraction, comparing, and an add-or-subtract unit with a control bit.
+- **Arithmetic pack** (id `mill`, once called the Number Mill): 9 levels of binary arithmetic built from gates and chips. Each row on the INPUT and GOAL strips carries a small label saying what its bits mean in ordinary numbers ("2 + 3" and "5"). It runs through doubling a number by moving its bits one column left (no gates), place value, 2-bit and 4-bit ripple-carry adders, add one, negative numbers (two's complement), subtraction, comparing, and an add-or-subtract unit with a control bit.
 - Every puzzle opens its ? card on the first visit, and gate cards show the gate's truth table.
 - Each layer is a separate pack, chosen with the tabs on the level list, and layers never mix within a level. The tabs run bottom layer first: Electronics, Logic Gates, Memory, Coding. Finishing one opens the list on the next.
 - A sound on/off button sits on the title screen, the level list and the puzzle top bar.

@@ -32,11 +32,12 @@ func _init() -> void:
 func _finish() -> void:
 	_test_stage()
 	_test_stage_fanout()
+	_test_arithmetic_pack()
 	print("\n%d passed, %d failed" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
 
 
-## One output feeding several inputs (Logic Gates, Number Mill, Memory).
+## One output feeding several inputs (Logic Gates, Arithmetic, Memory).
 func _test_fanout() -> void:
 	# Logic Gates: A and B each feed an XOR and an AND, straight from the INPUT strip
 	var ha := LevelData.load_file(LevelData.GATE_PACK[8])
@@ -77,11 +78,11 @@ func _test_fanout() -> void:
 	_check(one.wires.size() == 1, "fan-out: the same wire laid twice is one wire")
 	# loops are still refused where they were
 	_check(both.can_connect("x", 0, "x", 1) == "loop", "fan-out: Logic Gates still refuses a loop")
-	# Number Mill: a chip's output fans out, and so does an INPUT socket
+	# Arithmetic: a chip's output fans out, and so does an INPUT socket
 	var inc := LevelData.load_file("res://levels/mill/04_add_one.json")
 	var ig := CircuitGraph.from_dict(inc.solution)
 	_check(LevelData.solved(inc.run(ig)), "fan-out: Add One runs A0 into a NOT and a chip")
-	var mill := LevelData.load_file(LevelData.MILL_PACK[0])
+	var mill := LevelData.load_file("res://levels/mill/01_place_value.json")
 	var mg := _circuit(mill, [["h", "ha", ""]], [["src", 0, "h", 0], ["src", 1, "h", 1], ["h", 0, "goal", 0], ["h", 0, "goal", 1]])
 	var mout: Array = []
 	for b in mill.run(mg)["output"]:
@@ -138,12 +139,12 @@ func _test_fanout() -> void:
 	_check(xor_lv.star_rating(old.scored_blocks().size()) == 1, "fan-out: the old six-part answer now scores one star")
 	# Reusing an input is free now, so wrong wirings that used to be impossible
 	# can be built. Each of these fitted every row before its puzzle was changed.
-	var two := LevelData.load_file(LevelData.MILL_PACK[1])
+	var two := LevelData.load_file("res://levels/mill/02_two_columns.json")
 	var copy_a1 := _circuit(two, [["h", "ha", ""], ["a", "add", ""]],
 		[["src", 1, "h", 0], ["src", 3, "h", 1], ["src", 0, "a", 0], ["src", 2, "a", 1], ["h", 0, "a", 2],
 		["h", 1, "goal", 2], ["a", 1, "goal", 1], ["src", 0, "goal", 0]])
 	_check(not two.run(copy_a1)["success"], "fan-out: Two Columns turns away A1 wired straight to S2")
-	var ripple := LevelData.load_file(LevelData.MILL_PACK[2])
+	var ripple := LevelData.load_file("res://levels/mill/03_ripple_carry.json")
 	var three_chips := _circuit(ripple, [["c0", "ha", ""], ["c1", "add", ""], ["c2", "add", ""]],
 		[["src", 0, "c0", 0], ["src", 4, "c0", 1], ["src", 0, "c1", 0], ["src", 2, "c1", 1], ["src", 3, "c1", 2],
 		["src", 2, "c2", 0], ["src", 6, "c2", 1], ["src", 7, "c2", 2],
@@ -151,7 +152,7 @@ func _test_fanout() -> void:
 	var rip := ripple.run(three_chips)
 	_check(rip["success"] and rip.get("shortcut", "") == "check" and not LevelData.solved(rip), "fan-out: Ripple Carry's hidden sums catch a three-chip circuit that fits the six shown")
 	_check(ripple.checks.size() == 4 and ripple.shortcut_note != "", "fan-out: Ripple Carry has hidden sums and its own note")
-	var unit := LevelData.load_file(LevelData.MILL_PACK[7])
+	var unit := LevelData.load_file("res://levels/mill/08_add_or_subtract.json")
 	var wrong_carry := _circuit(unit, [["x1", "xor", ""], ["x2", "xor", ""], ["a1", "add", ""], ["a2", "add", ""]],
 		[["src", 1, "x1", 0], ["src", 2, "x1", 1], ["src", 2, "x2", 0], ["src", 4, "x2", 1],
 		["src", 0, "a1", 0], ["src", 4, "a1", 1], ["x1", 0, "a1", 2],
@@ -165,10 +166,153 @@ func _test_fanout() -> void:
 
 
 ## The board: a used output starts another wire in the gate packs only.
+## The Arithmetic pack (id "mill"): the opener, the plain-number labels on
+## the strips, and the pack's name.
+func _test_arithmetic_pack() -> void:
+	_check(LevelData.PACK_NAMES["mill"] == "Arithmetic", "arithmetic: the mill pack is called Arithmetic")
+	var files: Array = []
+	var titles := {}
+	for i in LevelData.MILL_PACK.size():
+		var lv := LevelData.load_file(LevelData.MILL_PACK[i])
+		files.append((LevelData.MILL_PACK[i] as String).get_file())
+		_check(lv.id == i + 1, "arithmetic: %s is numbered %d" % [lv.title, i + 1])
+		_check(not titles.has(lv.title), "arithmetic: only one puzzle is called %s" % lv.title)
+		titles[lv.title] = true
+		for text in [lv.brief, lv.hint, str(lv.table.get("caption", ""))]:
+			_check(not (text as String).contains("Number Mill"), "arithmetic: %s does not use the old pack name" % lv.title)
+	_check(files == ["00_double_it.json", "01_place_value.json", "02_two_columns.json", "03_ripple_carry.json", "04_add_one.json",
+		"05_below_zero.json", "06_take_away.json", "07_same_number.json", "08_add_or_subtract.json"],
+		"arithmetic: the opener, then the eight earlier puzzles under their old file names")
+	# saves are keyed by file name, so the earlier puzzles keep their stars
+	var GS = load("res://scripts/autoload/Game.gd")
+	_check(GS.key_of(LevelData.MILL_PACK[1]) == "mill/01_place_value" and GS.key_of(LevelData.MILL_PACK[8]) == "mill/08_add_or_subtract", "arithmetic: save keys of the earlier puzzles are unchanged")
+	_check(not LevelData.V4_ORDER.has(LevelData.MILL_PACK[0]), "arithmetic: the frozen version-4 order does not gain the opener")
+	var subj := LevelData.subject_for("mill", 0)
+	_check(subj.get("first", "") == LevelData.MILL_PACK[0] and subj.get("title", "") == "Arithmetic", "arithmetic: the intro card opens on the first puzzle, under the new name")
+	_check((subj.get("table", {}) as Dictionary).get("heads", []) == ["8", "4", "2", "1", "number"], "arithmetic: the intro card keeps its 8 4 2 1 table")
+	for s in LevelData.subjects():
+		_check(not JSON.stringify(s).contains("Number Mill"), "arithmetic: intro card %s does not use the old pack name" % s.get("id", ""))
+
+	# the opener: four wires and no gates
+	var dbl := LevelData.load_file(LevelData.MILL_PACK[0])
+	_check(dbl.title == "Double It" and dbl.tools.is_empty() and dbl.stars[0] == 0, "double it: no gates on the toolbar, target 0")
+	_check(dbl.inputs == ["0", "A2", "A1", "A0"] and dbl.outputs == ["Q3", "Q2", "Q1", "Q0"], "double it: a steady 0 and three bits in, four bits out")
+	var zero_ok := true
+	var doubles := true
+	for k in dbl.source_specs.size():
+		var row: Array = dbl.source_specs[k]
+		var want: Array = dbl.goal_specs[k]
+		if str(row[0]) != "0":
+			zero_ok = false
+		var a := int(row[1]) * 4 + int(row[2]) * 2 + int(row[3])
+		if int(want[0]) * 8 + int(want[1]) * 4 + int(want[2]) * 2 + int(want[3]) != a * 2:
+			doubles = false
+	_check(zero_ok, "double it: the socket marked 0 gives 0 on every row")
+	_check(doubles, "double it: every GOAL row is twice its INPUT row")
+	var ref := CircuitGraph.from_dict(dbl.solution)
+	var rr := dbl.run(ref)
+	_check(LevelData.solved(rr) and dbl.star_rating(ref.scored_blocks().size()) == 3, "double it: the four wires earn three stars")
+	_check(SeqSolver.evaluate(ref, dbl)["success"], "double it: the peek solver agrees")
+	var open_q0 := _circuit(dbl, [], [["src", 1, "goal", 0], ["src", 2, "goal", 1], ["src", 3, "goal", 2]])
+	_check(not dbl.run(open_q0)["success"], "double it: Q0 left unwired is not a 0")
+	# every way of wiring the four INPUT sockets to the four GOAL sockets
+	var passing := 0
+	for n in 256:
+		var wires: Array = []
+		for q in 4:
+			wires.append(["src", (n >> (q * 2)) & 3, "goal", q])
+		if dbl.run(_circuit(dbl, [], wires))["success"]:
+			passing += 1
+	_check(passing == 1, "double it: only one of the 256 wirings passes")
+
+	# plain-number labels: one per row, and true to the bits they sit under
+	for path in LevelData.MILL_PACK:
+		var lv := LevelData.load_file(path)
+		_check(lv.has_labels(), "labels: %s has them" % lv.title)
+		_check((lv.labels.get("in", []) as Array).size() == lv.source_specs.size() and (lv.labels.get("out", []) as Array).size() == lv.goal_specs.size(), "labels: %s has one for every row" % lv.title)
+		var ok := true
+		for k in lv.goal_specs.size():
+			var lab := lv.row_label(false, k)
+			if lab == "" or lab == "yes" or lab == "no":
+				continue
+			var spec: Array = lv.goal_specs[k]
+			var v := 0
+			for c in spec:
+				v = v * 2 + int(c)
+			var size := 1 << spec.size()
+			# "5 \u2192 1": the real answer, then what the word keeps of it
+			var parts := lab.split(" \u2192 ")
+			var said := int(parts[0].replace("\u2212", "-"))
+			if posmod(said, size) != v or (parts.size() > 1 and int(parts[1]) != v) or (parts.size() == 1 and (said >= size or said < -size / 2)):
+				ok = false
+		_check(ok, "labels: %s GOAL labels match the GOAL bits" % lv.title)
+	for lv in [LevelData.load_file(LevelData.GATE_PACK[0]), LevelData.load_file(LevelData.MEMORY_PACK[0]), LevelData.load_file(LevelData.POWER_PACK[0])]:
+		_check(not lv.has_labels(), "labels: %s %d has none" % [lv.pack, lv.id])
+	var two := LevelData.load_file("res://levels/mill/02_two_columns.json")
+	_check(two.row_label(true, 3) == "1 + 3" and two.row_label(false, 3) == "4" and two.row_sum(3) == "1 + 3  \u2192  4", "labels: Two Columns row 4 reads 1 + 3 and 4")
+	var take := LevelData.load_file("res://levels/mill/06_take_away.json")
+	_check(take.row_label(true, 5) == "1 \u2212 2" and take.row_label(false, 5) == "\u22121", "labels: Take Away shows 1 \u2212 2 as \u22121")
+	var same := LevelData.load_file("res://levels/mill/07_same_number.json")
+	_check(same.row_label(true, 0) == "0 = 0?" and same.row_label(false, 0) == "yes" and same.row_label(false, 2) == "no", "labels: Same Number? answers yes or no")
+	var pv := LevelData.load_file("res://levels/mill/01_place_value.json")
+	_check(pv.row_label(true, 3) == "3" and pv.row_label(false, 3) == "", "labels: Place Value names the number, and its yes/no outputs carry no number")
+	_check(two.row_label(true, 99) == "" and two.row_label(false, -1) == "", "labels: a row that is not there has no label")
+
+	# on the board: under the row, clear of the ring, the letters and the sockets
+	var save := "user://progress_stage_test.cfg"
+	root.get_node("Game").use_save_file(save)
+	var plain = _stage_on(LevelData.GATE_PACK[1])
+	_check(plain.strip_h == plain.STRIP_H, "labels: a strip with no labels keeps its height")
+	plain.free()
+	for width in [1188.0, 420.0]:
+		for path in LevelData.MILL_PACK:
+			var st = _stage_on(path)
+			st.size = Vector2(width, 666)
+			var name := "%s at width %d" % [st.level.title, int(width)]
+			_check(st.strip_h == st.STRIP_H + st.LABEL_H, "labels: %s has a taller strip" % name)
+			var r: float = st._bead_r()
+			var clear := true
+			var fits := true
+			for top in [true, false]:
+				var beads: Array = st.level.source_preview() if top else st.level.goal
+				var fs: int = st.row_label_size(top)
+				var gap: float = absf((st.source_slot_pos(1) if top else st.goal_slot_pos(1)).x - (st.source_slot_pos(0) if top else st.goal_slot_pos(0)).x)
+				for i in beads.size():
+					var c: Vector2 = st.source_slot_pos(i) if top else st.goal_slot_pos(i)
+					var lp: Vector2 = st.row_label_pos(c, beads[i], r)
+					var half_h := fs * 0.5 + 1.0
+					# below the peek ring (5 px out from the row, 3 px thick)
+					if lp.y - half_h < c.y + Art.bead_extent(beads[i], r).y * 0.5 + 5.0:
+						clear = false
+					# inside the strip's panel, and above the INPUT sockets
+					var floor_y: float = (st.src_port().y - st.PORT_R) if top else (st.size.y - 5.0)
+					if lp.y + half_h > floor_y:
+						clear = false
+					if fs < 11 and Art.text_width(st.level.row_label(top, i), fs, Art.bold()) > gap:
+						fits = false
+					if width > 1000.0 and (fs != 11 or Art.text_width(st.level.row_label(top, i), fs, Art.bold()) > gap - 6.0):
+						fits = false
+				# the rows did not move on the INPUT strip, so the letters above are as before
+				if top and not is_equal_approx(st.source_slot_pos(0).y, st.STRIP_H * 0.5 - 2):
+					clear = false
+			_check(clear, "labels: %s sit clear of the ring, the letters and the sockets" % name)
+			_check(fits, "labels: %s do not run into each other" % name)
+			st.free()
+	var st2 = _stage_on("res://levels/mill/02_two_columns.json")
+	st2.peek = 3
+	_check(st2._peek_hint() == "step 4:  1 + 3  \u2192  4", "labels: a peeked step shows its sum beside the step number")
+	st2.free()
+	var st3 = _stage_on("res://levels/mill/03_ripple_carry.json")
+	st3.peek = 3
+	_check(st3._peek_hint() == "step 4", "labels: with no room for the sum the step number stays")
+	st3.free()
+	DirAccess.remove_absolute(save)
+
+
 func _test_stage_fanout() -> void:
 	var save := "user://progress_stage_test.cfg"
 	root.get_node("Game").use_save_file(save)
-	for case in [[LevelData.GATE_PACK[8], true], [LevelData.MEMORY_PACK[0], true], [LevelData.MILL_PACK[0], true], [LevelData.LOGIC_PACK[3], false]]:
+	for case in [[LevelData.GATE_PACK[8], true], [LevelData.MEMORY_PACK[0], true], ["res://levels/mill/01_place_value.json", true], [LevelData.LOGIC_PACK[3], false]]:
 		var st = _stage_on(case[0])
 		var g: CircuitGraph = st.graph
 		var name: String = str(case[0]).get_file()
@@ -1231,7 +1375,7 @@ func _test_stage() -> void:
 func _test_puzzle_messages() -> void:
 	var PL = load("res://scripts/ui/PuzzleLogic.gd")
 	# a chip with an empty input socket is named, with the socket
-	var m2 := LevelData.load_file(LevelData.MILL_PACK[1])
+	var m2 := LevelData.load_file("res://levels/mill/02_two_columns.json")
 	var g := m2.new_graph()
 	var a := g.add_block("add", "", Vector2.ZERO)
 	g.connect_ports("src", 0, a, 0)
@@ -1334,8 +1478,8 @@ func _test_level_samples() -> void:
 	for w in [["src", 0, "n", 0], ["n", 0, "f", 0], ["f", 0, "goal", 0]]:
 		eg.connect_ports(w[0], w[1], w[2], w[3])
 	_check(not m10.run(eg)["success"], "samples: Spot the Rise holds A at 0 for two ticks")
-	# Number Mill: the rows that rule out the short wrong circuits are in the samples
-	var want := {2: ["00010011"], 6: ["0011"], 7: ["01101", "00100"]}
+	# Arithmetic: the rows that rule out the short wrong circuits are in the samples
+	var want := {3: ["00010011"], 7: ["0011"], 8: ["01101", "00100"]}
 	for i in want:
 		var ml := LevelData.load_file(LevelData.MILL_PACK[i])
 		var rows: Array = []

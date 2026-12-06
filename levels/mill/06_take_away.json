@@ -1,9 +1,9 @@
 {
-  "id": 6,
+  "id": 7,
   "pack": "mill",
   "title": "Take Away",
   "concept": "Subtracting with an adder",
-  "brief": "A computer has no separate machine for subtracting. It uses its adder and some {not} gates. One way: flip the bits of A, add B, then flip the answer. Flipping a 2-bit word turns A into 3 − A, so the adder makes 3 − A + B, and flipping that gives back A − B. When B is bigger than A the answer wraps round below zero: 1 − 2 gives 11, which is two's complement for −1.",
+  "brief": "A computer has no separate circuit for subtracting. It uses its adder and some {not} gates. One way: flip the bits of A, add B, then flip the answer. Flipping a 2-bit word turns A into 3 − A, so the adder makes 3 − A + B, and flipping that gives back A − B. When B is bigger than A the answer wraps round below zero: 1 − 2 gives 11, which is two's complement for −1.",
   "table": {
     "heads": [
       "A1",
@@ -199,6 +199,28 @@
     7
   ],
   "new_blocks": [],
+  "labels": {
+    "in": [
+      "0 − 0",
+      "1 − 0",
+      "3 − 1",
+      "2 − 1",
+      "3 − 3",
+      "1 − 2",
+      "0 − 1",
+      "2 − 3"
+    ],
+    "out": [
+      "0",
+      "1",
+      "2",
+      "1",
+      "0",
+      "−1",
+      "−1",
+      "−1"
+    ]
+  },
   "solution": {
     "blocks": [
       {
