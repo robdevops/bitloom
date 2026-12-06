@@ -1233,7 +1233,7 @@ func _show_win_banner(stars: int, used: int) -> void:
 	if shortcut != "":
 		pass
 	elif level.chip != "":
-		msg += " Your circuit is now a chip: a single %s chip that does all of this. You'll use it in Arithmetic." % BlockDefs.get_def(level.chip)["name"]
+		msg += " Your circuit is now a chip: a single %s chip that does all of this. %s" % [BlockDefs.get_def(level.chip)["name"], "You'll use it in Arithmetic." if level.pack == "gates" else "You'll use it in the last puzzle of this section."]
 	if shortcut == "" and Game.is_pack_end(index):
 		msg += " That's every puzzle in %s! Try another pack from the puzzle list." % LevelData.PACK_NAMES[level.pack]
 	var ml := Chips.rich(msg, 17, Art.MUTED, 460, true)

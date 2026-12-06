@@ -28,6 +28,11 @@ var multi := false
 var fanout := false
 ## Memory: wires may loop back (feedback), since that's how circuits remember.
 var allow_loops := false
+## Arithmetic's last puzzle: how many bits wide each INPUT and GOAL socket
+## is. 0 (or no entry) is an ordinary one-bit socket; 4 takes a thick wire
+## carrying a 4-bit word. Empty on every other puzzle.
+var src_w: Array = []
+var goal_w: Array = []
 
 
 func set_io(level) -> void:
@@ -36,6 +41,8 @@ func set_io(level) -> void:
 	multi = level.is_power()
 	fanout = level.has_fanout()
 	allow_loops = level.is_memory()
+	src_w = level.widths.get("in", [])
+	goal_w = level.widths.get("out", [])
 
 
 func ports_in(id: String) -> int:
@@ -48,6 +55,20 @@ func ports_out(id: String) -> int:
 	if id == SRC:
 		return n_src
 	return BlockDefs.n_out(blocks[id]["type"]) if blocks.has(id) else 0
+
+
+## How many bits wide a socket is: 0 for one bit, 4 for a 4-bit word.
+func port_width(id: String, is_input: bool, port: int) -> int:
+	if id == SRC or id == GOAL:
+		var arr := goal_w if id == GOAL else src_w
+		return int(arr[port]) if port >= 0 and port < arr.size() else 0
+	return BlockDefs.port_width(blocks[id]["type"], is_input, port) if blocks.has(id) else 0
+
+
+## True where the wire carries a word (it leaves a word socket): drawn thick.
+func wire_width(i: int) -> int:
+	var w: Dictionary = wires[i]
+	return port_width(w["from"], false, w["fp"])
 
 
 func _init() -> void:
@@ -166,7 +187,11 @@ func reaches(a: String, b: String) -> bool:
 
 
 ## "" if the wire is allowed, otherwise the reason it is not.
-func can_connect(from: String, _fp: int, to: String, _tp: int) -> String:
+## "width": a thick word wire and a one-bit socket (or the other way round)
+## do not fit each other. "loop": the wire would feed a part back into itself.
+func can_connect(from: String, fp: int, to: String, tp: int) -> String:
+	if port_width(from, false, fp) != port_width(to, true, tp):
+		return "width"
 	if allow_loops:
 		return ""
 	if from == to or reaches(to, from):
@@ -414,8 +439,9 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 						outs[0].append({"i": insts.size() - 1, "ready": maxf(a[k]["t"], c[k]["t"]) + DELAY})
 					else:
 						_absorb(insts, a[k] if k < a.size() else c[k], id)
-			"ha", "add":
+			"ha", "add", "add4":
 				# a chip: bit k of every input meets, and one bit leaves each output
+				# (on a word socket, a whole word arrives or leaves as one number)
 				var longest := 0
 				var shortest := 1 << 30
 				for port in ins:
@@ -424,16 +450,18 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 				for k in longest:
 					var t_in := 0.0
 					var bits_in: Array = []
-					for port in ins:
-						if k < (port as Array).size():
+					for pi in ins.size():
+						var port: Array = ins[pi]
+						if k < port.size():
 							_absorb(insts, port[k], id)
 							t_in = maxf(t_in, port[k]["t"])
-							bits_in.append((insts[port[k]["i"]]["bead"] as Bead).bit_value())
+							var b_in: Bead = insts[port[k]["i"]]["bead"]
+							bits_in.append(maxi(b_in.value, 0) if BlockDefs.port_width(type, true, pi) > 0 else b_in.bit_value())
 					if k >= shortest:
 						continue
 					var made_bits := BlockDefs.chip_out(type, bits_in)
 					for p in outs.size():
-						insts.append(_inst(Bead.bit(made_bits[p]), id, -1))
+						insts.append(_inst(Bead.word(made_bits[p]) if BlockDefs.port_width(type, false, p) > 0 else Bead.bit(made_bits[p]), id, -1))
 						insts[insts.size() - 1]["spawn_port"] = p
 						outs[p].append({"i": insts.size() - 1, "ready": t_in + DELAY})
 			"branch":

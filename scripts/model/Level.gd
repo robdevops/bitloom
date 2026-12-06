@@ -73,6 +73,7 @@ const MILL_PACK := [
 	"res://levels/mill/06_take_away.json",
 	"res://levels/mill/07_same_number.json",
 	"res://levels/mill/08_add_or_subtract.json",
+	"res://levels/mill/09_word_wires.json",
 ]
 const MEMORY_PACK := [
 	"res://levels/memory/01_stay_on.json",
@@ -186,6 +187,10 @@ var shortcut_note: String = ""
 ## {"in": ["2 + 3", ...], "out": ["5", ...]}, one entry per INPUT row and per
 ## GOAL row. Shown under the rows on the strips. Empty on most packs.
 var labels: Dictionary = {}
+## How many bits wide each INPUT and GOAL socket is, {"in": [4, 4], "out":
+## [0, 4]}: 0 is an ordinary one-bit socket, 4 takes a thick wire carrying a
+## 4-bit word. Empty on every puzzle but the one about word wires.
+var widths: Dictionary = {}
 ## Gate House and Power Plant: names of the INPUT sockets (bits, or switches)
 ## and of the GOAL sockets (bits, or bulbs). One unnamed socket each otherwise.
 var inputs: Array = []
@@ -269,6 +274,7 @@ static func load_file(p: String) -> LevelData:
 	l.checks = d.get("checks", [])
 	l.shortcut_note = d.get("shortcut_note", "")
 	l.labels = d.get("labels", {})
+	l.widths = d.get("widths", {})
 	l.chip = d.get("chip", "")
 	l.solution = d.get("solution", {})
 	l.goal = []

@@ -11,6 +11,8 @@ const CODES := {
 	"b": "blue", "p": "purple", "k": "grey", "w": "white",
 	# Gate House bits, and Power Plant bulb states
 	"0": "off", "1": "on", "L": "lit", "D": "dim", "X": "unlit",
+	# Arithmetic: a whole word on one thick wire, "W9" is a word holding 9
+	"W": "word",
 }
 const BULB_WORDS := {"lit": "lit", "dim": "dim", "unlit": "off"}
 ## Canonical colour order, used for option lists and for sorting by colour.
@@ -66,6 +68,19 @@ static func bit(v: int) -> Bead:
 	b.color = "on" if v == 1 else "off"
 	b.value = 1 if v == 1 else 0
 	return b
+
+
+## A word: several bits carried side by side on one thick wire, held as the
+## number they spell. How many bits wide it is belongs to the socket it is on.
+static func word(v: int) -> Bead:
+	var b := Bead.new()
+	b.color = "word"
+	b.value = maxi(v, 0)
+	return b
+
+
+func is_word() -> bool:
+	return not is_row() and color == "word"
 
 
 ## A bulb's state: "lit", "dim" or "unlit".
@@ -157,7 +172,7 @@ func describe() -> String:
 		for c in cells:
 			parts.append(str(c["v"]) if c["v"] >= 0 else BULB_WORDS.get(c["c"], str(c["c"])))
 		return "row [" + ", ".join(parts) + "]"
-	if is_bit():
+	if is_bit() or is_word():
 		return str(value)
 	if BULB_WORDS.has(color):
 		return BULB_WORDS[color]

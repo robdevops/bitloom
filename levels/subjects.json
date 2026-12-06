@@ -63,11 +63,12 @@
     "title": "Arithmetic",
     "tagline": "How a computer does sums",
     "doing": "You're building a computer's arithmetic. A row of bits is a number, and the adders you made in the previous section come back as single components: Integrated Circuit (IC) chips. Chain them and you can add, count, subtract and compare.",
-    "used_for": "Every sum a computer does: the score going up, the price with tax, the next frame of a video. The circuit you finish with is a small version of the Arithmetic Logic Unit (ALU), the calculating heart of every processor.",
-    "how": "A binary number works like an ordinary one, except that each column is worth twice the one to its right, not ten times. In a 4-bit word the columns are worth 8, 4, 2 and 1. To read a word, add up the columns that hold a 1: 0101 is 4 + 1 = 5. To write a number, start from the left and take each column that still fits: 10 is 8 + 2, so it is 1010. Bits are numbered from the right, starting at 0: A0 is the 1s column, A1 the 2s, A2 the 4s and A3 the 8s. Each row on the INPUT strip is a sum to try, and the small number under a row says what its bits mean. You can open this section at any time, but the HA and ADD chips stay locked until you have built them yourself, in the Half Adder and Full Adder puzzles of Logic Gates.",
+    "used_for": "Every sum a computer does: the score going up, the price with tax, the next frame of a video. The Add or Subtract circuit you build near the end is a small version of the Arithmetic Logic Unit (ALU), the calculating heart of every processor. The last puzzle packs a whole adder into one chip and joins it up with thick wires, each carrying a whole number. That is how the rest of a computer is drawn.",
+    "how": "A binary number works like an ordinary one, except that each column is worth twice the one to its right, not ten times. In a 4-bit word the columns are worth 8, 4, 2 and 1. To read a word, add up the columns that hold a 1: 0101 is 4 + 1 = 5. To write a number, start from the left and take each column that still fits: 10 is 8 + 2, so it is 1010. Bits are numbered from the right, starting at 0: A0 is the 1s column, A1 the 2s, A2 the 4s and A3 the 8s. Each row on the INPUT strip is a sum to try, and the small number under a row says what its bits mean. You can open this section at any time, but the HA and ADD chips stay locked until you have built them yourself, in the Half Adder and Full Adder puzzles of Logic Gates. The ADD4 chip of the last puzzle is made by solving Ripple Carry.",
     "learn": [
       "ha",
-      "add"
+      "add",
+      "add4"
     ],
     "layer": "The layer above gates: gates packed into chips that work on whole numbers.",
     "table": {

@@ -35,7 +35,7 @@ var _tween: Tween
 
 
 static func size_for(t: String) -> Vector2:
-	if t == "relay" or t == "add":
+	if t == "relay" or t == "add" or t == "add4":
 		return Vector2(W + 34.0, H)
 	return Vector2(W, H)
 
@@ -217,7 +217,8 @@ func _draw() -> void:
 	for k in BlockDefs.n_in(type):
 		var n := BlockDefs.port_name(type, true, k)
 		if BlockDefs.n_in(type) > 1:
-			Art.text(self, port_local(true, k) + Vector2(11, -9), n, 11, Art.MUTED, -1, Art.bold())
+			# (a word socket is drawn bigger: its name stands clear of it)
+			Art.text(self, port_local(true, k) + Vector2(16 if BlockDefs.port_width(type, true, k) > 0 else 11, -9), n, 11, Art.MUTED, -1, Art.bold())
 	for k in BlockDefs.n_out(type):
 		var n := BlockDefs.port_name(type, false, k)
 		if BlockDefs.n_out(type) > 1:
@@ -226,7 +227,7 @@ func _draw() -> void:
 				col = Art.GOOD
 			elif n == "no":
 				col = Art.BAD
-			Art.text(self, port_local(false, k) + Vector2(11, 9), n if BlockDefs.is_chip(type) else n.to_upper(), 11, col, -1, Art.bold())
+			Art.text(self, port_local(false, k) + Vector2(16 if BlockDefs.port_width(type, false, k) > 0 else 11, 9), n if BlockDefs.is_chip(type) else n.to_upper(), 11, col, -1, Art.bold())
 
 
 ## Largest font size, down to 9, at which t fits in w.

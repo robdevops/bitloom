@@ -120,6 +120,11 @@ const DEFS := {
 		"name": "ADD", "inputs": ["A", "B", "Ci"], "outputs": ["Co", "S"], "cat": "chip", "sub": "full adder",
 		"desc": "A chip: the Full Adder you built, packed into a single component. It adds three bits: A, B and a carry in (Ci). S is the sum bit and Co is the carry out, which goes to the next column's Ci.",
 	},
+	"add4": {
+		"name": "ADD4", "inputs": ["A", "B"], "outputs": ["Co", "S"], "cat": "chip", "sub": "4-bit adder",
+		"in_w": [4, 4], "out_w": [0, 4],
+		"desc": "A chip: the Ripple Carry circuit you built, packed into a single component. A and B are 4-bit words, each on one thick wire. S is the 4-bit sum, and Co is the carry out of the last column: one bit, worth 16.",
+	},
 
 	# ------------------------------------------------ Power Plant (electronics)
 	"bulb": {
@@ -162,14 +167,18 @@ const POWER_TOOLS: Array[String] = ["bulb", "led", "resistor", "switch", "relay"
 ## Parts that give light and are named after a GOAL-strip lamp (L1, L2, Q).
 const LAMPS: Array[String] = ["bulb", "led"]
 const MEMORY_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "dff"]
-const MILL_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "ha", "add"]
+const MILL_TOOLS: Array[String] = ["not", "and", "or", "xor", "nand", "nor", "ha", "add", "add4"]
 ## Chips: a block that behaves like the answer to the puzzle it came from.
 ## It is unlocked by solving that puzzle, and its ports are that puzzle's
-## INPUT and GOAL sockets, in order.
+## INPUT and GOAL sockets, in order. A word chip (WORD_CHIPS) is the same
+## circuit with its bit sockets gathered into words: ADD4 takes A3..A0 as one
+## word A, B3..B0 as one word B, and gives S3..S0 as one word S beside S4.
 const CHIPS := {
 	"ha": "res://levels/gates/09_half_adder.json",
 	"add": "res://levels/gates/10_full_adder.json",
+	"add4": "res://levels/mill/03_ripple_carry.json",
 }
+const WORD_CHIPS: Array[String] = ["add4"]
 ## True on phones and in small windows, where long labels are shortened
 ## (a relay shows NO or NC). Set by the board whenever its size changes.
 static var compact := false
@@ -186,7 +195,7 @@ const LED_OHMS := 6.0
 const TOOL_ORDER: Array[String] = [
 	"if", "counter", "join", "zip", "split", "reverse", "repeat", "sort",
 	"measure", "slice", "enumerate", "unique", "map", "lookup", "make", "get", "discard",
-	"not", "and", "or", "xor", "nand", "nor", "branch", "dff", "ha", "add",
+	"not", "and", "or", "xor", "nand", "nor", "branch", "dff", "ha", "add", "add4",
 	"bulb", "led", "resistor", "switch", "relay", "diode", "transistor",
 ]
 ## Blocks set up with an editor dialog instead of tapping through options.
@@ -224,6 +233,13 @@ static func n_out(t: String) -> int:
 static func port_name(t: String, is_input: bool, idx: int) -> String:
 	var arr: Array = DEFS[t]["inputs"] if is_input else DEFS[t]["outputs"]
 	return arr[idx] if idx < arr.size() else ""
+
+
+## How many bits wide a socket is: 0 for an ordinary one-bit socket, 4 for a
+## socket that takes a thick wire carrying a 4-bit word.
+static func port_width(t: String, is_input: bool, idx: int) -> int:
+	var arr: Array = DEFS.get(t, {}).get("in_w" if is_input else "out_w", [])
+	return int(arr[idx]) if idx >= 0 and idx < arr.size() else 0
 
 
 ## The parameter values a block can cycle through, derived from the beads
@@ -296,8 +312,14 @@ static func is_chip(t: String) -> bool:
 
 
 ## A chip's output bits for these input bits: the row of its puzzle's truth
-## table (INPUT strip against GOAL strip) that matches.
+## table (INPUT strip against GOAL strip) that matches. A word chip takes and
+## gives whole words as numbers; the tests check it against its puzzle's
+## reference circuit for every pair of words.
 static func chip_out(t: String, ins: Array) -> Array:
+	if t == "add4":
+		# two 4-bit words in; the 4-bit sum and the carry out of the last column
+		var total := (int(ins[0]) & 15) + (int(ins[1]) & 15) if ins.size() >= 2 else 0
+		return [(total >> 4) & 1, total & 15]
 	if not _chip_rows.has(t):
 		var rows := {}
 		var d = JSON.parse_string(FileAccess.get_file_as_string(CHIPS[t]))

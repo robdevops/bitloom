@@ -392,9 +392,9 @@ def row_labels(rows, in_label, out_label):
     ints = [[int(c) for c in r] for r in rows]
     return {"in": [in_label(*b) for b in ints], "out": [out_label(*b) for b in ints]}
 
-def mill_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=None, checks=None, shortcut_note=None, in_label=None, out_label=None):
+def mill_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=None, checks=None, shortcut_note=None, in_label=None, out_label=None, chip=None):
     labels = row_labels(rows, in_label, out_label) if in_label else None
-    gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=table, pack="mill", checks=checks, shortcut_note=shortcut_note, labels=labels)
+    gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=table, pack="mill", checks=checks, shortcut_note=shortcut_note, labels=labels, chip=chip)
 
 # The opener: reading a number, and what a column is worth. No gates at all.
 # (every A from 1 to 7 bar 4, so that no two INPUT columns are alike and only
@@ -483,7 +483,8 @@ mill_level(4, "03_ripple_carry.json", "Ripple Carry", "Adding 4-bit words",
   checks=R4_HIDDEN,
   shortcut_note="This circuit gets these six sums right, but not every sum. Each column must add its own two bits and the carry from the column on its right.",
   in_label=lambda *b: "%d + %d" % (num(*b[:4]), num(*b[4:])),
-  out_label=lambda *b: str(num(*b[:4]) + num(*b[4:])))
+  out_label=lambda *b: str(num(*b[:4]) + num(*b[4:])),
+  chip="add4")
 
 def inc3(a2, a1, a0):
     return tuple(int(c) for c in bits(num(a2, a1, a0) + 1, 4))
@@ -592,4 +593,26 @@ mill_level(9, "08_add_or_subtract.json", "Add or Subtract", "One circuit, two jo
          "caption": "Sub = 1 means subtract. Q keeps only the last two bits of the answer."},
   in_label=lambda s, a1, a0, b1, b0: "%d %s %d" % (num(a1, a0), "−" if s else "+", num(b1, b0)),
   out_label=unit_out_label)
+# The closing idea: a whole word on one thick wire (a bus), and the Ripple
+# Carry circuit as one chip. "W9" is a word holding 9; "widths" says which
+# sockets take a word (4 bits) and which a single bit (0).
+# Every wiring the sockets allow was tried (tests/run_tests.gd): only A and B
+# into the chip, S to S and Co to Co passes. 9 + 6 and 12 + 7 rule out A + A
+# and B + B; three sums carry and three do not.
+WW = [(5, 3), (9, 6), (9, 8), (12, 7), (15, 15), (0, 7)]
+write("mill", "09_word_wires.json", {
+  "id": 10, "pack": "mill", "title": "Word Wires", "concept": "A whole number on one wire",
+  "brief": "Your Ripple Carry circuit is now one chip: {add4}. Wired bit by bit it would need eight wires in and five out. Engineers do not draw all of those. They draw one thick wire and call it a bus. A thick wire is just four ordinary wires drawn as one, so it carries a whole 4-bit word. The number on it is what its four bits spell: 1001 shows as 9. Nothing new is inside the chip. It is exactly the {ha} and three {add} chips you chained. A thick wire only fits a thick socket. The last carry is a single bit, so Co keeps an ordinary thin wire. It is worth 16. Diagrams of real computers are full of thick wires, because nobody wants to draw 64 wires side by side.",
+  "table": {"heads": ["A", "B", "Co", "S", "A + B"], "outs": [2, 3],
+            "rows": [[a, b, (a + b) >> 4, (a + b) & 15, "%d + %d = %d" % (a, b, a + b)] for a, b in WW],
+            "caption": "Co is worth 16. 9 + 8 = 17 is too big for four bits, so Co is 1 and S holds the 1 that is left over."},
+  "hint": "One {add4}. A thick wire from A to its A, and one from B to its B. A thick wire from its S to S on the GOAL. Then a thin wire from its Co to Co.",
+  "inputs": ["A", "B"], "outputs": ["Co", "S"],
+  "widths": {"in": [4, 4], "out": [0, 4]},
+  "source": [["W%d" % a, "W%d" % b] for a, b in WW],
+  "goal": [[str((a + b) >> 4), "W%d" % ((a + b) & 15)] for a, b in WW],
+  "tools": {"add4": 1}, "stars": [1, 1], "new_blocks": ["add4"],
+  "labels": {"in": ["%d + %d" % (a, b) for a, b in WW], "out": [str(a + b) for a, b in WW]},
+  "solution": {"blocks": [blk("b1", "add4", "", -75, 150)],
+               "wires": [["src", 0, "b1", 0], ["src", 1, "b1", 1], ["b1", 0, "goal", 0], ["b1", 1, "goal", 1]]}})
 print("ok")

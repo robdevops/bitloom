@@ -29,6 +29,7 @@ const BEADS := {
 	"green": Color("37d67a"), "cyan": Color("2ed3e6"), "blue": Color("4f8dff"),
 	"purple": Color("a970ff"), "grey": Color("7d879b"), "white": Color("e9edf5"),
 	"off": Color("3a4562"), "on": Color("ffcf4a"),
+	"word": Color("8fd3ff"), # a whole word on a thick wire, shown as its number
 	"lit": Color("fff3b0"), "dim": Color("c08a2c"), "unlit": Color("2c3346"),
 }
 const CATS := {
@@ -156,6 +157,13 @@ static func draw_bead(ci: CanvasItem, c: Vector2, b: Bead, r: float, alpha := 1.
 		_draw_row(ci, c, b, r, alpha)
 		return
 	var col := bead_color(b.color)
+	if b.is_word():
+		# a word: a square tile showing the number its bits spell
+		var wr := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
+		panel(ci, Rect2(wr.position + Vector2(0, r * 0.16), wr.size), Color(0, 0, 0, 0.3 * alpha), r * 0.4)
+		panel(ci, wr, Color(col, alpha), r * 0.4, Color(col.darkened(0.35), alpha), 2)
+		text(ci, c + Vector2(0, -r * 0.04), str(b.value), int(r * 1.05), Color(INK, alpha), 0, bold())
+		return
 	ci.draw_circle(c + Vector2(0, r * 0.16), r, Color(0, 0, 0, 0.3 * alpha), true, -1.0, true)
 	ci.draw_circle(c, r, Color(col.darkened(0.3), alpha), true, -1.0, true)
 	ci.draw_circle(c - Vector2(0, r * 0.07), r * 0.86, Color(col, alpha), true, -1.0, true)
@@ -327,17 +335,18 @@ static func draw_icon(ci: CanvasItem, type: String, c: Vector2, s: float, col: C
 	match type:
 		"not", "and", "or", "xor", "nand", "nor":
 			_gate_icon(ci, type, c, h, col, w)
-		"ha", "add":
+		"ha", "add", "add4":
 			# a chip: a black-box package with legs top and bottom
+			# (a leg that takes a whole word is drawn thick, like its wire)
 			var body := Rect2(c - Vector2(h * 0.78, h * 0.5), Vector2(h * 1.56, h * 1.0))
 			ci.draw_rect(body, col, false, w, true)
-			var legs_in := 2 if type == "ha" else 3
+			var legs_in := 3 if type == "add" else 2
 			for k in legs_in:
 				var x := body.position.x + body.size.x * (k + 1) / float(legs_in + 1)
-				ci.draw_line(Vector2(x, body.position.y), Vector2(x, c.y - h * 0.95), col, w * 0.8, true)
+				ci.draw_line(Vector2(x, body.position.y), Vector2(x, c.y - h * 0.95), col, w * (1.7 if BlockDefs.port_width(type, true, k) > 0 else 0.8), true)
 			for k in 2:
 				var x := body.position.x + body.size.x * (k + 1) / 3.0
-				ci.draw_line(Vector2(x, body.end.y), Vector2(x, c.y + h * 0.95), col, w * 0.8, true)
+				ci.draw_line(Vector2(x, body.end.y), Vector2(x, c.y + h * 0.95), col, w * (1.7 if BlockDefs.port_width(type, false, k) > 0 else 0.8), true)
 			ci.draw_line(c + Vector2(-h * 0.3, 0), c + Vector2(h * 0.3, 0), col, w * 0.9, true)
 			ci.draw_line(c + Vector2(0, -h * 0.28), c + Vector2(0, h * 0.28), col, w * 0.9, true)
 		"branch":

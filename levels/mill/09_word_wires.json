@@ -1,0 +1,201 @@
+{
+  "id": 10,
+  "pack": "mill",
+  "title": "Word Wires",
+  "concept": "A whole number on one wire",
+  "brief": "Your Ripple Carry circuit is now one chip: {add4}. Wired bit by bit it would need eight wires in and five out. Engineers do not draw all of those. They draw one thick wire and call it a bus. A thick wire is just four ordinary wires drawn as one, so it carries a whole 4-bit word. The number on it is what its four bits spell: 1001 shows as 9. Nothing new is inside the chip. It is exactly the {ha} and three {add} chips you chained. A thick wire only fits a thick socket. The last carry is a single bit, so Co keeps an ordinary thin wire. It is worth 16. Diagrams of real computers are full of thick wires, because nobody wants to draw 64 wires side by side.",
+  "table": {
+    "heads": [
+      "A",
+      "B",
+      "Co",
+      "S",
+      "A + B"
+    ],
+    "outs": [
+      2,
+      3
+    ],
+    "rows": [
+      [
+        5,
+        3,
+        0,
+        8,
+        "5 + 3 = 8"
+      ],
+      [
+        9,
+        6,
+        0,
+        15,
+        "9 + 6 = 15"
+      ],
+      [
+        9,
+        8,
+        1,
+        1,
+        "9 + 8 = 17"
+      ],
+      [
+        12,
+        7,
+        1,
+        3,
+        "12 + 7 = 19"
+      ],
+      [
+        15,
+        15,
+        1,
+        14,
+        "15 + 15 = 30"
+      ],
+      [
+        0,
+        7,
+        0,
+        7,
+        "0 + 7 = 7"
+      ]
+    ],
+    "caption": "Co is worth 16. 9 + 8 = 17 is too big for four bits, so Co is 1 and S holds the 1 that is left over."
+  },
+  "hint": "One {add4}. A thick wire from A to its A, and one from B to its B. A thick wire from its S to S on the GOAL. Then a thin wire from its Co to Co.",
+  "inputs": [
+    "A",
+    "B"
+  ],
+  "outputs": [
+    "Co",
+    "S"
+  ],
+  "widths": {
+    "in": [
+      4,
+      4
+    ],
+    "out": [
+      0,
+      4
+    ]
+  },
+  "source": [
+    [
+      "W5",
+      "W3"
+    ],
+    [
+      "W9",
+      "W6"
+    ],
+    [
+      "W9",
+      "W8"
+    ],
+    [
+      "W12",
+      "W7"
+    ],
+    [
+      "W15",
+      "W15"
+    ],
+    [
+      "W0",
+      "W7"
+    ]
+  ],
+  "goal": [
+    [
+      "0",
+      "W8"
+    ],
+    [
+      "0",
+      "W15"
+    ],
+    [
+      "1",
+      "W1"
+    ],
+    [
+      "1",
+      "W3"
+    ],
+    [
+      "1",
+      "W14"
+    ],
+    [
+      "0",
+      "W7"
+    ]
+  ],
+  "tools": {
+    "add4": 1
+  },
+  "stars": [
+    1,
+    2
+  ],
+  "new_blocks": [
+    "add4"
+  ],
+  "labels": {
+    "in": [
+      "5 + 3",
+      "9 + 6",
+      "9 + 8",
+      "12 + 7",
+      "15 + 15",
+      "0 + 7"
+    ],
+    "out": [
+      "8",
+      "15",
+      "17",
+      "19",
+      "30",
+      "7"
+    ]
+  },
+  "solution": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "add4",
+        "param": "",
+        "x": -75,
+        "y": 150
+      }
+    ],
+    "wires": [
+      [
+        "src",
+        0,
+        "b1",
+        0
+      ],
+      [
+        "src",
+        1,
+        "b1",
+        1
+      ],
+      [
+        "b1",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "b1",
+        1,
+        "goal",
+        1
+      ]
+    ]
+  }
+}

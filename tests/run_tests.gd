@@ -33,6 +33,7 @@ func _finish() -> void:
 	_test_stage()
 	_test_stage_fanout()
 	_test_arithmetic_pack()
+	_test_word_wires()
 	print("\n%d passed, %d failed" % [_passes, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -181,8 +182,8 @@ func _test_arithmetic_pack() -> void:
 		for text in [lv.brief, lv.hint, str(lv.table.get("caption", ""))]:
 			_check(not (text as String).contains("Number Mill"), "arithmetic: %s does not use the old pack name" % lv.title)
 	_check(files == ["00_double_it.json", "01_place_value.json", "02_two_columns.json", "03_ripple_carry.json", "04_add_one.json",
-		"05_below_zero.json", "06_take_away.json", "07_same_number.json", "08_add_or_subtract.json"],
-		"arithmetic: the opener, then the eight earlier puzzles under their old file names")
+		"05_below_zero.json", "06_take_away.json", "07_same_number.json", "08_add_or_subtract.json", "09_word_wires.json"],
+		"arithmetic: the opener, the eight earlier puzzles under their old file names, then Word Wires")
 	# saves are keyed by file name, so the earlier puzzles keep their stars
 	var GS = load("res://scripts/autoload/Game.gd")
 	_check(GS.key_of(LevelData.MILL_PACK[1]) == "mill/01_place_value" and GS.key_of(LevelData.MILL_PACK[8]) == "mill/08_add_or_subtract", "arithmetic: save keys of the earlier puzzles are unchanged")
@@ -237,9 +238,13 @@ func _test_arithmetic_pack() -> void:
 				continue
 			var spec: Array = lv.goal_specs[k]
 			var v := 0
-			for c in spec:
-				v = v * 2 + int(c)
-			var size := 1 << spec.size()
+			var size := 1
+			for j in spec.size():
+				# a word cell ("W9") is worth as many columns as its socket is wide
+				var cell := str(spec[j])
+				var w: int = maxi(1, int((lv.widths.get("out", []) as Array)[j])) if cell.begins_with("W") else 1
+				v = (v << w) + (int(cell.substr(1)) if cell.begins_with("W") else int(cell))
+				size <<= w
 			# "5 \u2192 1": the real answer, then what the word keeps of it
 			var parts := lab.split(" \u2192 ")
 			var said := int(parts[0].replace("\u2212", "-"))
@@ -307,6 +312,129 @@ func _test_arithmetic_pack() -> void:
 	_check(st3._peek_hint() == "step 4", "labels: with no room for the sum the step number stays")
 	st3.free()
 	DirAccess.remove_absolute(save)
+
+
+## Word wires: one thick wire carries a 4-bit word, sockets are word-typed or
+## bit-typed, and the ADD4 chip is the Ripple Carry circuit as one component.
+func _test_word_wires() -> void:
+	var ww := LevelData.load_file("res://levels/mill/09_word_wires.json")
+	var ripple := LevelData.load_file("res://levels/mill/03_ripple_carry.json")
+	_check(LevelData.MILL_PACK[LevelData.MILL_PACK.size() - 1] == ww.path and ww.title == "Word Wires", "word wires: it is the last Arithmetic puzzle")
+	_check(ripple.chip == "add4" and BlockDefs.CHIPS["add4"] == ripple.path, "word wires: solving Ripple Carry makes the ADD4 chip")
+	_check(ww.tools == {"add4": 1} and ww.stars == [1, 2] and ww.new_blocks == ["add4"], "word wires: the toolbar holds the one chip, target 1")
+	_check(ww.widths == {"in": [4.0, 4.0], "out": [0.0, 4.0]} and ww.inputs == ["A", "B"] and ww.outputs == ["Co", "S"], "word wires: A, B and S are words, Co is a bit")
+	# a word bead
+	var wb := Bead.parse("W9")
+	_check(wb.is_word() and not wb.is_bit() and wb.value == 9 and wb.describe() == "9" and wb.key() == Bead.word(9).key(), "word wires: W9 is a word holding 9")
+	_check(not Bead.bit(1).is_word() and not Bead.number(9).is_word() and Bead.number(9).key() != wb.key(), "word wires: a bit and a Coding number are not words")
+	# every row is a true sum: Co is worth 16
+	var true_rows := true
+	for k in ww.source_specs.size():
+		var a := int(str(ww.source_specs[k][0]).substr(1))
+		var b := int(str(ww.source_specs[k][1]).substr(1))
+		var total := int(str(ww.goal_specs[k][0])) * 16 + int(str(ww.goal_specs[k][1]).substr(1))
+		if a > 15 or b > 15 or total != a + b or ww.row_label(true, k) != "%d + %d" % [a, b] or ww.row_label(false, k) != str(a + b):
+			true_rows = false
+	_check(true_rows, "word wires: every GOAL row and label is A + B, with Co worth 16")
+	# the reference: one chip, four wires, three stars
+	var ref := CircuitGraph.from_dict(ww.solution)
+	var rr := ww.run(ref)
+	_check(LevelData.solved(rr) and ref.scored_blocks().size() == 1 and ww.star_rating(1) == 3, "word wires: the reference earns three stars with one chip")
+	_check((rr["output"][2] as Bead).key() == "row:on1,word1", "word wires: 9 + 8 gives Co 1 and S 1")
+	var seq := SeqSolver.evaluate(ref, ww)
+	_check(seq["success"] and seq["moments"][2]["wire_v"] == [9, 8, 1, 1], "word wires: peek reads 9 and 8 in, carry 1 and sum 1 out")
+	# sockets are typed: thick fits thick, thin fits thin
+	_check(ref.port_width("src", false, 0) == 4 and ref.port_width("goal", true, 0) == 0 and ref.port_width("goal", true, 1) == 4
+		and ref.port_width("b1", true, 1) == 4 and ref.port_width("b1", false, 0) == 0 and ref.port_width("b1", false, 1) == 4, "word wires: socket widths")
+	_check(ref.wire_width(0) == 4 and ref.wire_width(2) == 0 and ref.wire_width(3) == 4, "word wires: wires from word sockets are thick, the carry's is thin")
+	_check(ref.can_connect("b1", 1, "goal", 0) == "width" and ref.can_connect("b1", 0, "goal", 1) == "width" and ref.can_connect("src", 0, "goal", 0) == "width",
+		"word wires: a thick wire is refused by a bit socket, and a thin one by a word socket")
+	_check(ref.can_connect("src", 0, "goal", 1) == "" and ref.can_connect("b1", 0, "goal", 0) == "" and ref.can_connect("src", 1, "b1", 0) == "", "word wires: matching sockets join")
+	# every other puzzle has bit sockets only, so nothing is refused for width
+	var no_words := true
+	for p in LevelData.ALL:
+		if p == ww.path:
+			continue
+		var lv := LevelData.load_file(p)
+		if lv == null:
+			continue
+		if not lv.widths.is_empty() or lv.tools.has("add4"):
+			no_words = false
+		var g := lv.new_graph()
+		if not g.src_w.is_empty() or not g.goal_w.is_empty():
+			no_words = false
+	_check(no_words, "word wires: no other puzzle has a word socket or the ADD4 chip")
+	for t in BlockDefs.DEFS:
+		if t != "add4":
+			_check(not BlockDefs.DEFS[t].has("in_w") and BlockDefs.port_width(t, true, 0) == 0 and BlockDefs.port_width(t, false, 0) == 0, "word wires: %s has bit sockets only" % t)
+	# trick circuits: every wiring the sockets allow. Each chip input takes A,
+	# B or nothing; S takes A, B, the chip's S or nothing; Co the chip's Co or
+	# nothing. Only A and B into the chip (either way round) passes.
+	var passing: Array = []
+	for ca in 3:
+		for cb in 3:
+			for gs in 4:
+				for gc in 2:
+					var wires: Array = []
+					if ca > 0:
+						wires.append(["src", ca - 1, "c", 0])
+					if cb > 0:
+						wires.append(["src", cb - 1, "c", 1])
+					if gs == 3:
+						wires.append(["c", 1, "goal", 1])
+					elif gs > 0:
+						wires.append(["src", gs - 1, "goal", 1])
+					if gc == 1:
+						wires.append(["c", 0, "goal", 0])
+					var g := _circuit(ww, [["c", "add4", ""]], wires)
+					var legal := true
+					for w in g.wires:
+						if g.can_connect(w["from"], w["fp"], w["to"], w["tp"]) == "width":
+							legal = false
+					if legal and ww.run(g)["success"]:
+						passing.append([ca, cb, gs, gc])
+	_check(passing == [[1, 2, 3, 1], [2, 1, 3, 1]], "word wires: of the 72 wirings the sockets allow, only A + B through the chip passes")
+	# the chip is the Ripple Carry circuit: the same answer for all 256 sums
+	var rg := CircuitGraph.from_dict(ripple.solution)
+	rg.set_io(ripple)
+	var same := true
+	for a in 16:
+		for b in 16:
+			var row: Array = []
+			for k in range(3, -1, -1):
+				row.append(str((a >> k) & 1))
+			for k in range(3, -1, -1):
+				row.append(str((b >> k) & 1))
+			var out: Array = rg.evaluate([Bead.parse(row)], [])["output"]
+			var total := 0
+			if out.size() == 1:
+				for c in (out[0] as Bead).cells:
+					total = total * 2 + int(c["v"])
+			var chip: Array = BlockDefs.chip_out("add4", [a, b])
+			if out.size() != 1 or chip[0] * 16 + chip[1] != total or total != a + b:
+				same = false
+	_check(same, "word wires: ADD4 gives what the Ripple Carry reference gives, for all 256 sums")
+	# a mismatched wire forced in (an old save, the fuzzer) fails without a crash
+	var forced := _circuit(ww, [["c", "add4", ""]], [["src", 0, "c", 0], ["src", 1, "c", 1], ["c", 1, "goal", 0], ["c", 0, "goal", 1]])
+	_check(not ww.run(forced)["success"] and not SeqSolver.evaluate(forced, ww)["success"], "word wires: crossed outputs fail")
+	# on the board
+	var st = _stage_on(ww.path)
+	_check(st.word_tag(9, 4) == "9 (1001)" and st.word_tag(0, 4) == "0 (0000)", "word wires: a peeked thick wire reads as its number and its bits")
+	_check(st.wire_thickness(4) > st.wire_thickness(0) * 1.5, "word wires: a word wire is drawn thick")
+	st.add_block("add4", Vector2(500, 300))
+	var cid: String = st.graph.user_blocks()[0]
+	var said: Array = []
+	st.message.connect(func(m): said.append(m))
+	st._join({"from": cid, "fp": 1}, {"id": CircuitGraph.GOAL, "idx": 0, "io": "in"})
+	_check(st.graph.wires.is_empty() and said.size() == 1 and (said[0] as String).contains("thick socket"), "word wires: the board refuses a thick wire into the Co socket, and says why")
+	st._join({"from": cid, "fp": 0}, {"id": CircuitGraph.GOAL, "idx": 1, "io": "in"})
+	_check(st.graph.wires.is_empty() and said.size() == 2 and (said[1] as String).contains("thin wire"), "word wires: the board refuses a thin wire into the S socket, and says why")
+	st._join({"from": cid, "fp": 1}, {"id": CircuitGraph.GOAL, "idx": 1, "io": "in"})
+	st._join({"from": CircuitGraph.SRC, "fp": 0}, {"id": cid, "idx": 0, "io": "in"})
+	_check(st.graph.wires.size() == 2 and said.size() == 2, "word wires: matching sockets join on the board")
+	st.peek = 2
+	_check(st._peek_hint() == "step 3:  9 + 8  \u2192  17", "word wires: a peeked step shows its sum")
+	st.free()
 
 
 func _test_stage_fanout() -> void:
@@ -715,6 +843,10 @@ func _test_chips() -> void:
 	for t in BlockDefs.CHIPS:
 		var src := LevelData.load_file(BlockDefs.CHIPS[t])
 		_check(src != null and src.chip == t, "chip %s: its puzzle names it" % t)
+		if t in BlockDefs.WORD_CHIPS:
+			# its sockets are its puzzle's, gathered into words: see _test_word_wires
+			_check(LevelData.ALL.has(BlockDefs.CHIPS[t]), "chip %s: its puzzle is in the game" % t)
+			continue
 		_check(src.inputs == BlockDefs.DEFS[t]["inputs"] and src.outputs == BlockDefs.DEFS[t]["outputs"], "chip %s: ports match its puzzle's sockets" % t)
 		_check(LevelData.ALL.has(BlockDefs.CHIPS[t]), "chip %s: its puzzle is in the game" % t)
 		# one chip between the strips does what the puzzle's reference answer does

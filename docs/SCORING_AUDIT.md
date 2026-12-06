@@ -36,7 +36,7 @@ No other route found: NOT from a Relay.
 
 No other route found: Flip It, Both Keys, Either Way, Three Keys, Not Both, Odd One Out, Build an XOR, Half Adder, Full Adder.
 
-## Arithmetic (9 levels, 2 with findings)
+## Arithmetic (10 levels, 2 with findings)
 
 | Level | Finding | What was found | Status |
 |---|---|---|---|
@@ -45,7 +45,9 @@ No other route found: Flip It, Both Keys, Either Way, Three Keys, Not Both, Odd 
 
 Double It (the opener, added later) has no parts: the answer is four wires, and its target is 0. Of the 256 ways to wire its four INPUT sockets to its four GOAL sockets, only the reference passes the six rows, and it is right for every A (a test builds all 256). A GOAL socket with no wire gets no bit, so Q0 must be wired to the INPUT socket marked 0.
 
-No other route found: Double It, Place Value, Two Columns, Ripple Carry, Add One, Below Zero, Same Number?.
+Word Wires (the closing level, added later) has one part, the ADD4 chip, and a target of 1. Its sockets are typed, so few wirings exist: each chip input takes A, B or nothing, S takes A, B, the chip's S or nothing, and Co takes the chip's Co or nothing. A test builds all 72. Two pass the six rows: A and B into the chip, either way round, which are the same answer because adding does not mind the order. 9 + 6 and 12 + 7 rule out A + A and B + B, and nothing passes without the chip. A separate test checks that ADD4 gives what the Ripple Carry reference circuit gives for all 256 sums, so the card's claim that the chip is that circuit is true.
+
+No other route found: Double It, Place Value, Two Columns, Ripple Carry, Add One, Below Zero, Same Number?, Word Wires.
 
 ## Memory (10 levels, 3 with findings)
 

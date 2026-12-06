@@ -1019,6 +1019,78 @@ func _ready() -> void:
 	print("CHECK Add or Subtract solves: ", pp._state == "won")
 	await _shot("29u_add_sub")
 
+	# Word Wires: Ripple Carry becomes the ADD4 chip, joined up with thick wires
+	var ww_i: int = nm0 + 9
+	Game._stars.erase(nm0 + 3)
+	main.show_puzzle(ww_i)
+	await _wait(0.9)
+	pp = main.current
+	pp._close_dialog()
+	var add4_tb = null
+	for wtb in pp._tools:
+		if wtb.type == "add4":
+			add4_tb = wtb
+	print("CHECK the ADD4 chip is locked until Ripple Carry is solved: ", pp.level.title == "Word Wires" and add4_tb != null and add4_tb.remaining == 0 and not Game.chip_unlocked("add4"))
+	pp._on_tool_empty("add4")
+	await _wait(0.5)
+	print("CHECK the locked ADD4 chip says where to build it: ", pp._toast_label.get_parsed_text().contains("Ripple Carry (Arithmetic 4)"))
+	pp = await _open_solved(nm0 + 3)
+	pp._on_run()
+	await _wait_finished(pp)
+	await _wait(0.6)
+	print("CHECK solving Ripple Carry makes the ADD4 chip: ", pp._state == "won" and Game.chip_unlocked("add4") and pp.level.chip == "add4" and pp._win_banner != null)
+	await _shot("29v_add4_chip_made")
+	pp._dismiss_win_banner()
+	main.show_puzzle(ww_i)
+	await _wait(0.9)
+	pp = main.current
+	pp._close_dialog()
+	pp._show_brief()
+	await _wait(0.6)
+	await _shot("29w_word_wires_card")
+	pp._close_dialog()
+	add4_tb = null
+	for wtb2 in pp._tools:
+		if wtb2.type == "add4":
+			add4_tb = wtb2
+	print("CHECK the ADD4 chip unlocks in Word Wires: ", add4_tb != null and add4_tb.remaining == 1 and pp._tools.size() == 1)
+	# by taps: a thick wire will not go into the one-bit Co socket
+	pp.stage.add_block_auto("add4")
+	await _wait(0.5)
+	var w_id: String = pp.stage.graph.user_blocks()[0]
+	var s_out: Vector2 = pp.stage.port_pos(w_id, false, 1)
+	pp.stage._press(s_out)
+	pp.stage._release(s_out)
+	await _wait(0.2)
+	pp.stage._press(pp.stage.goal_port(0))
+	pp.stage._release(pp.stage.goal_port(0))
+	await _wait(0.5)
+	print("CHECK a thick wire is refused by a one-bit socket, with a reason: ", pp.stage.graph.wires.is_empty() and pp._toast_label.get_parsed_text().contains("thick socket"))
+	await _shot("29x_word_wires_refused")
+	pp.stage._press(s_out)
+	pp.stage._release(s_out)
+	await _wait(0.2)
+	pp.stage._press(pp.stage.goal_port(1))
+	pp.stage._release(pp.stage.goal_port(1))
+	await _wait(0.3)
+	print("CHECK a thick wire joins two word sockets by taps: ", pp.stage.graph.wires.size() == 1 and pp.stage.graph.wire_width(0) == 4)
+	pp = await _open_solved(ww_i)
+	var wmm := InputEventMouseMotion.new()
+	wmm.position = pp.stage.source_slot_pos(2)
+	pp.stage._gui_input(wmm)
+	await _wait(0.3)
+	print("CHECK peek shows a word wire's number: ", pp.stage.peek == 2 and pp.stage.bit_view.get("wire_v", []) == [9, 8, 1, 1])
+	await _shot("29y_word_wires_peek")
+	pp.stage.set_peek(-1)
+	pp._on_run()
+	await _wait(1.5)
+	await _shot("29z_word_wires_run")
+	await _wait_finished(pp)
+	await _wait(0.6)
+	print("CHECK Word Wires solves with one chip for three stars: ", pp._state == "won" and Game.get_stars(ww_i) == 3 and pp.stage.graph.scored_blocks().size() == 1)
+	await _shot("29z2_word_wires_won")
+	pp._dismiss_win_banner()
+
 	# Memory: the list, an SR latch running, the counter, and an unstable loop
 	main.show_levels()
 	await _wait(0.4)

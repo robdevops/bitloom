@@ -124,7 +124,7 @@ The game teaches from the lowest layer upwards. Later puzzles combine layers int
 | 1 | Electricity | Power Plant ✓ | current, voltage, resistance, series and parallel | built |
 | 2 | Switching | Relay Room | gates made from relays, then transistors and diodes | built: 8 levels |
 | 3 | Logic | Gate House ✓ | NOT, AND, OR, XOR, NAND, truth tables | built |
-| 4 | Arithmetic | Arithmetic ✓ (id `mill`) | binary numbers and what each column is worth, a 4-bit adder made by chaining full adders, subtraction, comparison, a tiny ALU. Each row on the strips is labelled with the sum in ordinary numbers | built: 9 levels |
+| 4 | Arithmetic | Arithmetic ✓ (id `mill`) | binary numbers and what each column is worth, a 4-bit adder made by chaining full adders, subtraction, comparison, a tiny ALU, then word wires: a thick wire (a bus) that carries a whole 4-bit word into a 4-bit adder chip. Each row on the strips is labelled with the sum in ordinary numbers | built: 10 levels |
 | 5 | Memory and time | Memory ✓ | feedback, SR latch, flip-flop, register, counter, edge detection | built (§7c) |
 | 6 | Encoding | Code Book | bits ↔ numbers, letters (ASCII), colours (RGB), parity | missing (explains Logic Lab's beads) |
 | 7 | Machine | Machine Room | registers, instructions, program counter, jumps; loops and ifs as jumps | missing (the bridge from hardware to code) |
@@ -134,7 +134,8 @@ The game teaches from the lowest layer upwards. Later puzzles combine layers int
 In the Power Plant and the Relay Room, each step of the switch sequence starts with every relay at rest, so a relay cannot hold itself on from one step to the next (the Memory pack is where values carry over).
 
 ### How the layers combine
-* **Chips (built: HA and ADD):** a solved puzzle can be packed into one block and used in the layer above. For example, the full adder you built becomes an ADD block in Arithmetic, and your relay NOT becomes the NOT in the Gate House.
+* **Chips (built: HA, ADD and ADD4):** a solved puzzle can be packed into one block and used in the layer above. For example, the full adder you built becomes an ADD block in Arithmetic, and your relay NOT becomes the NOT in the Gate House. ADD4 is the Ripple Carry circuit as one chip, with its bit sockets gathered into words.
+* **Word wires (built: Arithmetic's last level):** a socket is one bit wide or a word wide (4 bits). A wire leaving a word socket is drawn thick, with the engineer's slash and the number of wires it stands for, and carries the word as one number. A thick wire only fits a thick socket; the board refuses a mismatch and says why. Peek shows the number and its bits, "9 (1001)". This is a drawing convention for several real wires, so nothing has to be un-taught. Every other level has bit sockets only and runs exactly as before.
 * **Translator blocks** at the boundaries, such as Encode (letter → bits) and Decode (bits → letter), let one puzzle span several layers.
 * **Hard capstone puzzles** mix layers. Examples:
   - a 2-bit adder made only from relays;
@@ -203,6 +204,7 @@ Backlog:
   "checks": [{"source": [...], "goal": [...]}], // optional, Coding and bit puzzles: hidden lists (or rows) the circuit must also get right
   "shortcut_note": "...",                // optional: tailored words for the shortcut card
   "labels": {"in": ["2 + 3"], "out": ["5"]}, // optional, Arithmetic: what each INPUT row and GOAL row means in ordinary numbers, written by the generator
+  "widths": {"in": [4, 4], "out": [0, 4]}, // optional, Word Wires: bits per INPUT and GOAL socket. 0 is a one-bit socket, 4 takes a thick wire; a word cell is written "W9"
   "sums": "...",                         // optional: a worked-sums paragraph shown under the truth table
   "new_blocks": ["sort"],                // the ? button glows until the player reads about these
   "solution": {                          // reference answer, checked by tests

@@ -751,7 +751,16 @@ func _join(end: Dictionary, port: Dictionary) -> void:
 		tp = end["tp"]
 	if not graph.blocks.has(from) or not graph.blocks.has(to):
 		return # an end whose block has been deleted
-	if graph.can_connect(from, fp, to, tp) != "":
+	var refused := graph.can_connect(from, fp, to, tp)
+	if refused == "width":
+		Sfx.play("error")
+		var bits := maxi(graph.port_width(from, false, fp), graph.port_width(to, true, tp))
+		if graph.port_width(from, false, fp) > 0:
+			message.emit("A thick wire carries %d bits at once, so it only fits a thick socket." % bits)
+		else:
+			message.emit("That is a thick socket: it takes %d bits at once, on a thick wire. A thin wire carries one bit." % bits)
+		return
+	if refused != "":
 		Sfx.play("error")
 		if level.is_power():
 			message.emit("Wire downwards, from + towards \u2212: a wire can't loop back up into an earlier part.")
@@ -764,6 +773,13 @@ func _join(end: Dictionary, port: Dictionary) -> void:
 	ring(at, Art.ACCENT)
 	burst(at, Art.WIRE_HOT, 6)
 	edited.emit()
+
+
+## How many bits wide the socket at the fixed end of a held wire is.
+func _end_width(end: Dictionary) -> int:
+	if end.has("from"):
+		return graph.port_width(end["from"], false, end["fp"])
+	return graph.port_width(end["to"], true, end["tp"])
 
 
 func is_holding_block() -> bool:
@@ -1047,18 +1063,49 @@ func _draw() -> void:
 			col = Art.BAD if shorted else Art.WIRE
 		elif level.is_memory() or peek >= 0:
 			# a wire carrying a 1 glows; an unstable tick turns the loop red
+			# (a word wire glows when any of its bits is a 1)
 			var wv: Array = bit_view.get("wire_v", [])
-			is_hot = i < wv.size() and int(wv[i]) == 1
+			is_hot = i < wv.size() and (int(wv[i]) == 1 or (int(wv[i]) != 0 and graph.wire_width(i) > 0))
 			if is_hot:
 				draw_polyline(pts, Color(Art.BEADS["on"], 0.18), 16.0, true)
 			if bit_view.get("unstable", false) and runner != null:
 				col = Art.WIRE.lerp(Art.BAD, 0.6)
 		elif is_hot:
 			draw_polyline(pts, Color(Art.WIRE_HOT, 0.18), 18.0, true)
-		draw_polyline(pts, Color(0, 0, 0, 0.5), 11.0, true)
+		var bus := graph.wire_width(i)
+		var thick := wire_thickness(bus)
+		draw_polyline(pts, Color(0, 0, 0, 0.5), thick + 5.0, true)
 		var hot_col := Art.BEADS["on"] if level.is_power() or level.is_memory() or peek >= 0 else Art.WIRE_HOT
-		draw_polyline(pts, col.lerp(hot_col, 0.55) if is_hot else col, 6.0, true)
+		draw_polyline(pts, col.lerp(hot_col, 0.55) if is_hot else col, thick, true)
 		draw_polyline(pts, Color(1, 1, 1, 0.12), 2.0, true)
+		if bus > 0:
+			_draw_bus_mark(pts, bus)
+
+
+## How thick a wire is drawn: an ordinary wire carries one bit; a word wire
+## (a bus) stands for several wires side by side, so it is drawn thick.
+const WIRE_W := 6.0
+const BUS_W := 13.0
+
+static func wire_thickness(bits: int) -> float:
+	return BUS_W if bits > 0 else WIRE_W
+
+
+## The engineer's mark for a bus: a short slash across the wire with the
+## number of wires it stands for.
+func _draw_bus_mark(pts: PackedVector2Array, bits: int) -> void:
+	if pts.size() < 4:
+		return
+	var k := pts.size() / 4
+	var p := pts[k]
+	var dir := (pts[k + 1] - pts[k - 1]).normalized()
+	if dir == Vector2.ZERO:
+		return
+	var across := dir.rotated(PI * 0.5)
+	var slash := (across + dir * 0.6).normalized() * (BUS_W * 0.5 + 6.0)
+	draw_line(p - slash, p + slash, Art.TEXT, 2.5, true)
+	var at := p + across * (BUS_W * 0.5 + 15.0) * (1.0 if across.x <= 0.0 else -1.0)
+	Art.text(self, at, str(bits), 12, Art.TEXT, 0, Art.bold())
 
 
 func _draw_strip(top: bool) -> void:
@@ -1286,11 +1333,25 @@ func _draw_bit_tags(ci: CanvasItem) -> void:
 		if drawn.has(key):
 			continue
 		drawn[key] = true
+		var bus := graph.wire_width(i)
+		if bus > 0:
+			# a word wire: its number, and the bits that spell it
+			var v := int(wv[i])
+			_tag(ci, p + Vector2(BUS_W * 0.5 + 7.0, 0), word_tag(v, bus), Art.BEADS["on"] if v != 0 else Art.MUTED, -1)
+			continue
 		var one := int(wv[i]) == 1
 		_tag(ci, p + Vector2(10, 0), "1" if one else "0", Art.BEADS["on"] if one else Art.MUTED, -1)
 	if bit_view.get("unstable", false) and runner != null:
 		var a := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
 		_tag(ci, Vector2(size.x * 0.5, strip_h + 30), "NEVER SETTLES", Color(Art.BAD, 0.6 + 0.4 * a), 0)
+
+
+## A word wire's reading: the number, then its bits, "9 (1001)".
+static func word_tag(v: int, bits: int) -> String:
+	var s := ""
+	for k in range(bits - 1, -1, -1):
+		s += "1" if (v >> k) & 1 == 1 else "0"
+	return "%d (%s)" % [v, s]
 
 
 ## Watts to check a sum against: 1.125, not 1.1. A closed switch's sliver of
@@ -1315,8 +1376,14 @@ func _tag(ci: CanvasItem, p: Vector2, t: String, col: Color, align: int) -> void
 	Art.text(ci, Vector2(x + 5, p.y), t, 11, col, -1, Art.bold())
 
 
-func _draw_port(ci: CanvasItem, p: Vector2, connected: bool, hl: bool, is_input: bool) -> void:
+## A word socket (bits > 0) is drawn bigger, inside a square outline, so it
+## is plain which sockets take a thick wire.
+func _draw_port(ci: CanvasItem, p: Vector2, connected: bool, hl: bool, is_input: bool, bits := 0) -> void:
 	var r := PORT_R * (1.3 if hl else 1.0)
+	if bits > 0:
+		r *= 1.1
+		var half := r + 3.5
+		Art.panel(ci, Rect2(p - Vector2(half, half), Vector2(half, half) * 2.0), Color(0, 0, 0, 0.45), 6, Art.ACCENT if hl else Art.BEADS["word"], 2)
 	ci.draw_circle(p, r + 4, Color(0, 0, 0, 0.45), true, -1.0, true)
 	ci.draw_circle(p, r, Art.ACCENT if hl else (Art.WIRE_HOT if connected else Art.PANEL_HI), true, -1.0, true)
 	ci.draw_circle(p, r * 0.45, Art.BG if not connected else Color(1, 1, 1, 0.8), true, -1.0, true)
@@ -1345,7 +1412,7 @@ func _draw_overlay() -> void:
 		if level.is_power():
 			_draw_terminal_port(ci, srcp, src_hl, true)
 		else:
-			_draw_port(ci, srcp, graph.wire_from(CircuitGraph.SRC, j) >= 0, src_hl, false)
+			_draw_port(ci, srcp, graph.wire_from(CircuitGraph.SRC, j) >= 0, src_hl, false, graph.port_width(CircuitGraph.SRC, false, j))
 		var name := ""
 		if level.is_power():
 			name = "+"
@@ -1359,7 +1426,7 @@ func _draw_overlay() -> void:
 		if level.is_power():
 			_draw_terminal_port(ci, gp, goal_hl, false)
 		else:
-			_draw_port(ci, gp, graph.wire_to(CircuitGraph.GOAL, j) >= 0, goal_hl, true)
+			_draw_port(ci, gp, graph.wire_to(CircuitGraph.GOAL, j) >= 0, goal_hl, true, graph.port_width(CircuitGraph.GOAL, true, j))
 		var name := ""
 		if level.is_power():
 			name = "\u2212"
@@ -1378,10 +1445,10 @@ func _draw_overlay() -> void:
 			continue
 		for k in BlockDefs.n_in(n.type):
 			var is_hl: bool = hp.get("id", "") == id and hp.get("io", "") == "in" and hp.get("idx", -1) == k
-			_draw_port(ci, port_pos(id, true, k), graph.wire_to(id, k) >= 0, is_hl, true)
+			_draw_port(ci, port_pos(id, true, k), graph.wire_to(id, k) >= 0, is_hl, true, BlockDefs.port_width(n.type, true, k))
 		for k in BlockDefs.n_out(n.type):
 			var is_hl: bool = hp.get("id", "") == id and hp.get("io", "") == "out" and hp.get("idx", -1) == k
-			_draw_port(ci, port_pos(id, false, k), graph.wire_from(id, k) >= 0, is_hl, false)
+			_draw_port(ci, port_pos(id, false, k), graph.wire_from(id, k) >= 0, is_hl, false, BlockDefs.port_width(n.type, false, k))
 
 	# wire being dragged
 	if _drag_wire != null:
@@ -1398,8 +1465,9 @@ func _draw_overlay() -> void:
 			if not hp.is_empty():
 				a = port_pos(hp["id"], false, hp["idx"])
 		var pts := Art.wire_points(a, b, 36, graph.fanout)
-		ci.draw_polyline(pts, Color(0, 0, 0, 0.4), 11.0, true)
-		ci.draw_polyline(pts, Color(Art.ACCENT, 0.9), 6.0, true)
+		var thick := wire_thickness(_end_width(_drag_wire))
+		ci.draw_polyline(pts, Color(0, 0, 0, 0.4), thick + 5.0, true)
+		ci.draw_polyline(pts, Color(Art.ACCENT, 0.9), thick, true)
 		ci.draw_circle(_drag_wire["pos"], 9, Art.ACCENT, true, -1.0, true)
 
 	# a tapped socket holding one end of a wire
@@ -1417,8 +1485,9 @@ func _draw_overlay() -> void:
 			loose = port_pos(hp["id"], hp["io"] == "in", hp["idx"])
 		if loose.distance_to(held) > PORT_R:
 			var pts := Art.wire_points(held, loose, 36, graph.fanout) if _tap_wire.has("from") else Art.wire_points(loose, held, 36, graph.fanout)
-			ci.draw_polyline(pts, Color(0, 0, 0, 0.4), 11.0, true)
-			ci.draw_polyline(pts, Color(Art.ACCENT, 0.9), 6.0, true)
+			var thick := wire_thickness(_end_width(_tap_wire))
+			ci.draw_polyline(pts, Color(0, 0, 0, 0.4), thick + 5.0, true)
+			ci.draw_polyline(pts, Color(Art.ACCENT, 0.9), thick, true)
 			if hp.is_empty():
 				ci.draw_circle(loose, 9, Art.ACCENT, true, -1.0, true)
 

@@ -96,12 +96,19 @@ static func _row_bits(spec, n: int) -> Array:
 	var out: Array = []
 	if spec is Array:
 		for c in spec:
-			out.append(1 if str(c) == "1" else 0)
+			out.append(_cell_value(str(c)))
 	else:
-		out.append(1 if str(spec) == "1" else 0)
+		out.append(_cell_value(str(spec)))
 	while out.size() < n:
 		out.append(0)
 	return out
+
+
+## A bit ("1" or "0"), or a whole word as its number ("W9" is 9).
+static func _cell_value(c: String) -> int:
+	if c.begins_with("W"):
+		return int(c.substr(1))
+	return 1 if c == "1" else 0
 
 
 static func _tick(g: CircuitGraph, level, row: Array, bits: Dictionary, stored: Dictionary, feed: Dictionary) -> Dictionary:
@@ -147,7 +154,8 @@ static func _tick(g: CircuitGraph, level, row: Array, bits: Dictionary, stored: 
 	# the GOAL sockets, read once the tick has settled
 	var cells: Array = []
 	for j in g.n_goal:
-		cells.append(str(read.call(CircuitGraph.GOAL, j)))
+		var gv: int = read.call(CircuitGraph.GOAL, j)
+		cells.append("W%d" % gv if g.port_width(CircuitGraph.GOAL, true, j) > 0 else str(gv))
 	var result: Bead = Bead.parse(cells if cells.size() > 1 else cells[0])
 	# the clock edge: every flip-flop stores its D input
 	for id in stored:
