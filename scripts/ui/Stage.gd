@@ -377,7 +377,7 @@ func delete_block(id: String) -> void:
 	nodes.erase(id)
 	graph.remove_block(id)
 	_forget_block(id)
-	Sfx.play("delete")
+	Sfx.play("clunk")
 	edited.emit()
 
 
@@ -436,7 +436,6 @@ func start_run(speed: float) -> Dictionary:
 	else:
 		runner = Runner.new(self, res)
 	runner.speed = speed
-	Sfx.play("whoosh", 1.2, -4.0)
 	return res
 
 
@@ -546,7 +545,7 @@ func _wire_at(p: Vector2) -> int:
 
 func _remove_wire(wi: int, at: Vector2) -> void:
 	graph.wires.remove_at(wi)
-	Sfx.play("tock")
+	Sfx.play("wire_off")
 	burst(at, Art.WIRE_HOT, 8)
 	edited.emit()
 
@@ -594,7 +593,7 @@ func _press(p: Vector2) -> void:
 			var wi := -1 if graph.multi else graph.wire_from(port["id"], port["idx"])
 			if wi >= 0:
 				graph.wires.remove_at(wi)
-				Sfx.play("tock")
+				Sfx.play("wire_off")
 				edited.emit()
 			else:
 				Sfx.play("tock")
@@ -604,7 +603,7 @@ func _press(p: Vector2) -> void:
 			if wi >= 0:
 				var w: Dictionary = graph.wires[wi]
 				graph.wires.remove_at(wi)
-				Sfx.play("tock")
+				Sfx.play("wire_off")
 				edited.emit()
 				_drag_wire = {"from": w["from"], "fp": w["fp"], "pos": p, "start": p}
 			else:
@@ -777,10 +776,11 @@ func _cycle_param(id: String) -> void:
 	var i := opts.find(b["param"])
 	var to := (i + 1) % opts.size()
 	_rename(id, opts[to])
-	# a dial: each setting is a ratchet stop, a little higher than the last,
-	# and coming back round to the first setting hits the end stop
+	# a dial: each setting is a ratchet stop, a little higher than the last.
+	# Coming back round to the first setting spins back past every stop, one
+	# quick click for each position passed.
 	if to == 0 and opts.size() > 2:
-		Sfx.play("detent_end")
+		Sfx.play_dial_run(opts.size() - 1)
 	else:
 		Sfx.play("detent", 1.0 + 0.05 * to)
 	edited.emit()

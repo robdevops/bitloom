@@ -430,9 +430,16 @@ func _test_progress_and_sound() -> void:
 	sfx._build()
 	for k in 8:
 		_check(sfx._streams.has("note_%d" % k) and sfx._streams.has("chord_%d" % k), "note and chord %d" % k)
-	for nm in ["click", "tap", "detent", "detent_end", "relay"]:
+	for nm in ["click", "tap", "detent", "clunk", "relay", "tick", "tock", "wire_off"]:
 		var clip: AudioStreamWAV = sfx._streams.get(nm)
 		_check(clip != null and clip.mix_rate == sfx.CLICK_RATE and clip.get_length() < 0.12, "click sound %s is short and crisp" % nm)
+	# a dial spinning back: one built run for each count of positions passed
+	_check(sfx.dial_run_name(1) == "detent" and sfx.dial_run_name(2) == "dial_run_2" and sfx.dial_run_name(4) == "dial_run_4", "dial run: one click for each position passed")
+	_check(sfx.dial_run_name(20) == "dial_run_%d" % sfx.RUN_MAX, "dial run: very long dials use the longest run")
+	var one_len: float = (sfx._streams["detent"] as AudioStreamWAV).get_length()
+	for n in range(2, sfx.RUN_MAX + 1):
+		var run: AudioStreamWAV = sfx._streams.get("dial_run_%d" % n)
+		_check(run != null and absf(run.get_length() - ((n - 1) * sfx.RUN_GAP + one_len)) < 0.002, "dial run %d: clicks %s s apart" % [n, sfx.RUN_GAP])
 	sfx.free()
 
 

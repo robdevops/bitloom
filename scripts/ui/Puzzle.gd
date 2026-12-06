@@ -27,6 +27,7 @@ var _toast: PanelContainer
 var _toast_label: RichTextLabel
 var _toast_tween: Tween
 const HINT_SECS := 10.0 ## how long the hint stays up by itself
+var _dialog_quiet := false ## the open card closes silently
 var _hint_open := false ## the toast on screen is the hint
 var _hint_closed_by_press := false ## the press on Hint just hid it: don't reopen
 var _dialog: Control = null
@@ -1066,7 +1067,9 @@ func _close_dialog() -> void:
 	if _dialog != null:
 		var d := _dialog
 		_dialog = null
-		Sfx.play("tock")
+		if not _dialog_quiet:
+			Sfx.play("tock")
+		_dialog_quiet = false
 		var tw := create_tween()
 		tw.tween_property(d, "modulate:a", 0.0, 0.15)
 		tw.tween_callback(d.queue_free)
@@ -1094,6 +1097,7 @@ func _show_brief() -> void:
 	# The text scrolls when the card would be taller than the screen; the
 	# button sits below the scrolling part so it can always be reached.
 	var outer := _open_dialog(720)
+	_dialog_quiet = true # the ? card closes without a sound
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	outer.add_child(scroll)

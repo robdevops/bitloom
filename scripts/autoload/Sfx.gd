@@ -12,7 +12,10 @@ const CLICK_RATE := 44100
 ## Clicks are very short, so they can peak higher than the tones and still
 ## sound no louder; this keeps them well clear of clipping.
 const CLICK_GAIN := 0.5
-const VARIED := ["click", "tap", "detent", "detent_end", "relay", "tick", "tock"]
+const VARIED := ["click", "tap", "detent", "clunk", "relay", "tick", "tock", "wire_off"]
+## A dial spinning back: clicks this far apart, and the longest run built.
+const RUN_GAP := 0.05
+const RUN_MAX := 12
 
 var enabled := true
 var _streams := {}
@@ -45,7 +48,20 @@ func play(name: String, pitch := 1.0, volume_db := 0.0) -> void:
 func _build() -> void:
 	# The click family: a dial dropping into its ratchet stops (see _detent).
 	_add("detent", _detent(DETENT), CLICK_RATE)
-	_add("detent_end", _detent(DETENT_END), CLICK_RATE)
+	_add("clunk", _detent(DETENT_END), CLICK_RATE)
+	_add("wire_off", _detent(WIRE_OFF), CLICK_RATE)
+	# Runs of dial clicks are built whole, so their spacing is exact to the
+	# sample whatever the frame rate, and a run uses one player, not one a click.
+	var one := _detent(DETENT)
+	for n in range(2, RUN_MAX + 1):
+		var run := PackedFloat32Array()
+		for k in n:
+			var c := one.duplicate()
+			var g := 1.0 - 0.12 * float((k * 5 + n) % 3) # tiny loudness changes: not a machine gun
+			for i in c.size():
+				c[i] *= g
+			run = _mix(run, c, k * RUN_GAP * CLICK_RATE / RATE)
+		_add("dial_run_%d" % n, run, CLICK_RATE)
 	_add("click", _detent(CLICK), CLICK_RATE)
 	_add("tap", _detent(TAP), CLICK_RATE)
 	_add("relay", _detent(RELAY), CLICK_RATE)
@@ -101,9 +117,19 @@ func play_landing(k: int) -> void:
 		play("chord_%d" % (k % SCALE.size()), 1.0, -4.0)
 
 
+## The name of the sound for a dial passing `positions` stops in one go.
+static func dial_run_name(positions: int) -> String:
+	return "detent" if positions <= 1 else "dial_run_%d" % mini(positions, RUN_MAX)
+
+
+func play_dial_run(positions: int) -> void:
+	play(dial_run_name(positions))
+
+
 ## The settings of each click. See _detent for what the numbers mean.
 const DETENT := {"tick": 0.55, "tick_ms": 1.1, "f1": 1250.0, "f2": 2930.0, "body": 0.42, "body_ms": 5.5, "lead": 0.28, "lead_ms": 13.0}
-## The dial's end stop: lower and heavier, with a longer knock.
+## A heavy stop: lower, with a longer knock. A component dropped back on
+## the toolbar lands with this.
 const DETENT_END := {"tick": 0.5, "tick_ms": 1.4, "f1": 620.0, "f2": 1510.0, "body": 0.6, "body_ms": 11.0, "lead": 0.3, "lead_ms": 16.0}
 ## A button: one light stop, no ratchet lead-in.
 const CLICK := {"tick": 0.45, "tick_ms": 0.9, "f1": 1500.0, "f2": 3400.0, "body": 0.3, "body_ms": 4.0, "lead": 0.0, "lead_ms": 0.0}
@@ -113,6 +139,8 @@ const TAP := {"tick": 0.3, "tick_ms": 0.9, "f1": 1100.0, "f2": 2500.0, "body": 0
 ## lower "tock". Same shape, the tock about a fifth lower and a little fuller.
 const TICK := {"tick": 0.5, "tick_ms": 0.9, "f1": 1750.0, "f2": 3900.0, "body": 0.34, "body_ms": 4.0, "lead": 0.0, "lead_ms": 0.0}
 const TOCK := {"tick": 0.42, "tick_ms": 1.2, "f1": 980.0, "f2": 2250.0, "body": 0.46, "body_ms": 6.0, "lead": 0.0, "lead_ms": 0.0}
+## A wire coming out of its socket: low and solid.
+const WIRE_OFF := {"tick": 0.5, "tick_ms": 1.5, "f1": 820.0, "f2": 1990.0, "body": 0.55, "body_ms": 8.0, "lead": 0.32, "lead_ms": 15.0}
 ## A relay: the armature lands, then the contact, both dull.
 const RELAY := {"tick": 0.35, "tick_ms": 1.6, "f1": 430.0, "f2": 1180.0, "body": 0.55, "body_ms": 9.0, "lead": 0.55, "lead_ms": 9.0}
 

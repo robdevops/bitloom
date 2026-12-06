@@ -85,8 +85,6 @@ static func make_sound_toggle(sz: Vector2) -> PillButton:
 	b.accessibility_description = "Turns the game's sound on or off"
 	b.sound = ""
 	b.pressed.connect(func():
-		if Sfx.enabled:
-			Sfx.play("tock") # heard before the sound goes off
 		Sfx.enabled = not Sfx.enabled
 		b.set_label("", "sound" if Sfx.enabled else "mute")
 		b.accessibility_name = "Sound " + ("on" if Sfx.enabled else "off")

@@ -94,3 +94,9 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **Wires use tick and tock too:** plugging in is a tick; picking up, unplugging and deleting are tocks. The old pickup, unplug and snap sounds are gone.
 - **Clear asks first** ("Clear the board?" with Keep and Clear), because it can't be undone.
 - **Writing rule for cards:** when a real-world name or everyday thing fits naturally (byte, continuity, a car's mileage counter rolling over), say it. Never force one in.
+
+## Wire, toolbar and dial sounds
+
+- **Removing a wire** plays a low, solid click (`wire_off`). **Dropping a component on the toolbar** plays the heavy `clunk`.
+- **A dial that wraps round** plays one quick click for each position it passes on the way back (0.05 s apart), with no end stop. These runs are built whole at startup (`dial_run_2` to `dial_run_12`) rather than fired click by click: the spacing is then exact whatever the frame rate, and a run takes one audio player instead of one per click.
+- **Silent:** closing the ? card, muting, and starting a run.
