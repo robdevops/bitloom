@@ -17,6 +17,60 @@
     "g",
     "r"
   ],
+  "checks": [
+    {
+      "source": [
+        "g",
+        "k4",
+        "r",
+        "k2",
+        "b",
+        "k1",
+        "r",
+        "k3"
+      ],
+      "goal": [
+        "b",
+        "r",
+        "r",
+        "g"
+      ]
+    },
+    {
+      "source": [
+        "y",
+        "k2",
+        "g",
+        "k5",
+        "r",
+        "k1"
+      ],
+      "goal": [
+        "r",
+        "y",
+        "g"
+      ]
+    },
+    {
+      "source": [
+        "p",
+        "k2",
+        "b",
+        "k5",
+        "o",
+        "k4",
+        "y",
+        "k1"
+      ],
+      "goal": [
+        "y",
+        "p",
+        "o",
+        "b"
+      ]
+    }
+  ],
+  "shortcut_note": "That order fits this one basket, but it leans on a bead's colour or its place in the line instead of the prices, so a basket with other prices comes out wrong. Let {make} tie each fruit to its price, then {sort} by .price before {get} reads out the fruits.",
   "tools": {},
   "options": {
     "make": [

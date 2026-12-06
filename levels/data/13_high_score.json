@@ -86,6 +86,21 @@
       "goal": [
         "b52"
       ]
+    },
+    {
+      "source": [
+        "g33",
+        "g42",
+        "g18",
+        "b24",
+        "p55",
+        "y16",
+        "y46",
+        "p28"
+      ],
+      "goal": [
+        "p55"
+      ]
     }
   ],
   "shortcut_note": "This only works because of where the 31 sits in this list, or what colour it is. The highest score can be anywhere and any colour, so use {measure} set to max(), which looks at every number."
