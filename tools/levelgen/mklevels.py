@@ -450,6 +450,11 @@ mill_level(4, "04_add_one.json", "Add One", "Counting up",
 
 def signed3(v):
     return v - 8 if v >= 4 else v
+def weights3(a2, a1, a0):
+    """The worked sum for one signed 3-bit word, e.g. '−4 + 1 = −3'."""
+    parts = [w for w, bit in zip(["−4", "2", "1"], (a2, a1, a0)) if bit]
+    total = sgn(signed3(num(a2, a1, a0)))
+    return "%s = %s" % (" + ".join(parts), total) if len(parts) > 1 else total
 def neg3(a2, a1, a0):
     return tuple(int(c) for c in bits((8 - num(a2, a1, a0)) % 8, 3))
 
@@ -464,8 +469,9 @@ mill_level(5, "05_below_zero.json", "Below Zero", "Negative numbers",
    ["src", 1, "b2", 0], ["src", 0, "b3", 0],
    ["b2", 0, "b4", 0], ["b1", 0, "b4", 1], ["b4", 1, "goal", 1],
    ["b3", 0, "b5", 0], ["b4", 0, "b5", 1], ["b5", 1, "goal", 0]],
-  table={**mill_table(["A2", "A1", "A0", "Q2", "Q1", "Q0"], 3, T3, neg3, "means", lambda a2, a1, a0: "−(%s) = %s" % (sgn(signed3(num(a2, a1, a0))), sgn(signed3((8 - num(a2, a1, a0)) % 8)))),
-         "caption": "A 3-bit word holds −4 to 3. There is no +4, so −(−4) wraps round to −4."})
+  table={"heads": ["−4", "2", "1", "number"], "outs": [],
+         "rows": [[int(c) for c in r] + [weights3(*[int(c) for c in r])] for r in T3],
+         "caption": "Add up the columns that hold a 1. A 3-bit word holds −4 to 3. There is no +4, so the negative of −4 wraps round to −4 again."})
 
 RS = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 0), (3, 1), (2, 1), (3, 3), (1, 2), (0, 1), (2, 3)]]
 def sub2(a1, a0, b1, b0):

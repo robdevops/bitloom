@@ -6,94 +6,63 @@
   "brief": "Bits have no minus sign, so computers use a trick called two's complement to represent signed integers. This repurposes the leftmost bit (aka the most significant bit, or MSB) to have a negative weight. Take 101 for example: in a 3-bit word the MSB represents −4, and the other bits work as usual: −4 + 1 = −3. Another way of looking at it is to count down from 000: one step below zero wraps round to 111, so 111 means −1, 110 means −2, and so on down to 100, which is −4. To turn any number into its negative, flip every bit and add 1. Build that: Q is −A.",
   "table": {
     "heads": [
-      "A2",
-      "A1",
-      "A0",
-      "Q2",
-      "Q1",
-      "Q0",
-      "means"
+      "−4",
+      "2",
+      "1",
+      "number"
     ],
-    "outs": [
-      3,
-      4,
-      5
-    ],
+    "outs": [],
     "rows": [
       [
         0,
         0,
         0,
-        0,
-        0,
-        0,
-        "−(0) = 0"
+        "0"
       ],
       [
         0,
         0,
         1,
-        1,
-        1,
-        1,
-        "−(1) = −1"
+        "1"
       ],
       [
         0,
         1,
         0,
-        1,
-        1,
-        0,
-        "−(2) = −2"
+        "2"
       ],
       [
         0,
         1,
         1,
-        1,
-        0,
-        1,
-        "−(3) = −3"
+        "2 + 1 = 3"
       ],
       [
         1,
         0,
         0,
-        1,
-        0,
-        0,
-        "−(−4) = −4"
+        "−4"
       ],
       [
         1,
         0,
         1,
-        0,
-        1,
-        1,
-        "−(−3) = 3"
+        "−4 + 1 = −3"
       ],
       [
         1,
         1,
         0,
-        0,
-        1,
-        0,
-        "−(−2) = 2"
+        "−4 + 2 = −2"
       ],
       [
         1,
         1,
         1,
-        0,
-        0,
-        1,
-        "−(−1) = 1"
+        "−4 + 2 + 1 = −1"
       ]
     ],
-    "caption": "A 3-bit word holds −4 to 3. There is no +4, so −(−4) wraps round to −4."
+    "caption": "Add up the columns that hold a 1. A 3-bit word holds −4 to 3. There is no +4, so the negative of −4 wraps round to −4 again."
   },
   "hint": "Flip all three bits with a {not} each. Then add 1 the same way as in Add One: the flipped A0 is the carry, and flipping it again gives Q0, which is just A0. So A0 goes two ways: straight to Q0, and through its {not} into a {ha} with flipped A1. A second {ha} adds flipped A2 and the first one's C. Leave the last C unwired.",
   "inputs": [
