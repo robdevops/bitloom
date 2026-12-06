@@ -115,10 +115,14 @@ func vanish() -> void:
 	_tween.chain().tween_callback(queue_free)
 
 
-## A fully lit bulb really lights the parts around it: Godot's built-in 2D
-## light adds a warm wash to every block and wire within reach.
+## A glowing bulb really lights the parts around it: Godot's built-in 2D
+## light adds a warm wash to every block and wire within reach. A dim bulb
+## gives the same light at half the brightness.
+const LIGHT_ENERGY := 0.55
+
+
 func _update_light() -> void:
-	if glow != "lit":
+	if glow != "lit" and glow != "dim":
 		if _light != null:
 			_light.enabled = false
 		return
@@ -136,10 +140,10 @@ func _update_light() -> void:
 		_light = PointLight2D.new()
 		_light.texture = tex
 		_light.texture_scale = 2.4
-		_light.energy = 0.55
 		_light.color = Color(Art.BEADS["on"]).lerp(Color.WHITE, 0.35)
 		_light.position = Vector2(22.0, size.y * 0.5)
 		add_child(_light)
+	_light.energy = LIGHT_ENERGY * (1.0 if glow == "lit" else 0.5)
 	_light.enabled = true
 
 
@@ -155,10 +159,11 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	if type in BlockDefs.LAMPS and (glow == "lit" or glow == "dim"):
 		# light spilling out around a glowing bulb
-		var strength := 1.0 if glow == "lit" else 0.45
+		# the same halo for a dim bulb, half as bright
+		var strength := 1.0 if glow == "lit" else 0.5
 		var c := Vector2(22.0, size.y * 0.5)
 		for k in 5:
-			draw_circle(c, 18.0 + k * 9.0 * strength + 6.0, Color(Art.BEADS["on"], 0.09 * strength), true, -1.0, true)
+			draw_circle(c, 18.0 + k * 9.0 + 6.0, Color(Art.BEADS["on"], 0.09 * strength), true, -1.0, true)
 	var body := Art.PANEL.lerp(Art.BAD.darkened(0.4), 0.6) if doomed else Art.PANEL
 	if lifted:
 		body = body.lightened(0.05)
