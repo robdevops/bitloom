@@ -120,3 +120,4 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **A short circuit turns only its own path red** (`short_wires` from the solver: everything with next to no resistance between + and −, dead ends cut off). Before, every wire on the board went red, which hid where the short was.
 - **Readings stay up during a short circuit.** Wires on the shorted path read "over 20 A" in red; the rest read as usual, which shows the voltage reaching − with nothing to drop across.
 - The tutorial ends with a note: "Take your time: there is no clock, and hints cost nothing".
+- **Transistor NOT card shows the sums.** "Pulls up" alone read as a contradiction (resistors drop volts), so the card now works both cases with volts = amps × ohms, reminds the player the lamp is 6 Ω, and explains the name pull-up.

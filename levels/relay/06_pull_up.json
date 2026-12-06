@@ -3,7 +3,7 @@
   "pack": "relay",
   "title": "Transistor NOT",
   "concept": "The pull-up",
-  "brief": "A {transistor} can only close a path, so how can it turn a lamp off? With a pull-up. Feed lamp Q from + through a small {resistor}: the resistor pulls Q's wire up towards 6 V and the lamp lights. Then let the transistor join that same wire straight to −. When A switches the transistor on, the current takes that easy way down and the lamp goes dark. The resistor is what stops this being a short circuit. This is how the first transistor chips made a NOT gate.",
+  "brief": "A {transistor} can only close a path, so how can it turn a lamp off? With a pull-up. Feed lamp Q from + through a 2 Ω {resistor}. A resistor only drops volts in step with the current through it: volts = amps × ohms. The lamp is 6 Ω, as in Dimmer, so the loop is 8 Ω and 0.75 A flows. The resistor drops 0.75 × 2 = 1.5 V, which leaves Q's wire at 4.5 V: lit. Now let the transistor join that same wire straight to −. When A switches the transistor on, the current takes that easy way down: 3 A flows, the resistor drops all 6 V, and nothing is left for the lamp. Engineers call the resistor a pull-up, because it holds the wire high until something pulls it low. It is also what stops this being a short circuit. This is how the first transistor chips made a NOT gate.",
   "table": {
     "heads": [
       "A",
