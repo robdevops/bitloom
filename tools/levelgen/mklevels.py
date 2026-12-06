@@ -405,7 +405,7 @@ def dbl(zero, a2, a1, a0):
     return tuple(int(c) for c in bits(num(a2, a1, a0) * 2, 4))
 
 mill_level(1, "00_double_it.json", "Double It", "What each column is worth",
-  "Welcome to Arithmetic, where bits become numbers. Each row on the INPUT strip is a number, A, written in bits. Its columns A2, A1 and A0 are worth 4, 2 and 1, so 101 is 4 + 1 = 5. The small label under each row says the same in ordinary numbers. The GOAL is the number Q, with columns worth 8, 4, 2 and 1. Make Q twice A. Each column is worth twice the one to its right, so a bit moved one column to the left is worth double. It is the same trick as writing a 0 on the end of an ordinary number to multiply it by ten: 52 becomes 520.",
+  "Welcome to Arithmetic, where bits become numbers. Each row on the INPUT strip is a number, A, written in bits. Its columns A2, A1 and A0 are worth 4, 2 and 1, so 101 is 4 + 1 = 5. The small label under each row says the sum in ordinary numbers. The GOAL is the number Q, with columns worth 8, 4, 2 and 1. Make Q twice A. Each column is worth twice the one to its right, so a bit moved one column to the left is worth double. It is the same trick as writing a 0 on the end of an ordinary number to multiply it by ten: 52 becomes 520.",
   "No gates are needed, only four wires. Move each bit one column to the left: A2 to Q3, A1 to Q2 and A0 to Q1. That leaves Q0, the 1s column, which must be 0. Wire it to the socket marked 0. A socket with no wire gives no bit at all, not a 0.",
   ["0", "A2", "A1", "A0"], ["Q3", "Q2", "Q1", "Q0"], RD, dbl,
   {}, [0, 1], [],

@@ -978,6 +978,9 @@ func show_tutorial() -> void:
 	if level.can_peek():
 		Game.first_time("peek") # it's in here, so no separate peek tip later
 		tips.insert(3, _peek_tip())
+	# a puzzle with nothing on its toolbar (wires only) has nothing to drag
+	if level.tools.is_empty():
+		tips.remove_at(0)
 	# a plain note above the Got it button: nothing here is timed or costs stars
 	tips.append({"text": "Knowledge is power. We recommend not just satisfying the win conditions, but taking your time to understand the concepts. There is no clock, and hints cost nothing", "wrap": minf(520.0, size.x - 80.0), "box": Vector2(cx - 260, mid_y - 70)})
 	_tutorial = Tutorial.new()

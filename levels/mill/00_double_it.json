@@ -3,7 +3,7 @@
   "pack": "mill",
   "title": "Double It",
   "concept": "What each column is worth",
-  "brief": "Welcome to Arithmetic, where bits become numbers. Each row on the INPUT strip is a number, A, written in bits. Its columns A2, A1 and A0 are worth 4, 2 and 1, so 101 is 4 + 1 = 5. The small label under each row says the same in ordinary numbers. The GOAL is the number Q, with columns worth 8, 4, 2 and 1. Make Q twice A. Each column is worth twice the one to its right, so a bit moved one column to the left is worth double. It is the same trick as writing a 0 on the end of an ordinary number to multiply it by ten: 52 becomes 520.",
+  "brief": "Welcome to Arithmetic, where bits become numbers. Each row on the INPUT strip is a number, A, written in bits. Its columns A2, A1 and A0 are worth 4, 2 and 1, so 101 is 4 + 1 = 5. The small label under each row says the sum in ordinary numbers. The GOAL is the number Q, with columns worth 8, 4, 2 and 1. Make Q twice A. Each column is worth twice the one to its right, so a bit moved one column to the left is worth double. It is the same trick as writing a 0 on the end of an ordinary number to multiply it by ten: 52 becomes 520.",
   "table": {
     "heads": [
       "A2",

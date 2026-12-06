@@ -912,6 +912,14 @@ func _ready() -> void:
 	print("CHECK Double It card shows its table: ", pp._dialog != null and pp._dialog.find_children("*", "", true, false).any(func(n): return n.get("heads") is Array and (n.get("heads") as Array).has("A × 2")))
 	await _shot("29o3_double_it_card")
 	pp._close_dialog()
+	# with nothing on the toolbar, the tutorial does not say to drag components from it
+	pp.show_tutorial()
+	await _wait(0.5)
+	print("CHECK Double It tutorial has no tip about dragging components: ", pp._tutorial != null and not pp._tutorial.tips.any(func(t): return str(t["text"]).begins_with("Drag")) and pp._tutorial.tips.any(func(t): return str(t["text"]).begins_with("Tap one connector")))
+	await _shot("29o3b_double_it_tutorial")
+	pp._tutorial.close()
+	await _wait(0.3)
+	pp._close_dialog()
 	# Q0 left without a wire is not a 0
 	var dg: CircuitGraph = pp.level.new_graph()
 	for dw in [["src", 1, "goal", 0], ["src", 2, "goal", 1], ["src", 3, "goal", 2]]:
