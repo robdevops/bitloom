@@ -221,14 +221,16 @@ static func _draw_bulb_glyph(ci: CanvasItem, c: Vector2, r: float, state: String
 
 # ------------------------------------------------------------------ wires
 
-static func wire_points(a: Vector2, b: Vector2, n := 36) -> PackedVector2Array:
+## swing: let a wire that turns back up bow out to one side (the packs where
+## an output fans out and wires may loop back; the others keep their shape).
+static func wire_points(a: Vector2, b: Vector2, n := 36, swing_out := false) -> PackedVector2Array:
 	var dy := b.y - a.y
 	var k := clampf(absf(dy) * 0.5, 30.0, 200.0)
 	if dy < 30.0:
 		k = 60.0 + absf(b.x - a.x) * 0.1 + maxf(0.0, -dy) * 0.25
 	var c1 := a + Vector2(0, k)
 	var c2 := b - Vector2(0, k)
-	if dy < 30.0:
+	if swing_out and dy < 30.0:
 		# A wire that turns back up to a socket almost straight above (a loop
 		# back into the same gate, say) would fold flat and hide behind the
 		# part. Swing it out to one side so the loop can be seen and tapped.

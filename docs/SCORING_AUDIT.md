@@ -98,4 +98,26 @@ Logic Gates, the Number Mill and Memory used to need a Branch component to use a
 
 Gate and chip levels: every wiring was worked out with bit masks (checked against `BlockDefs.gate` and `chip_out` first), and any whose wires carried every GOAL column would then have been run through `LevelData.run`; none did. Memory levels: every wiring, loops and unwired inputs included, was run through `LevelData.run`. As a control the same search at the reference size finds the reference answer on the eleven smaller levels. In a Memory search, a wiring with a part that cannot reach the GOAL is counted but not run: it is the same circuit as one already tried with fewer parts. So no target needed lowering. The search is `tools/smaller_search.gd` (`godot --headless --path . --script res://tools/smaller_search.gd -- res://levels/gates/07_build_xor.json`).
 
+## Whole-toolbar search after fan-out
+
+The re-check above asked only whether anything smaller passes, and only of the 16 puzzles that had a Branch. Fan-out changes more than that: any input or output can now be reused in any puzzle, so wirings that were impossible before can be built from the same parts. A second search therefore built every circuit each toolbar allows, in all 28 puzzles of Logic Gates, the Number Mill and Memory, and asked whether any passes the rows shown while getting some other input wrong (`tools/audit/`). It found four puzzles where one did:
+
+| Level | What passed | Fix |
+|---|---|---|
+| Two Columns | A1 wired straight to S2, beside the adder. S2 equalled A1 in all 7 rows shown; it is wrong for 1 + 3 and 2 + 0. | Row 1 + 3 = 4 added (8 rows). |
+| Ripple Carry | 255 circuits with only 3 of the 4 chips, and over 570,000 wirings of all 4, fitted the 6 sums shown out of 256 (inputs sent straight to the GOAL, or a column fed the wrong bits). | The 6 shown sums stay, as the strip has no room for more. Four hidden sums (9 + 7, 4 + 13, 10 + 5, 6 + 11) are checked as well; a circuit that fails one gets the "It works, but…" card with that sum and a note. With them only the reference wiring passes. |
+| Add or Subtract | 11 wirings that work Q1 out from the wrong bits (for example a carry made from B0 and A0 XOR B0). | Row 1 + 1 swapped for 2 + 0 (still 10 rows). |
+| Load and Hold | 6 circuits that are not registers: two never look at L, four never look at D. | Tick 3 changed from D=1 L=0 to D=0 L=1 (loading a 0 over a held 1). Still 8 ticks. |
+
+After the fixes the search finds no such circuit in any of the 28. What still passes besides each reference:
+
+- Mirror images and re-orderings of the reference (every puzzle).
+- NAND Magic and Add or Subtract: the same-size variants already accepted above.
+- Take Away: the 4-part borrow circuit and 5-part mixtures, all right on all 16 inputs. Three stars at 6 was the owner's choice (`docs/DECISIONS.md`), so the OPEN row above is settled.
+- Off Switch: Q taken from the OR instead of the AND. It differs only when S and R are both 1, which the card does not define.
+- Spot the Rise: NOT before the Flip-Flop instead of after. It differs only if A is already 1 on the very first tick.
+- Load and Hold: the gated latch with a Flip-Flop after it, already accepted above.
+
+Limits of this search: the Memory comparison is against 400 random sequences, not a proof; and the gate search assumes every input of every part is wired (a part with an unwired input gives nothing in the game, so it cannot help).
+
 The exact circuits behind the fixed findings are kept as tests in `_test_audit_routes` (`tests/run_tests.gd`).

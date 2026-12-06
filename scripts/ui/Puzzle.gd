@@ -1176,6 +1176,19 @@ func _show_brief() -> void:
 func _beads_text(beads: Array) -> String:
 	if beads.is_empty():
 		return "nothing"
+	if level.is_bits():
+		# a row of bits reads as the bits themselves: 1001 0111
+		var rows := PackedStringArray()
+		for b in beads:
+			var bead := b as Bead
+			if not bead.is_row():
+				rows.append(bead.describe())
+				continue
+			var word := ""
+			for c in bead.cells:
+				word += str(c["v"])
+			rows.append(word)
+		return ", ".join(rows)
 	var parts := PackedStringArray()
 	for b in beads:
 		parts.append((b as Bead).describe())

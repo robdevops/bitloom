@@ -15,7 +15,14 @@ def write(pack, fname, d):
         json.dump(d, f, indent=2, ensure_ascii=False)
         f.write("\n")
 
-def gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=None, chip=None, pack="gates"):
+def check_row(r, fn, n_in, n_out):
+    """One hidden check: a single row the puzzle does not show, with its right answer."""
+    out = fn(*[int(c) for c in r])
+    out = out if isinstance(out, tuple) else (out,)
+    cells = [str(v) for v in out]
+    return {"source": [r if n_in > 1 else r[0]], "goal": [cells if n_out > 1 else cells[0]]}
+
+def gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=None, chip=None, pack="gates", checks=None, shortcut_note=None):
     src = [r if len(inputs) > 1 else r[0] for r in rows]
     goal = []
     for r in rows:
@@ -28,7 +35,9 @@ def gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn,
     write(pack, fname, {
         "id": n, "pack": pack, "title": title, "concept": concept, "brief": brief, **({"table": table} if table else {}), "hint": hint,
         "inputs": inputs, "outputs": outputs, "source": src, "goal": goal, "tools": tools,
-        "stars": stars, "new_blocks": new, **({"chip": chip} if chip else {}), "solution": {"blocks": blocks, "wires": wires}})
+        "stars": stars, "new_blocks": new, **({"chip": chip} if chip else {}),
+        **({"checks": [check_row(r, fn, len(inputs), len(outputs)) for r in checks], "shortcut_note": shortcut_note} if checks else {}),
+        "solution": {"blocks": blocks, "wires": wires}})
 
 T2 = table(2)
 T3 = table(3)
@@ -375,8 +384,8 @@ def num(*b):
         v = v * 2 + x
     return v
 
-def mill_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=None):
-    gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=table, pack="mill")
+def mill_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=None, checks=None, shortcut_note=None):
+    gate_level(n, fname, title, concept, brief, hint, inputs, outputs, rows, fn, tools, stars, new, blocks, wires, table=table, pack="mill", checks=checks, shortcut_note=shortcut_note)
 
 def mill_table(heads, outs_n, rows, fn, extra_head, extra):
     """Truth table rows plus one plain-number column, e.g. '2 + 3 = 5'."""
@@ -400,7 +409,8 @@ mill_level(1, "01_place_value.json", "Place Value", "Reading a binary number",
   table={**mill_table(["A1", "A0", "Z", "T"], 2, T2, lambda a1, a0: (1 - (a1 | a0), a1 & a0), "number", lambda a1, a0: str(num(a1, a0))),
          "caption": "A1 is worth 2 and A0 is worth 1. Z = is it zero? T = is it three?"})
 
-R2 = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 1), (1, 2), (2, 2), (3, 1), (2, 3), (3, 3)]]
+# (1 + 3 is there so that S2 is not just a copy of A1 in every row)
+R2 = [bits(a, 2) + bits(b, 2) for a, b in [(0, 0), (1, 1), (1, 2), (1, 3), (2, 2), (3, 1), (2, 3), (3, 3)]]
 def add2(a1, a0, b1, b0):
     return tuple(int(c) for c in bits(num(a1, a0) + num(b1, b0), 3))
 
@@ -416,6 +426,10 @@ mill_level(2, "02_two_columns.json", "Two Columns", "Adding 2-bit words",
          "caption": "A is the number A1 A0, B is B1 B0, and the answer is S2 S1 S0."})
 
 R4 = [bits(a, 4) + bits(b, 4) for a, b in [(1, 1), (3, 5), (7, 1), (9, 6), (15, 15), (1, 3)]]
+# Six sums out of 256 cannot pin an adder down: wirings that reuse an input in
+# the wrong column fit all six. These sums are checked too, out of sight; with
+# them no circuit from this toolbar passes unless it adds every pair.
+R4_HIDDEN = [bits(a, 4) + bits(b, 4) for a, b in [(9, 7), (4, 13), (10, 5), (6, 11)]]
 def add4(*b):
     return tuple(int(c) for c in bits(num(*b[:4]) + num(*b[4:]), 5))
 
@@ -431,7 +445,9 @@ mill_level(3, "03_ripple_carry.json", "Ripple Carry", "Adding 4-bit words",
    ["src", 0, "b4", 0], ["src", 4, "b4", 1], ["b3", 0, "b4", 2], ["b4", 1, "goal", 1], ["b4", 0, "goal", 0]],
   table={"heads": ["A", "B", "A + B"], "outs": [2],
          "rows": [["".join(r[:4]), "".join(r[4:]), "%d + %d = %d" % (num(*map(int, r[:4])), num(*map(int, r[4:])), num(*map(int, r[:4])) + num(*map(int, r[4:])))] for r in R4],
-         "caption": "A is A3 A2 A1 A0 and B is B3 B2 B1 B0. The answer has five bits, S4 to S0."})
+         "caption": "A is A3 A2 A1 A0 and B is B3 B2 B1 B0. The answer has five bits, S4 to S0."},
+  checks=R4_HIDDEN,
+  shortcut_note="This circuit gets these six sums right, but not every sum. Each column must add its own two bits and the carry from the column on its right.")
 
 def inc3(a2, a1, a0):
     return tuple(int(c) for c in bits(num(a2, a1, a0) + 1, 4))
@@ -504,7 +520,8 @@ mill_level(7, "07_same_number.json", "Same Number?", "Comparing",
   table={**mill_table(["A1", "A0", "B1", "B0", "E"], 1, RE, eq2, "A = B?", lambda a1, a0, b1, b0: "%d = %d? %s" % (num(a1, a0), num(b1, b0), "yes" if (a1, a0) == (b1, b0) else "no")),
          "caption": "E = equal."})
 
-RU = [[str(s)] + bits(a, 2) + bits(b, 2) for s, a, b in [(0, 1, 1), (0, 2, 1), (0, 3, 2), (1, 3, 1), (1, 2, 2), (1, 1, 2), (1, 0, 1), (0, 0, 3), (0, 3, 1), (0, 1, 0)]]
+# (2 + 0 is there because with 1 + 1 in its place a wrong wiring that reuses inputs fits every row)
+RU = [[str(s)] + bits(a, 2) + bits(b, 2) for s, a, b in [(0, 2, 0), (0, 2, 1), (0, 3, 2), (1, 3, 1), (1, 2, 2), (1, 1, 2), (1, 0, 1), (0, 0, 3), (0, 3, 1), (0, 1, 0)]]
 def unit(s, a1, a0, b1, b0):
     a, b = num(a1, a0), num(b1, b0)
     return tuple(int(c) for c in bits((a - b if s else a + b) % 4, 2))

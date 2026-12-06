@@ -180,6 +180,101 @@
     5
   ],
   "new_blocks": [],
+  "checks": [
+    {
+      "source": [
+        [
+          "1",
+          "0",
+          "0",
+          "1",
+          "0",
+          "1",
+          "1",
+          "1"
+        ]
+      ],
+      "goal": [
+        [
+          "1",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "source": [
+        [
+          "0",
+          "1",
+          "0",
+          "0",
+          "1",
+          "1",
+          "0",
+          "1"
+        ]
+      ],
+      "goal": [
+        [
+          "1",
+          "0",
+          "0",
+          "0",
+          "1"
+        ]
+      ]
+    },
+    {
+      "source": [
+        [
+          "1",
+          "0",
+          "1",
+          "0",
+          "0",
+          "1",
+          "0",
+          "1"
+        ]
+      ],
+      "goal": [
+        [
+          "0",
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      ]
+    },
+    {
+      "source": [
+        [
+          "0",
+          "1",
+          "1",
+          "0",
+          "1",
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "goal": [
+        [
+          "1",
+          "0",
+          "0",
+          "0",
+          "1"
+        ]
+      ]
+    }
+  ],
+  "shortcut_note": "This circuit gets these six sums right, but not every sum. Each column must add its own two bits and the carry from the column on its right.",
   "solution": {
     "blocks": [
       {

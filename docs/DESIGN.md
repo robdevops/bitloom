@@ -200,7 +200,7 @@ Backlog:
   "tools":  {"if": 1, "sort": 1},        // available blocks and counts
   "options": {"if": ["odd", "even"]},    // optional parameter override
   "stars":  [4, 5],                      // max blocks for 3★ and for 2★
-  "checks": [{"source": [...], "goal": [...]}], // optional, Coding: hidden lists the circuit must also get right
+  "checks": [{"source": [...], "goal": [...]}], // optional, Coding and bit puzzles: hidden lists (or rows) the circuit must also get right
   "shortcut_note": "...",                // optional: tailored words for the shortcut card
   "sums": "...",                         // optional: a worked-sums paragraph shown under the truth table
   "new_blocks": ["sort"],                // the ? button glows until the player reads about these
@@ -220,7 +220,8 @@ A circuit that matches the goal without being the general solution is a **shortc
 
 1. **The three-star answer is the general one.** In the reference solution each input is used only as a signal: a switch feeds a relay's coil or a transistor's gate, never the lamp's own loop, and no two inputs are joined together. Ask: would this circuit still work if A and B came from other gates instead of switches? For a Coding level, ask: would it still work on a different list?
 2. **Every shortcut is a real shortcut.** Anything a level's `require`, the switch rule or a hidden `checks` list turns away must fail that same question. If a smaller answer passes it, it is not a shortcut: lower the star target or change the level instead. A check must never turn away a circuit that is right for every list.
-3. **A known shortcut gets a tailored explanation.** When we find a way to match a puzzle's goal that misses its concept, the puzzle gets a `shortcut_note`: one or two plain sentences, shown on the shortcut card, that say what the trick leans on and what the general solution needs. The stock wording is only a fallback. On Coding levels the card also shows the hidden list the circuit got wrong, what it made and what was wanted.
+3. **A known shortcut gets a tailored explanation.** When we find a way to match a puzzle's goal that misses its concept, the puzzle gets a `shortcut_note`: one or two plain sentences, shown on the shortcut card, that say what the trick leans on and what the general solution needs. The stock wording is only a fallback. Where a hidden check caught it (Coding levels, and Ripple Carry in the Number Mill) the card also shows the hidden list or row the circuit got wrong, what it made and what was wanted.
 4. **No spare parts.** The toolbar holds exactly what the reference answer uses. An exception needs its reason listed in `SPARE` in `tests/run_tests.gd`.
 5. **Stars.** Three: the general solution at or under the target count. Two: a few over (`stars[1]`). One: well over. A shortcut earns none.
-6. **Run the tests.** `_test_general_solutions` checks points 1 and 4 for every puzzle, and that each reference answer earns three stars, passes every hidden check and is not marked as a shortcut.
+6. **Search the whole toolbar.** In Logic Gates, the Number Mill and Memory any signal can be used any number of times, so rows that looked enough can be fitted by a wrong wiring. After changing a puzzle's rows, parts or the wiring rules there, run `tools/audit/` (see its README): no circuit may pass the shown rows and be wrong elsewhere. Add a shown row if the strip has room, a hidden `checks` row if not.
+7. **Run the tests.** `_test_general_solutions` checks points 1 and 4 for every puzzle, and that each reference answer earns three stars, passes every hidden check and is not marked as a shortcut.

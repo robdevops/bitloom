@@ -934,6 +934,30 @@ func _ready() -> void:
 	await _wait_finished(pp)
 	print("CHECK Ripple Carry solves: ", pp._state == "won")
 	await _shot("29s_ripple_won")
+	# with free fan-out, three chips that reuse inputs fit all six shown sums;
+	# the hidden sums catch it and the card shows one it gets wrong
+	main.show_puzzle(nm0 + 2)
+	await _wait(0.9)
+	pp = main.current
+	pp._close_dialog()
+	var rcg: CircuitGraph = pp.level.new_graph()
+	rcg.add_block("ha", "", Vector2(-330, 120), "c0")
+	rcg.add_block("add", "", Vector2(-60, 260), "c1")
+	rcg.add_block("add", "", Vector2(240, 400), "c2")
+	for rw in [["src", 0, "c0", 0], ["src", 4, "c0", 1], ["src", 0, "c1", 0], ["src", 2, "c1", 1], ["src", 3, "c1", 2],
+			["src", 2, "c2", 0], ["src", 6, "c2", 1], ["src", 7, "c2", 2],
+			["src", 4, "goal", 0], ["c1", 0, "goal", 1], ["src", 6, "goal", 2], ["c2", 1, "goal", 3], ["c0", 1, "goal", 4]]:
+		rcg.connect_ports(rw[0], rw[1], rw[2], rw[3])
+	pp.graph = rcg
+	pp.stage.setup(pp.level, rcg)
+	pp._refresh_tools()
+	await _wait(0.4)
+	pp._on_run()
+	await _wait_finished(pp)
+	await _wait(0.8)
+	print("CHECK Ripple Carry: a circuit that only fits the six shown sums is not a pass: ", pp._state == "done" and pp._result.get("shortcut", "") == "check" and pp._win_banner != null)
+	await _shot("29s2_ripple_shortcut_card")
+	pp._dismiss_win_banner()
 	pp = await _open_solved(nm0 + 7) # Add or Subtract
 	pp._show_brief()
 	await _wait(0.6)

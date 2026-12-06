@@ -133,7 +133,7 @@ def reg(st, d, l):
 level(9, "09_load_and_hold.json", "Load and Hold", "A register",
   "A register is a memory cell with a load button. D is the Data, L means Load. When L is 1, the register takes in D at the end of the tick. When L is 0, it holds on to what it has. Q is what it's holding. A processor keeps the numbers it's working on in registers, and loads a new one only when an instruction says so.",
   "Feed the {dff}'s D from (D {and} L) {or} (Q {and} {not} L). L is used twice, so run two wires from it. Q goes to the GOAL, and back into the second {and}.",
-  ["D", "L"], ["Q"], ["11", "00", "10", "01", "00", "10", "11", "00"], reg,
+  ["D", "L"], ["Q"], ["11", "00", "01", "01", "00", "10", "11", "00"], reg,
   {"dff": 1, "and": 2, "or": 1, "not": 1}, 5, [],
   [blk("b1", "and", -200, 160), blk("b2", "not", 100, 120),
    blk("b3", "and", 100, 260), blk("b4", "or", -60, 360), blk("b5", "dff", -60, 480)],

@@ -136,6 +136,32 @@ func _test_fanout() -> void:
 			["b4", 0, "b5", 0], ["b3", 0, "b6", 0], ["b5", 0, "b6", 1], ["b6", 0, "goal", 0]]})
 	_check(LevelData.solved(xor_lv.run(old)), "fan-out: an old saved board with Branch parts still runs")
 	_check(xor_lv.star_rating(old.scored_blocks().size()) == 1, "fan-out: the old six-part answer now scores one star")
+	# Reusing an input is free now, so wrong wirings that used to be impossible
+	# can be built. Each of these fitted every row before its puzzle was changed.
+	var two := LevelData.load_file(LevelData.MILL_PACK[1])
+	var copy_a1 := _circuit(two, [["h", "ha", ""], ["a", "add", ""]],
+		[["src", 1, "h", 0], ["src", 3, "h", 1], ["src", 0, "a", 0], ["src", 2, "a", 1], ["h", 0, "a", 2],
+		["h", 1, "goal", 2], ["a", 1, "goal", 1], ["src", 0, "goal", 0]])
+	_check(not two.run(copy_a1)["success"], "fan-out: Two Columns turns away A1 wired straight to S2")
+	var ripple := LevelData.load_file(LevelData.MILL_PACK[2])
+	var three_chips := _circuit(ripple, [["c0", "ha", ""], ["c1", "add", ""], ["c2", "add", ""]],
+		[["src", 0, "c0", 0], ["src", 4, "c0", 1], ["src", 0, "c1", 0], ["src", 2, "c1", 1], ["src", 3, "c1", 2],
+		["src", 2, "c2", 0], ["src", 6, "c2", 1], ["src", 7, "c2", 2],
+		["src", 4, "goal", 0], ["c1", 0, "goal", 1], ["src", 6, "goal", 2], ["c2", 1, "goal", 3], ["c0", 1, "goal", 4]])
+	var rip := ripple.run(three_chips)
+	_check(rip["success"] and rip.get("shortcut", "") == "check" and not LevelData.solved(rip), "fan-out: Ripple Carry's hidden sums catch a three-chip circuit that fits the six shown")
+	_check(ripple.checks.size() == 4 and ripple.shortcut_note != "", "fan-out: Ripple Carry has hidden sums and its own note")
+	var unit := LevelData.load_file(LevelData.MILL_PACK[7])
+	var wrong_carry := _circuit(unit, [["x1", "xor", ""], ["x2", "xor", ""], ["a1", "add", ""], ["a2", "add", ""]],
+		[["src", 1, "x1", 0], ["src", 2, "x1", 1], ["src", 2, "x2", 0], ["src", 4, "x2", 1],
+		["src", 0, "a1", 0], ["src", 4, "a1", 1], ["x1", 0, "a1", 2],
+		["src", 4, "a2", 0], ["x2", 0, "a2", 1], ["a1", 0, "a2", 2], ["a2", 0, "goal", 0], ["x2", 0, "goal", 1]])
+	_check(not unit.run(wrong_carry)["success"], "fan-out: Add or Subtract turns away a carry worked out from the wrong bits")
+	var reg := LevelData.load_file(LevelData.MEMORY_PACK[8])
+	var no_load := _circuit(reg, [["a", "and", ""], ["n", "not", ""], ["c", "and", ""], ["o", "or", ""], ["f", "dff", ""]],
+		[["src", 0, "a", 0], ["o", 0, "a", 1], ["src", 0, "n", 0], ["n", 0, "c", 0], ["f", 0, "c", 1],
+		["a", 0, "o", 0], ["c", 0, "o", 1], ["src", 0, "f", 0], ["o", 0, "goal", 0]])
+	_check(not reg.run(no_load)["success"], "fan-out: Load and Hold turns away a circuit that never looks at L")
 
 
 ## The board: a used output starts another wire in the gate packs only.

@@ -272,7 +272,7 @@ func _bead_r() -> float:
 
 func wire_pts(i: int) -> PackedVector2Array:
 	var w: Dictionary = graph.wires[i]
-	return Art.wire_points(port_pos(w["from"], false, w["fp"]), port_pos(w["to"], true, w["tp"]))
+	return Art.wire_points(port_pos(w["from"], false, w["fp"]), port_pos(w["to"], true, w["tp"]), 36, graph.fanout)
 
 
 # ------------------------------------------------------------------ nodes
@@ -1355,7 +1355,7 @@ func _draw_overlay() -> void:
 			a = _drag_wire["pos"]
 			if not hp.is_empty():
 				a = port_pos(hp["id"], false, hp["idx"])
-		var pts := Art.wire_points(a, b)
+		var pts := Art.wire_points(a, b, 36, graph.fanout)
 		ci.draw_polyline(pts, Color(0, 0, 0, 0.4), 11.0, true)
 		ci.draw_polyline(pts, Color(Art.ACCENT, 0.9), 6.0, true)
 		ci.draw_circle(_drag_wire["pos"], 9, Art.ACCENT, true, -1.0, true)
@@ -1374,7 +1374,7 @@ func _draw_overlay() -> void:
 		if not hp.is_empty():
 			loose = port_pos(hp["id"], hp["io"] == "in", hp["idx"])
 		if loose.distance_to(held) > PORT_R:
-			var pts := Art.wire_points(held, loose) if _tap_wire.has("from") else Art.wire_points(loose, held)
+			var pts := Art.wire_points(held, loose, 36, graph.fanout) if _tap_wire.has("from") else Art.wire_points(loose, held, 36, graph.fanout)
 			ci.draw_polyline(pts, Color(0, 0, 0, 0.4), 11.0, true)
 			ci.draw_polyline(pts, Color(Art.ACCENT, 0.9), 6.0, true)
 			if hp.is_empty():

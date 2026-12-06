@@ -83,6 +83,7 @@ scripts/autoload/ Game (levels, progress), Sfx (procedural audio)
 levels/logic/     01_hello_wire.json … 10_spreadsheet.json
 tests/            headless test suite
 tools/            screenshot / smoke-test driver
+tools/audit/      whole-toolbar search: does any wrong circuit fit a puzzle's rows?
 ```
 
 To add a level, write a JSON file (the format is in DESIGN.md §11), add its path to `LevelData.LOGIC_PACK`, `GATE_PACK` or `POWER_PACK`, and run the tests.
