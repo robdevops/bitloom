@@ -459,7 +459,7 @@ def neg3(a2, a1, a0):
     return tuple(int(c) for c in bits((8 - num(a2, a1, a0)) % 8, 3))
 
 mill_level(5, "05_below_zero.json", "Below Zero", "Negative numbers",
-  "Bits have no minus sign, so computers use a trick called two's complement to represent signed integers. This repurposes the leftmost bit (aka the most significant bit, or MSB) to have a negative weight. Take 101 for example: in a 3-bit word the MSB represents −4, and the other bits work as usual: −4 + 1 = −3. Another way of looking at it is to count down from 000: one step below zero wraps round to 111, so 111 means −1, 110 means −2, and so on down to 100, which is −4. To turn any number into its negative, flip every bit and add 1. Build that: Q is −A.",
+  "Bits have no minus sign, so computers use a trick called \"two's complement\" to represent what is known as a \"signed integer\". This repurposes the leftmost bit (aka the most significant bit, or MSB) to have a negative weight. Take 101 for example: in a 3-bit word the MSB represents −4, and the other bits work as usual: −4 + 1 = −3. Another way of looking at it is to count down from 000: one step below zero wraps round to 111, so 111 means −1, 110 means −2, and so on down to 100, which is −4. To turn any number into its negative, flip every bit and add 1. Build that: Q is −A.",
   "Flip all three bits with a {not} each. Then add 1 the same way as in Add One: the flipped A0 is the carry, and flipping it again gives Q0, which is just A0. So A0 goes two ways: straight to Q0, and through its {not} into a {ha} with flipped A1. A second {ha} adds flipped A2 and the first one's C. Leave the last C unwired.",
   ["A2", "A1", "A0"], ["Q2", "Q1", "Q0"], T3, neg3,
   {"not": 3, "ha": 2}, [5, 6], [],
