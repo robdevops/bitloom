@@ -1181,9 +1181,8 @@ func _show_win_banner(stars: int, used: int) -> void:
 	vb.add_child(sr)
 	var msg := "You used %d %s." % [used, level.part_word(used)]
 	if shortcut != "":
-		var need := int(level.require[shortcut])
-		msg = "Only %d %s: nicely efficient. But this solution will not work in every circumstance. %s Build the general solution, with %s, for three stars." % [
-			used, level.part_word(used), level.shortcut_why(shortcut), "a %s" % shortcut if need == 1 else "%d %ss" % [need, shortcut]]
+		msg = "It works with %d %s. But this solution will not work in every circumstance. %s Build the general solution, where each switch only works %s, for three stars." % [
+			used, level.part_word(used), level.shortcut_why(shortcut), "the coil of its own relay" if shortcut == "relay" else "the gate of its own transistor"]
 	elif stars < 3:
 		msg += " Can you do it with %d or fewer for three stars?" % level.stars[0]
 	else:

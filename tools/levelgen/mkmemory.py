@@ -150,7 +150,7 @@ def rise(st, a):
 level(10, "10_spot_the_rise.json", "Spot the Rise", "Edge detection",
   "A key held down should type one letter, not a hundred. Circuits solve that by spotting the edge: the one tick where a signal goes from 0 to 1. A is the signal coming in. Make Q give 1 only on the tick when A has just turned on, by comparing A now with A one tick ago, and 0 every other tick.",
   "{branch} A: one copy into a {dff} (that's A one tick ago), then {not} it. {and} the other copy of A with that.",
-  ["A"], ["Q"], ["0", "1", "1", "0", "0", "1", "0", "1"], rise,
+  ["A"], ["Q"], ["0", "1", "1", "1", "0", "0", "1", "0"], rise,
   {"dff": 1, "not": 1, "and": 1, "branch": 1}, 4, [],
   [blk("b1", "branch", -60, 60), blk("b2", "dff", 120, 180), blk("b3", "not", 120, 300), blk("b4", "and", -60, 420)],
   [["src", 0, "b1", 0], ["b1", 0, "b4", 0], ["b1", 1, "b2", 0], ["b2", 0, "b3", 0],

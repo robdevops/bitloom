@@ -101,9 +101,10 @@ func scored_blocks() -> Array:
 				grew = true
 	var out: Array = []
 	for id in user_blocks():
-		# With feedback (Memory) a gate that feeds the GOAL counts even with
-		# nothing wired into it: an unwired NOT is a constant 1 doing real work.
-		if (fwd.has(id) or allow_loops) and back.has(id):
+		# Everything that feeds the GOAL counts, even with nothing wired into
+		# it: an unwired NOT is a constant 1 doing real work, and no answer may
+		# be built for free from parts that never touch the INPUT.
+		if back.has(id):
 			out.append(id)
 	return out
 
@@ -345,7 +346,8 @@ func evaluate(source: Array, goal: Array, travel: Dictionary = {}) -> Dictionary
 				for item in ins[0]:
 					beads.append(insts[item["i"]]["bead"])
 					_absorb(insts, item, id)
-				var made := _measure(param, beads)
+				# with nothing wired in there is nothing to measure: no free 0
+				var made := _measure(param, beads) if wire_to(id, 0) >= 0 else null
 				if made != null:
 					insts.append(_inst(made, id, -1))
 					outs[0].append({"i": insts.size() - 1, "ready": _latest(ins[0]) + DELAY})

@@ -110,3 +110,11 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **No spare parts.** The toolbar holds exactly what the reference answer uses, so "use everything" and "do it the taught way" are the same instruction. Two puzzles keep spares because they have two real answers: Relay Room 9 (XOR) and Number Mill 6 (Take Away). Nine decoy parts were removed from Coding, Memory and Number Mill puzzles.
 - In peek mode the gold ring marks the step on the INPUT row only, not the GOAL row.
 - **A dim bulb glows like a lit one at half the brightness:** the same halo and the same light on nearby parts (`BlockNode.LIGHT_ENERGY`).
+
+## Fixes from the scoring audit (see docs/SCORING_AUDIT.md)
+
+- **A shortcut is judged by what each switch does**, not only by whether the lesson's part is on the board. On relay and transistor puzzles each switch must only work a coil or gate of its own (on either side of the coil). A switch in the lamp's loop, two switches on one coil, or idle relays added for show all score one star.
+- **The Memory solver works gates out in wiring order** (back from the GOAL, then each flip-flop's input), not placement order. The Gated Latch answer used to pass in only 138 of its 720 placement orders.
+- **Every part that feeds the GOAL is counted**, and a Measure with nothing wired in makes nothing, so no Coding answer can be built from parts that never touch the INPUT.
+- **Spot the Rise** now holds A on for three ticks, so circuits that merely pulse no longer pass.
+- **A short circuit turns only its own path red** (`short_wires` from the solver: everything with next to no resistance between + and −, dead ends cut off). Before, every wire on the board went red, which hid where the short was.

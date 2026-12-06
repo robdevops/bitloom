@@ -48,6 +48,41 @@ static func evaluate(g: CircuitGraph, level) -> Dictionary:
 		"insts": [], "dropped": 0, "unstable": any_unstable}
 
 
+## The order gates are worked out in: each after the gates that feed it,
+## walking back from the GOAL and then from each flip-flop's input, with loops
+## cut where they come round again. It follows the wiring alone, so the same
+## circuit gives the same answer whatever order its parts were placed in.
+static func _order(g: CircuitGraph, feed: Dictionary) -> Array:
+	var out: Array = []
+	var seen := {}
+	var roots: Array = [CircuitGraph.GOAL]
+	var n := 0
+	while n < roots.size():
+		_visit(g, feed, roots[n], seen, out, roots)
+		n += 1
+	for id in g.user_blocks(): # parts that reach neither the GOAL nor a flip-flop
+		if not seen.has(id) and g.blocks[id]["type"] != "dff":
+			out.append(id)
+	return out
+
+
+static func _visit(g: CircuitGraph, feed: Dictionary, id: String, seen: Dictionary, out: Array, roots: Array) -> void:
+	var n_in: int = g.n_goal if id == CircuitGraph.GOAL else BlockDefs.n_in(g.blocks[id]["type"])
+	for p in n_in:
+		var src: String = feed.get(_key(id, p), "")
+		if src == "":
+			continue
+		var from := src.get_slice(":", 0)
+		if from == CircuitGraph.SRC or seen.has(from) or not g.blocks.has(from):
+			continue
+		seen[from] = true
+		if g.blocks[from]["type"] == "dff":
+			roots.append(from) # its output is stored: its input is worked out later
+			continue
+		_visit(g, feed, from, seen, out, roots)
+		out.append(from)
+
+
 ## Which output port feeds each input port: "id:in" -> "id:out" key.
 static func _feeds(g: CircuitGraph) -> Dictionary:
 	var feed := {}
@@ -78,10 +113,11 @@ static func _tick(g: CircuitGraph, level, row: Array, bits: Dictionary, stored: 
 	var read := func(id: String, port: int) -> int:
 		var src: String = feed.get(_key(id, port), "")
 		return int(bits.get(src, 0)) if src != "" else 0
+	var order := _order(g, feed)
 	var unstable := true
 	for pass_n in MAX_PASSES:
 		var changed := false
-		for id in g.user_blocks():
+		for id in order:
 			var t: String = g.blocks[id]["type"]
 			var outs: Array = []
 			match t:

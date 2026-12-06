@@ -1,0 +1,76 @@
+# Scoring audit
+
+Every level was searched for other routes to the goal, through the game's own solvers (exhaustively wherever the toolbar is small enough), and each finding was rebuilt and re-run by a second, independent check. All 25 findings reproduced.
+
+The question asked of each level: is the three-star answer the general one, and does anything else pass that should not earn the same stars? See the checklist in `docs/DESIGN.md`.
+
+## Electronics (14 levels, 3 with findings)
+
+| Level | Finding | What was found | Status |
+|---|---|---|---|
+| Changeover | Different answer, same size | Nothing passes with fewer than 4 parts or without the relay. Of the 14 passing circuits the editor accepts, 6 use the NC relay (the reference and re-orderings) and 8 use a normally OPEN relay with a different idea. In the example, L1, the coil and switch A all run from + to one junction; L2 and the relay's contact both run from that junction to -. | Accepted: same size, uses the relay. |
+| No Moving Parts | Shortcut the game did not catch | The 2-part answer (switch + LED) is caught: 1 star. But "require" only counts that a transistor is wired in, not that it does anything. Of the 28 three-part circuits that pass and that the editor accepts, only 2 let the switch work the gate (the reference and its mirror with the LED on the plus side). | Fixed: the shortcut rule now checks what each switch does, not only that the part is present. |
+| Two Transistors | Shortcut the game did not catch | Circuits with 0 or 1 transistor are caught (6 three-part and 156 four-part circuits, all 1 star). But of the 4,635 five-part circuits that pass and that the editor accepts, all scored 3 stars, only 50 need both transistors, and only 26 of those keep the switches out of the lamp's loop. In 3,729 neither transistor does any work (each can be swapped for a wire or removed) and in 856 only one does. | Fixed: as above. |
+
+No other route found: First Light, Switch On, Dimmer, In a Row, Side by Side, Shortcut, Both Switches, Either Switch, One Way, Either Lamp, Inverter.
+
+## Relay Room (8 levels, 7 with findings)
+
+| Level | Finding | What was found | Status |
+|---|---|---|---|
+| AND from Relays | Shortcut the game did not catch | Passing circuits by class: 8 with no relay (3 parts), 1,236 with one relay (4 parts), and with two relays 16 strictly general (each switch only on its own coil, coil to minus), 20 where switches are pure signals but one coil is fed through the other relay's contact, and 280,538 where a switch sits in the lamp's loop. The 0- and 1-relay circuits are caught: two switches in a row with the lamp gives shortcut='relay', 1 star. But 'require' only counts relays that are wired in, so the same shortcut with two relays that. | Fixed: as above. |
+| OR from Relays | Shortcut the game did not catch | Passing circuits: 2 with no relay (two switches side by side, 3 parts), 244 with one relay, and with two relays 4 strictly general (the reference and re-wirings) against 49,752 with a switch in the lamp's loop. The no-relay circuit is caught (shortcut='relay', 1 star). The same circuit with two idle relay coils across the battery meets require relay=2 with 5 parts and gets 3 stars. | Fixed: as above. |
+| NAND from Relays | Shortcut the game did not catch | No circuit passes without a relay. 44 pass with one relay (4 parts): both switches in a row on one NC relay's coil. That is caught (shortcut='relay', 1 star), as expected. | Fixed: as above. |
+| NOR from Relays | Shortcut the game did not catch | No circuit passes without a relay. 12 pass with one relay (4 parts): both switches side by side on one NC relay's coil. Caught (shortcut='relay', 1 star). | Fixed: as above. |
+| Transistor NOT | Shortcut the game did not catch | The switch can stand in for the transistor: resistor to lamp, and the switch joins the lamp's wire straight to minus (3 parts). That is caught: shortcut='transistor', 1 star. With the transistor present, 2 circuits are strictly general (the reference and its mirror) and 45 are not: the switch still does the pulling down and the transistor is idle. | Fixed: as above. |
+| Transistor NAND | Shortcut the game did not catch | Shortcuts that are caught: 6 circuits with no transistor (two switches in a row pull the lamp's wire down, 4 parts, shortcut='transistor', 1 star) and 446 with one transistor (A on the gate, switch B in the pull-down path, 5 parts, 1 star because require is transistor=2). With two transistors, 8 circuits are strictly general (the reference and re-wirings) and 19,083 are not. Those all get 3 stars. | Fixed: as above. |
+| XOR from Relays | Three-star answer is not general | The reference (two NC relays, each switch's output feeding its own coil and also passing through the other relay's contact to the lamp) passes, has no shortcut flag (the level has no 'require'), count 5, 3 stars. The 'plain way' from the brief (four relays, switches only on coils) passes with count 7 and gets 2 stars. No general answer can reach 3 stars. | OPEN: owner decision. |
+
+No other route found: NOT from a Relay.
+
+## Logic Gates (10 levels, 1 with findings)
+
+| Level | Finding | What was found | Status |
+|---|---|---|---|
+| NAND Magic | Different answer, same size | Nothing passes with 4 or fewer. At 5 components there is one other idea (and its A/B mirror): invert only A, branch that NOT A instead of branching B, and compute nand(notA, nand(B, notA)). It is still an OR built purely from NANDs and still uses the NAND-as-NOT trick once, so it demonstrates the concept and is general. | Accepted: all NANDs, same size, general. |
+
+No other route found: Flip It, Both Keys, Either Way, Three Keys, Not Both, Odd One Out, Build an XOR, Half Adder, Full Adder.
+
+## Number Mill (8 levels, 2 with findings)
+
+| Level | Finding | What was found | Status |
+|---|---|---|---|
+| Take Away | Other | The search found exactly one 4-part circuit (the reference), no 5-part one, and seven 6-part ones; all are correct on all 16 inputs, so there is no shortcut and nothing smaller. The issue is which answer gets the top score. The method the brief teaches (flip A, add B, flip the answer) takes 6 parts and scores 2 stars. | OPEN: owner decision. |
+| Add or Subtract | Different answer, same size | Nothing with fewer than 6 parts passes, and all 10 passing wirings are correct on all 32 inputs, so the 10 shown rows are enough. Informational only: because the top column's carry out is discarded, the Sub flip on the left column can sit anywhere in that column. The search found 9 variants besides the reference: XOR Sub with A1 instead of B1, XOR it with the carry between the chips, or XOR it onto the Q1 output. | Accepted: same parts, same idea. |
+
+No other route found: Place Value, Two Columns, Ripple Carry, Add One, Below Zero, Same Number?.
+
+## Memory (10 levels, 3 with findings)
+
+| Level | Finding | What was found | Status |
+|---|---|---|---|
+| Gated Latch | Other | But the taught circuit only passes when its blocks happen to have been placed in a lucky order. SeqSolver evaluates gates in placement order, and this latch has a real hazard when E drops while Q is 1: if the OR (or the Q branch) is evaluated before the hold-AND has seen NOT E, the 1 is lost. Run through lvl.run, the exact reference wiring passes in only 138 of 720 placement orders and fails in 582. | Fixed: the Memory solver now works gates out in wiring order, so placement order no longer matters. |
+| Load and Hold | Different answer, same size | Nothing smaller passes and nothing passes without the flip-flop. One other 7-part family passes: the level 4 gated latch (feedback taken from the OR output, before the flip-flop) with the flip-flop tacked on after it. It behaves like a register on random inputs when it works, and scores 3 stars, but it inherits level 4's placement-order problem: it passes in only 1,134 of 5,040 placement orders. | Accepted: a real register; the solver fix makes it behave consistently. |
+| Spot the Rise | Shortcut the game did not catch | Nothing smaller passes. But three other 4-part circuits also pass with 3 stars and are not edge detectors; they pass only because the input never stays on for more than two ticks. The clearest (below) stores Q instead of A in the flip-flop, so Q = A and not (Q last tick): a key held down gives 1,0,1,0,. | Fixed: the pattern now holds A on for three ticks, so pulsing circuits fail. |
+
+No other route found: Stay On, Off Switch, SR Latch, One Tick Late, Two Ticks Late, Toggle, Count to Three.
+
+## Coding (21 levels, 9 with findings)
+
+| Level | Finding | What was found | Status |
+|---|---|---|---|
+| How Many? | Shortcut the game did not catch | From this level on the toolbox is open (all 17 coding blocks, unlimited) and no coding level has a "require", so every passing circuit gets at least 2 stars. Worst case: the answer is built without touching INPUT. A measure len() with nothing wired in emits a grey 0, and three maps turn it into 4. | Part fixed (no answers from parts that never touch INPUT). Position tricks OPEN. |
+| High Score | Shortcut the game did not catch | Two other single blocks pass and get the same 3 stars without max(): - slice [2:3] simply picks the third bead. - if green? YES picks the bead by its colour. Neither finds the highest score; they only work because of where and what colour the 31 is. | OPEN: owner decision. |
+| Add It Up | Shortcut the game did not catch | Worst case: the answer is built without touching INPUT. An unwired measure len() emits 0, and four maps turn it into 12. The game counts 0 blocks and awards 3 stars. | Part fixed, as How Many. Coincidence tricks OPEN. |
+| Slice | Shortcut the game did not catch | Slice [1:4] is the only 1-block answer, so 3 stars are safe. With 2 blocks the slice block can be skipped and the game gives 2 stars, which it describes as solved the general way: - counter first 1 NO -> counter first 3 YES. This is a real slice built from two counters and is general. | Accepted for now: the two-counter route is a fair general slice. |
+| Where Are They? | Shortcut the game did not catch | Among circuits where every block is fed from INPUT, the reference is the only answer of up to 2 blocks and enumerate cannot be avoided in up to 4. The unwired-block hole breaks this. Eleven blocks that are not connected to INPUT can manufacture the grey numbers 1, 2, 5 for free. | Fixed by the INPUT rule. |
+| No Repeats | Shortcut the game did not catch | Unique is the only 1-block answer, and no 2-block circuit avoids it, so 3 stars are safe. Seven 3-block circuits avoid unique and get 2 stars, which the game describes as solved the general way. All of them are position tricks that only work for this exact line of beads, for example taking positions 2 to 5 and re-interleaving them. | OPEN: owner decision. |
+| Comprehension | Shortcut the game did not catch | Two of the four 2-block answers replace the if with a split: the odd numbers happen to sit on every other position, so dealing the beads A, B, A, B separates them without asking whether they are odd. Both get 3 stars. The lesson is the filter half of a comprehension, and this skips it; it fails on any list where odd and even do not alternate. | OPEN: owner decision. |
+| Price List | Shortcut the game did not catch | With every block fed from INPUT, the reference is the only answer of up to 2 blocks. Worst case: the answer is built without touching INPUT. An unwired measure len() emits 0, and three maps turn it into 11. | Part fixed, as How Many. Count tricks OPEN. |
+| Class Act | Shortcut the game did not catch | Fourteen 3-block circuits pass, and none of them uses make, get or sort. Being under the 4-block target they all get 3 stars, beating the taught answer on count. They just drop the grey price beads and move the red bead to the end, for example with two ifs and a join. | OPEN: owner decision. |
+
+No other route found: Hello, Wire, Secret Message, Only Red, Reds First, Traffic Light, Backwards, Echo, Echo, Echo, Checkerboard, Rotate, Countdown, Spreadsheet, Level Up.
+
+Total: 71 levels.
+
+The exact circuits behind the fixed findings are kept as tests in `_test_audit_routes` (`tests/run_tests.gd`).

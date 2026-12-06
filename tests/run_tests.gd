@@ -505,8 +505,93 @@ func _test_general_solutions() -> void:
 		_check(general, name + ": each switch only works a coil or gate of its own (a general solution)")
 
 
+## A circuit from lists: blocks as [id, type, param], wires as [from, fp, to, tp].
+func _circuit(lvl: LevelData, blocks: Array, wires: Array) -> CircuitGraph:
+	var g := lvl.new_graph()
+	for b in blocks:
+		g.add_block(b[1], b[2], Vector2.ZERO, b[0])
+	for w in wires:
+		g.connect_ports(w[0], w[1], w[2], w[3])
+	return g
+
+
+func _permutations(items: Array) -> Array:
+	if items.size() <= 1:
+		return [items]
+	var out: Array = []
+	for i in items.size():
+		var rest := items.duplicate()
+		rest.remove_at(i)
+		for p in _permutations(rest):
+			out.append([items[i]] + p)
+	return out
+
+
+## Routes the level audit found (docs/SCORING_AUDIT.md), kept as tests.
+func _test_audit_routes() -> void:
+	var coils := [["src", 0, "s1", 0], ["src", 0, "s2", 0]]
+	# AND from Relays: the switches in the lamp's loop, with two relays wired in but idle
+	var r_and := LevelData.load_file(LevelData.RELAY_PACK[1])
+	var padded := _circuit(r_and, [["s1", "switch", "sw=A"], ["s2", "switch", "sw=B"], ["r1", "relay", "relay=NC"], ["r2", "relay", "relay=NC"], ["q", "bulb", "Q"]],
+		[["src", 0, "s1", 0], ["s1", 0, "s2", 0], ["s2", 0, "r1", 1], ["r1", 1, "r2", 1], ["r2", 1, "q", 0], ["q", 0, "goal", 0]])
+	var pr := r_and.run(padded)
+	_check(pr["success"] and pr.get("shortcut", "") == "relay", "audit: idle relays don't hide a switch in the lamp's loop")
+	# the same gate with each switch on the minus side of its coil is still general
+	var low := _circuit(r_and, [["s1", "switch", "sw=A"], ["s2", "switch", "sw=B"], ["r1", "relay", "relay=NO"], ["r2", "relay", "relay=NO"], ["q", "bulb", "Q"]],
+		[["src", 0, "r1", 0], ["r1", 0, "s1", 0], ["s1", 0, "goal", 0], ["src", 0, "r2", 0], ["r2", 0, "s2", 0], ["s2", 0, "goal", 0],
+		["src", 0, "r1", 1], ["r1", 1, "r2", 1], ["r2", 1, "q", 0], ["q", 0, "goal", 0]])
+	var lr := r_and.run(low)
+	_check(lr["success"] and not lr.has("shortcut"), "audit: a switch on the minus side of its own coil is general")
+	# NOR from Relays: both switches on one coil, a second relay idle
+	var r_nor := LevelData.load_file(LevelData.RELAY_PACK[4])
+	var one := _circuit(r_nor, [["s1", "switch", "sw=A"], ["s2", "switch", "sw=B"], ["r1", "relay", "relay=NC"], ["r2", "relay", "relay=NC"], ["q", "bulb", "Q"]],
+		coils + [["s1", 0, "r1", 0], ["s2", 0, "r1", 0], ["r1", 0, "goal", 0], ["src", 0, "r1", 1], ["r1", 1, "r2", 1], ["r2", 1, "q", 0], ["q", 0, "goal", 0]])
+	var nr := r_nor.run(one)
+	_check(nr["success"] and nr.get("shortcut", "") == "relay", "audit: two switches on one coil is a shortcut")
+	# Transistor NOT: the switch pulls the lamp's wire down itself, the transistor idle
+	var r_not := LevelData.load_file(LevelData.RELAY_PACK[5])
+	var sw_down := _circuit(r_not, [["s1", "switch", "sw=A"], ["res", "resistor", "r=2"], ["t1", "transistor", ""], ["q", "bulb", "Q"]],
+		[["src", 0, "res", 0], ["res", 0, "q", 0], ["q", 0, "goal", 0], ["res", 0, "s1", 0], ["s1", 0, "t1", 1], ["src", 0, "t1", 0], ["t1", 0, "goal", 0]])
+	var sr := r_not.run(sw_down)
+	_check(not sr["success"] or sr.get("shortcut", "") == "transistor", "audit: a switch doing the transistor's job is a shortcut")
+	# a short circuit names only the wires it runs along (a player's circuit:
+	# the switch joins + to a wire that runs past the bulb straight to -)
+	var shorted := _circuit(r_not, [["s", "switch", "sw=A"], ["q", "bulb", "Q"], ["res", "resistor", "r=2"], ["t", "transistor", ""]],
+		[["src", 0, "s", 0], ["src", 0, "q", 0], ["s", 0, "t", 0], ["s", 0, "res", 0], ["q", 0, "res", 0], ["q", 0, "goal", 0],
+		["res", 0, "t", 1], ["res", 0, "goal", 0], ["t", 0, "goal", 0]])
+	shorted.set_io(r_not)
+	var sm: Dictionary = PowerSolver.solve(shorted, r_not, {"A": 1})
+	var sw_ids: Array = sm.get("short_wires", [])
+	sw_ids.sort()
+	_check(sm["short"] and sw_ids == [0, 3, 4, 5], "short circuit: only the wires on the shorted path are marked")
+	var how_many := LevelData.load_file("res://levels/data/12_how_many.json")
+	var free := _circuit(how_many, [["b1", "measure", "len"], ["b2", "map", "+1"], ["b3", "map", "+1"], ["b4", "map", "x2"]],
+		[["b1", 0, "b2", 0], ["b2", 0, "b3", 0], ["b3", 0, "b4", 0], ["b4", 0, "goal", 0]])
+	_check(not how_many.run(free)["success"], "audit: no answer from parts that never touch the INPUT")
+	_check(free.scored_blocks().size() == 4, "audit: every part feeding the GOAL is counted")
+	# Gated Latch: the answer must not depend on the order the parts were placed in
+	var latch := LevelData.load_file(LevelData.MEMORY_PACK[3])
+	var parts: Array = latch.solution["blocks"]
+	var all_pass := true
+	for order in _permutations(range(parts.size())):
+		var d := {"blocks": [], "wires": latch.solution["wires"]}
+		for i in order:
+			d["blocks"].append(parts[i])
+		all_pass = all_pass and latch.run(CircuitGraph.from_dict(d))["success"]
+	_check(all_pass, "audit: the gated latch passes in every placement order")
+	# Spot the Rise: circuits that only pulse while a key is held are not edge detectors
+	var rise := LevelData.load_file(LevelData.MEMORY_PACK[9])
+	var pulse := _circuit(rise, [["b1", "and", ""], ["b2", "branch", ""], ["b3", "dff", ""], ["b4", "not", ""]],
+		[["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0], ["b2", 1, "b3", 0], ["b3", 0, "b4", 0], ["b4", 0, "b1", 1]])
+	_check(not rise.run(pulse)["success"], "audit: a pulsing circuit is not an edge detector")
+	var toggle := _circuit(rise, [["b1", "dff", ""], ["b2", "branch", ""], ["b3", "not", ""], ["b4", "and", ""]],
+		[["b1", 0, "b2", 0], ["b2", 0, "b3", 0], ["b3", 0, "b1", 0], ["b2", 1, "b4", 1], ["src", 0, "b4", 0], ["b4", 0, "goal", 0]])
+	_check(not rise.run(toggle)["success"], "audit: a free-running toggle is not an edge detector")
+
+
 func _test_saves() -> void:
 	_test_general_solutions()
+	_test_audit_routes()
 	# small screens shorten the relay's label
 	BlockDefs.compact = true
 	_check(BlockDefs.param_label("relay=NO")[0] == "NO" and BlockDefs.param_label("relay=NC")[0] == "NC", "compact: a relay shows NO and NC")

@@ -158,6 +158,45 @@ static func _key(id: String, is_input: bool, port: int) -> String:
 	return "%s:%s%d" % [id, "i" if is_input else "o", port]
 
 
+## The wires a short circuit runs along: the path from + to - that meets no
+## resistance (wires, closed switches and contacts, a transistor that is on).
+## Found by joining everything with next to no resistance and then cutting
+## off the dead ends, so side branches that carry nothing are left out.
+static func _short_wires(g: CircuitGraph, parts: Array) -> Array:
+	var edges: Array = [] # [terminal, terminal, wire index or -1 for a part]
+	for i in g.wires.size():
+		var w: Dictionary = g.wires[i]
+		var a := "+" if w["from"] == CircuitGraph.SRC else _key(w["from"], false, w["fp"])
+		var b := "-" if w["to"] == CircuitGraph.GOAL else _key(w["to"], true, w["tp"])
+		edges.append([a, b, i])
+	for part in parts:
+		if float(part[4]) <= CLOSED_OHMS * 2.0:
+			edges.append([part[2], part[3], -1])
+	var alive: Array = []
+	for e in edges:
+		alive.append(true)
+	var cut := true
+	while cut:
+		cut = false
+		var degree := {}
+		for k in edges.size():
+			if alive[k]:
+				for t in [edges[k][0], edges[k][1]]:
+					degree[t] = int(degree.get(t, 0)) + 1
+		for k in edges.size():
+			if not alive[k]:
+				continue
+			for t in [edges[k][0], edges[k][1]]:
+				if t != "+" and t != "-" and int(degree[t]) == 1:
+					alive[k] = false
+					cut = true
+	var out: Array = []
+	for k in edges.size():
+		if alive[k] and int(edges[k][2]) >= 0:
+			out.append(edges[k][2])
+	return out
+
+
 static func _find(uf: Dictionary, k: String) -> String:
 	if not uf.has(k):
 		uf[k] = k
@@ -218,6 +257,7 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 		for w in g.wires:
 			out["wire_v"].append(NAN)
 			out["wire_i"].append(SHORT_AMPS)
+		out["short_wires"] = _short_wires(g, parts)
 		return out
 
 	# number the unknown nodes (everything but + and -)
@@ -328,6 +368,8 @@ static func _solve_once(g: CircuitGraph, level, on: Dictionary, contact: Diction
 		var r := _find(uf, _key(w["from"], false, w["fp"]))
 		out["wire_v"].append(volt.call(r) if live.has(r) and (index.has(r) or r == plus or r == minus) else NAN)
 	out["wire_i"] = _wire_currents(g, parts, out["amps"], out["coil"], out["battery_i"])
+	if out["short"]:
+		out["short_wires"] = _short_wires(g, parts)
 	return out
 
 

@@ -324,7 +324,7 @@ func run(g: CircuitGraph, travel: Dictionary = {}) -> Dictionary:
 		res = SeqSolver.evaluate(g, self)
 	else:
 		res = g.evaluate(fresh_source(), goal, travel)
-	var lack := missing_part(g)
+	var lack := shortcut_part(g)
 	if lack != "" and res.get("success", false):
 		# right output without the part the lesson is about: a pass, but a
 		# shortcut (see star_rating)
@@ -342,6 +342,52 @@ func missing_part(g: CircuitGraph) -> String:
 				n += 1
 		if n < int(require[t]):
 			return t
+	return ""
+
+
+## The part a passing circuit takes a shortcut round, else "". It is a
+## shortcut when a required part is missing, or, on a puzzle about relays or
+## transistors, when a switch does more than signal. In the general solution
+## each switch only works a coil or gate of its own: it stands for a voltage
+## arriving from another gate. A switch in the lamp's own loop, two switches
+## on one coil, or one switch feeding another all fail that.
+func shortcut_part(g: CircuitGraph) -> String:
+	var lack := missing_part(g)
+	if lack != "":
+		return lack
+	var part := "relay" if require.has("relay") else ("transistor" if require.has("transistor") else "")
+	if part == "":
+		return ""
+	var worked := {} # coil or gate -> the switch that works it
+	for id in g.scored_blocks():
+		if g.blocks[id]["type"] != "switch":
+			continue
+		var high := true # the switch sits between + and the coils or gates it works
+		var low := true # or between a coil and -
+		var targets: Array = []
+		for w in g.wires:
+			if w["from"] == id:
+				var to_type: String = g.blocks[w["to"]]["type"] if g.blocks.has(w["to"]) else ""
+				if to_type in ["relay", "transistor"] and int(w["tp"]) == 0:
+					targets.append(w["to"])
+				else:
+					high = false
+				if w["to"] != CircuitGraph.GOAL:
+					low = false
+			elif w["to"] == id:
+				var from_type: String = g.blocks[w["from"]]["type"] if g.blocks.has(w["from"]) else ""
+				if from_type == "relay" and int(w["fp"]) == 0:
+					targets.append(w["from"])
+				else:
+					low = false
+				if w["from"] != CircuitGraph.SRC:
+					high = false
+		if not (high or low):
+			return part
+		for t in targets:
+			if worked.get(t, id) != id:
+				return part
+			worked[t] = id
 	return ""
 
 

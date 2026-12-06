@@ -890,6 +890,8 @@ func _short_fx(delta: float) -> void:
 		var w: Dictionary = graph.wires[i]
 		if w["from"] == CircuitGraph.SRC or w["to"] == CircuitGraph.GOAL:
 			hot.append(i)
+	if power_view.has("short_wires") and not (power_view["short_wires"] as Array).is_empty():
+		hot = power_view["short_wires"] # sparks only along the shorted path
 	if hot.is_empty():
 		return
 	for k in 9:
@@ -999,7 +1001,11 @@ func _draw() -> void:
 			is_hot = amps > 0.05 and not power_view.get("short", false)
 			if is_hot:
 				draw_polyline(pts, Color(Art.BEADS["on"], clampf(0.08 + amps * 0.12, 0.0, 0.3)), 16.0, true)
-			col = Art.WIRE.lerp(Art.BAD, 0.6) if power_view.get("short", false) and runner != null else Art.WIRE
+			# in a short circuit only the path the short runs along turns red
+			var shorted: bool = power_view.get("short", false) and runner != null
+			if shorted and power_view.has("short_wires"):
+				shorted = i in (power_view["short_wires"] as Array)
+			col = Art.BAD if shorted else Art.WIRE
 		elif level.is_memory() or peek >= 0:
 			# a wire carrying a 1 glows; an unstable tick turns the loop red
 			var wv: Array = bit_view.get("wire_v", [])
