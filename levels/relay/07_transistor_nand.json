@@ -3,7 +3,7 @@
   "pack": "relay",
   "title": "Transistor NAND",
   "concept": "The gate inside every chip",
-  "brief": "Put two transistors one after the other under a pull-up, and the lamp's wire is only pulled down to − when A and B are both on. That is a NAND gate, and it is the most important circuit in this game: every other gate, and so every computer, can be built from NANDs alone.",
+  "brief": "Put two transistors one after the other between the lamp's wire and −, under the same pull-up resistor as before. Only when A and B are both on do they make a path: the wire is pulled down to 0 V, the current bypasses the lamp and it goes dark. Otherwise the resistor holds the wire up at 4.5 V and the lamp stays lit. That is a NAND gate, and it is the most important circuit in this game: every other gate, and so every computer, can be built from NANDs alone.",
   "table": {
     "heads": [
       "A",

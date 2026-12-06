@@ -59,5 +59,50 @@
         0
       ]
     ]
-  }
+  },
+  "checks": [
+    {
+      "source": [
+        "b5",
+        "r3",
+        "g2",
+        "r7",
+        "r1"
+      ],
+      "goal": [
+        "k11"
+      ]
+    },
+    {
+      "source": [
+        "r3",
+        "r1",
+        "r5",
+        "r3",
+        "r7",
+        "r2",
+        "r4",
+        "r6"
+      ],
+      "goal": [
+        "k31"
+      ]
+    },
+    {
+      "source": [
+        "b3",
+        "g5",
+        "y2",
+        "g8",
+        "b7",
+        "g4",
+        "b1",
+        "g6"
+      ],
+      "goal": [
+        "k0"
+      ]
+    }
+  ],
+  "shortcut_note": "That makes 12 here, but it leans on this one list: how many beads it has, where the reds sit, or which numbers they carry. Let {if} red? pick out the red beads, then send only those into {measure} set to sum()."
 }

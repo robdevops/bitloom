@@ -3,7 +3,7 @@
   "pack": "power",
   "title": "In a Row",
   "concept": "Series circuits",
-  "brief": "Two bulbs one after the other are in series. The same current goes through both, and they share the battery's 6 volts: 3 volts each. Watch the volts drop along the wires. Both bulbs glow dimly. Tap a bulb to name it L1 or L2.",
+  "brief": "Two bulbs one after the other are in series. The same current goes through both, and they share the battery's 6 volts: 3 volts each. Ohm's law turned round gives the volts across a part: volts = amps × ohms. Here 0.5 A × 6 Ω = 3 V for each bulb. Watch the volts drop along the wires. Both bulbs glow dimly. Tap a bulb to name it L1 or L2.",
   "hint": "+ to {bulb} L1, L1 to {bulb} L2, L2 to −.",
   "battery": 6,
   "inputs": [],

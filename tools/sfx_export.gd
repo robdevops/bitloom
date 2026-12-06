@@ -24,6 +24,13 @@ func _init() -> void:
 	turn = sfx._mix(turn, sfx._detent(sfx.DETENT_END), 5 * 0.16 * sfx.CLICK_RATE / sfx.RATE)
 	sfx._add("demo_dial_turn", turn, sfx.CLICK_RATE)
 	(sfx._streams["demo_dial_turn"] as AudioStreamWAV).save_to_wav(out.path_join("demo_dial_turn.wav"))
+	# the three star notes as the card plays them, 0.35 s apart
+	var jingle := PackedFloat32Array()
+	for k in 3:
+		jingle = sfx._mix(jingle, sfx._marimba(sfx.STAR_NOTES[k], 0.42), k * 0.35)
+	sfx._add("demo_star_jingle", jingle)
+	(sfx._streams["demo_star_jingle"] as AudioStreamWAV).save_to_wav(out.path_join("demo_star_jingle.wav"))
 	print("wrote %d sounds to %s" % [sfx._streams.size(), out])
 	sfx.free()
 	quit()
+

@@ -1177,10 +1177,10 @@ func _draw_power_tags(ci: CanvasItem) -> void:
 		if not is_nan(across):
 			var i: float = coil.get(id, 0.0) if n.type == "relay" else amps.get(id, 0.0)
 			var reading := "%s V across · %s" % [_num(absf(across)), _amps(absf(i))]
-			if n.type in BlockDefs.LAMPS and not short:
-				# power = volts x amps (a closed switch's sliver of resistance is rounded away)
-				var watts := absf(across * i)
-				reading += " · %s W" % _num(roundf(watts) if absf(watts - roundf(watts)) < 0.12 else watts)
+			if (n.type in BlockDefs.LAMPS or n.type in ["resistor", "relay"]) and not short:
+				# power = volts x amps, for every part that turns current into
+				# light or heat, so the player can check the sum
+				reading += " · %s W" % _watts(absf(across * i))
 			lines.append(reading)
 		var y0: float = n.size.y * 0.5 - (lines.size() - 1) * 10.0
 		for k in lines.size():
@@ -1222,6 +1222,15 @@ func _draw_bit_tags(ci: CanvasItem) -> void:
 	if bit_view.get("unstable", false) and runner != null:
 		var a := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
 		_tag(ci, Vector2(size.x * 0.5, STRIP_H + 30), "NEVER SETTLES", Color(Art.BAD, 0.6 + 0.4 * a), 0)
+
+
+## Watts to check a sum against: 1.125, not 1.1. A closed switch's sliver of
+## resistance is rounded away, so 5.98 reads as 6.
+static func _watts(w: float) -> String:
+	if absf(w - roundf(w)) < maxf(0.012 * w, 0.0005):
+		return str(int(roundf(w)))
+	var t := "%.3f" % w if absf(w * 1000.0 - roundf(w * 1000.0)) < 0.01 else "%.2f" % w
+	return t.rstrip("0").rstrip(".")
 
 
 static func _num(v: float) -> String:

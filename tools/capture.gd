@@ -303,7 +303,15 @@ func _ready() -> void:
 	await _wait(0.3)
 	main.show_puzzle(Game.pack_start("power") + 1)
 	await _wait(0.8)
-	print("CHECK ? card opens only on first visit: ", main.current._dialog == null)
+	print("CHECK ? card opens again on an unsolved puzzle: ", main.current._dialog != null)
+	main.current._close_dialog()
+	await _wait(0.3)
+	var solved_i: int = Game.pack_start("power") + 1
+	Game.set_stars(solved_i, 3)
+	main.show_puzzle(solved_i)
+	await _wait(0.8)
+	print("CHECK ? card stays shut on a solved puzzle: ", main.current._dialog == null)
+	Game._stars.erase(solved_i)
 	main.show_puzzle(Game.pack_start("memory") + 1)
 	await _wait(0.8)
 	print("CHECK memory puzzle opens its ? card: ", main.current._dialog != null)
@@ -697,8 +705,8 @@ func _ready() -> void:
 	await _shot("29e_transistor_running")
 	await _wait_finished(pp)
 	print("CHECK No Moving Parts solves: ", pp._state == "won")
-	# a bare switch lights the lamp without the transistor: a pass, one star,
-	# and a card that says why it is not the general solution
+	# a bare switch lights the lamp without the transistor: not a pass:
+	# a card says why it is not the general solution
 	var scg: CircuitGraph = pp.level.new_graph()
 	scg.add_block("switch", "sw=A", Vector2(-120, 120), "s")
 	scg.add_block("led", "L1", Vector2(-60, 300), "l")
@@ -712,7 +720,7 @@ func _ready() -> void:
 	pp._on_run()
 	await _wait_finished(pp)
 	await _wait(0.8)
-	print("CHECK a shortcut passes with one star: ", pp._state == "won" and pp._result.get("shortcut", "") == "transistor" and pp.level.star_rating(2, true) == 1)
+	print("CHECK a shortcut is not a pass, and opens the hint: ", pp._state == "done" and pp._result.get("shortcut", "") == "transistor" and pp._win_banner != null and Game.hint_unlocked(pp.index))
 	await _shot("29f_shortcut_card")
 	pp._dismiss_win_banner()
 	# the gate left unwired is explained and marked

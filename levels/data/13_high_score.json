@@ -45,5 +45,48 @@
         0
       ]
     ]
-  }
+  },
+  "checks": [
+    {
+      "source": [
+        "g9",
+        "r40",
+        "b22"
+      ],
+      "goal": [
+        "r40"
+      ]
+    },
+    {
+      "source": [
+        "g14",
+        "p5",
+        "b33",
+        "r20",
+        "p18",
+        "y8",
+        "g27",
+        "y46"
+      ],
+      "goal": [
+        "y46"
+      ]
+    },
+    {
+      "source": [
+        "b52",
+        "y30",
+        "r6",
+        "p11",
+        "g19",
+        "r6",
+        "y30",
+        "g3"
+      ],
+      "goal": [
+        "b52"
+      ]
+    }
+  ],
+  "shortcut_note": "This only works because of where the 31 sits in this list, or what colour it is. The highest score can be anywhere and any colour, so use {measure} set to max(), which looks at every number."
 }

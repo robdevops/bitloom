@@ -16,6 +16,53 @@
   "goal": [
     "k4"
   ],
+  "checks": [
+    {
+      "source": [
+        "r",
+        "r",
+        "b",
+        "g",
+        "r",
+        "y",
+        "b",
+        "b"
+      ],
+      "goal": [
+        "k3"
+      ]
+    },
+    {
+      "source": [
+        "b",
+        "y",
+        "y",
+        "g",
+        "b",
+        "b",
+        "y"
+      ],
+      "goal": [
+        "k0"
+      ]
+    },
+    {
+      "source": [
+        "r",
+        "r",
+        "r",
+        "r",
+        "r",
+        "r",
+        "r",
+        "r"
+      ],
+      "goal": [
+        "k8"
+      ]
+    }
+  ],
+  "shortcut_note": "That count fits this one list, but it leans on where the beads sit or on how many there happen to be, so another list gives the wrong number. Let {if} red? pick out every red bead, then let {measure} set to len() count them.",
   "tools": {},
   "options": {},
   "stars": [

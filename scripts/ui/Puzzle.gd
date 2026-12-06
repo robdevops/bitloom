@@ -121,9 +121,9 @@ func _ready() -> void:
 		_maybe_peek_tip.call_deferred()
 
 
-## Every puzzle opens its ? card the first time it's visited.
+## A puzzle opens its ? card on every visit until it has been solved.
 func _wants_brief() -> bool:
-	return not Game.brief_seen(index)
+	return not Game.brief_seen(index) or Game.get_stars(index) == 0
 
 
 func _pad(sb: StyleBoxFlat, h: float, v: float) -> StyleBoxFlat:
@@ -191,7 +191,7 @@ func _draw() -> void:
 	var used := graph.scored_blocks().size()
 	var loose := graph.user_blocks().size() - used
 	var right := _btn_sound.position.x - 16.0
-	var stars := level.star_rating(used, _state == "won" and _result.has("shortcut")) if level.stars[0] < 99 else 3
+	var stars := level.star_rating(used, _state == "done" and _result.has("shortcut")) if level.stars[0] < 99 else 3
 	var info := "%s: %d" % [level.part_word().capitalize(), used]
 	if loose > 0:
 		info += "  (+%d not wired in)" % loose
@@ -344,9 +344,17 @@ func _set_state(s: String) -> void:
 
 func _on_finished() -> void:
 	_set_state("done")
-	if _result["success"]:
+	if _result["success"] and _result.has("shortcut"):
+		# the output matches, but not by the general solution: not a pass and
+		# not a failure. A card says why; the hint opens; the player builds on.
+		Game.unlock_hint(index)
+		_update_hint()
+		Sfx.play("almost")
+		_show_win_banner(0, graph.scored_blocks().size())
+		queue_redraw()
+	elif _result["success"]:
 		var n := graph.scored_blocks().size()
-		var stars := level.star_rating(n, _result.has("shortcut"))
+		var stars := level.star_rating(n)
 		Game.set_stars(index, stars)
 		Sfx.play("win")
 		stage.confetti()
@@ -539,7 +547,7 @@ func _transistor_problem() -> Dictionary:
 			continue
 		if graph.wire_to(id, 0) < 0:
 			return {"id": id, "label": "gate not wired",
-				"text": "The transistor's gate isn't wired. A transistor is a switch worked by voltage: while its gate (left socket) is joined to +, current can flow from 'in' to 'out'. Wire the gate to +%s." % via}
+				"text": "The transistor's gate isn't wired. A transistor is a switch worked by voltage: while the voltage on its gate (left socket) is high, current can flow from 'in' to 'out'. Wire the gate to +%s." % via}
 		if graph.wire_to(id, 1) < 0 or graph.wire_from(id, 0) < 0:
 			return {"id": id, "label": "in and out not in a loop",
 				"text": "The transistor's 'in' and 'out' aren't in a loop. The gate only works the switch; the lamp's current runs from + into 'in', out of 'out', and on to \u2212."}
@@ -971,7 +979,7 @@ func show_tutorial() -> void:
 		Game.first_time("peek") # it's in here, so no separate peek tip later
 		tips.insert(3, _peek_tip())
 	# a plain note above the Got it button: nothing here is timed or costs stars
-	tips.append({"text": "Knowledge is power. Take your time to understand the concepts. There is no clock, and hints cost nothing", "wrap": minf(520.0, size.x - 80.0), "box": Vector2(cx - 260, mid_y - 70)})
+	tips.append({"text": "Knowledge is power. We recommend not just satisfying the win conditions, but taking your time to understand the concepts. There is no clock, and hints cost nothing", "wrap": minf(520.0, size.x - 80.0), "box": Vector2(cx - 260, mid_y - 70)})
 	_tutorial = Tutorial.new()
 	add_child(_tutorial)
 	_tutorial.size = size
@@ -1122,6 +1130,8 @@ func _show_brief() -> void:
 		if level.table.has("caption"):
 			trow.add_child(Chips.rich(level.table["caption"], 17, Art.MUTED, 360))
 		vb.add_child(trow)
+	if level.sums != "":
+		vb.add_child(Chips.rich(level.sums, 18, Art.MUTED, 648))
 	for t in level.new_blocks:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
@@ -1162,6 +1172,16 @@ func _show_brief() -> void:
 ## Non-blocking result card over the board, with its own Next button (the
 ## Next in the top bar is unlocked too). A tap outside the card, or a new
 ## run, puts it away.
+## A short list of beads in words, for the shortcut card.
+func _beads_text(beads: Array) -> String:
+	if beads.is_empty():
+		return "nothing"
+	var parts := PackedStringArray()
+	for b in beads:
+		parts.append((b as Bead).describe())
+	return "[" + ", ".join(parts) + "]"
+
+
 func _show_win_banner(stars: int, used: int) -> void:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _pad(Art.stylebox(Art.PANEL, 22, Art.GOLD, 2, 18), 30, 18))
@@ -1174,34 +1194,41 @@ func _show_win_banner(stars: int, used: int) -> void:
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(vb)
 	var shortcut: String = _result.get("shortcut", "")
-	var title := _label("Clever shortcut!" if shortcut != "" else "Circuit complete!", 30, Art.TEXT, true)
+	var title := _label("It works, but\u2026" if shortcut != "" else "Circuit complete!", 30, Art.TEXT, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(title)
-	var sr := _StarRow.new()
-	sr.count = stars
-	sr.custom_minimum_size = Vector2(0, 80)
-	sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(sr)
+	if shortcut == "":
+		var sr := _StarRow.new()
+		sr.count = stars
+		sr.custom_minimum_size = Vector2(0, 80)
+		sr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(sr)
 	var msg := "You used %d %s." % [used, level.part_word(used)]
 	if shortcut != "":
-		msg = "It works with %d %s. But this solution will not work in every circumstance. %s Build the general solution, where each switch only works %s, for three stars." % [
-			used, level.part_word(used), level.shortcut_why(shortcut), "the coil of its own relay" if shortcut == "relay" else "the gate of its own transistor"]
+		msg = "The %s match the goal, but this solution will not work in every circumstance. " % ("lamps" if level.is_power() else "beads")
+		if _result.has("check"):
+			var c: Dictionary = _result["check"]
+			msg += "Given %s, it makes %s, where the goal would be %s. " % [_beads_text(c["source"]), _beads_text(c["output"]), _beads_text(c["goal"])]
+		msg += level.shortcut_why(shortcut)
 	elif stars < 3:
 		msg += " Can you do it with %d or fewer for three stars?" % level.stars[0]
 	else:
 		msg += " Perfectly efficient!"
-	if level.chip != "":
+	if shortcut != "":
+		pass
+	elif level.chip != "":
 		msg += " Your circuit is now a chip: a single %s chip that does all of this. You'll use it in the Number Mill." % BlockDefs.get_def(level.chip)["name"]
-	if Game.is_pack_end(index):
+	if shortcut == "" and Game.is_pack_end(index):
 		msg += " That's every puzzle in %s! Try another pack from the puzzle list." % LevelData.PACK_NAMES[level.pack]
-	var ml := _label(msg, 17, Art.MUTED, false, 460)
-	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ml := Chips.rich(msg, 17, Art.MUTED, 460, true)
 	vb.add_child(ml)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	var last := Game.is_pack_end(index)
-	var tweak := PillButton.make("Keep tweaking", "", Vector2(170, 52))
+	var tweak := PillButton.make("Keep building" if shortcut != "" else "Keep tweaking", "", Vector2(170, 52), Art.ACCENT if shortcut != "" else Art.PANEL_HI)
+	if shortcut != "":
+		tweak.text_color = Art.INK
 	tweak.font_size = 17
 	tweak.pressed.connect(_dismiss_win_banner)
 	var nxt := PillButton.make("Levels" if last else "Next", "levels" if last else "next", Vector2(150, 52), Art.ACCENT)
@@ -1209,7 +1236,8 @@ func _show_win_banner(stars: int, used: int) -> void:
 	nxt.font_size = 18
 	nxt.pressed.connect(_go_next)
 	row.add_child(tweak)
-	row.add_child(nxt)
+	if shortcut == "":
+		row.add_child(nxt)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 8)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1320,7 +1348,8 @@ class _StarRow extends Control:
 		var shown := int(t / 0.35)
 		if shown > _played and _played < count:
 			_played += 1
-			Sfx.play("star", 1.0 + 0.12 * _played)
+			# every pass rings its stars on the marimba: C, then E, then G
+			Sfx.play("star_%d" % _played)
 		queue_redraw()
 
 	func _draw() -> void:

@@ -123,6 +123,12 @@ func add_fail(i: int) -> void:
 	_save()
 
 
+## Opens the hint at once, as after a shortcut: the player is close.
+func unlock_hint(i: int) -> void:
+	_fails[i] = maxi(fails(i), HINT_AFTER)
+	_save()
+
+
 func hint_unlocked(i: int) -> bool:
 	return fails(i) >= HINT_AFTER
 

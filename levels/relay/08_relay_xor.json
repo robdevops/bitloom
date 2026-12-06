@@ -3,7 +3,7 @@
   "pack": "relay",
   "title": "XOR from Relays",
   "concept": "One or the other, not both",
-  "brief": "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path to the lamp for each. The plain way uses four relays: each path has two relay switch sides in a row, one normally open (NO) and one normally closed (NC). There is a neater way with only two relays, and it earns three stars. Early computers were rooms full of relays wired like this.",
+  "brief": "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path to the lamp for each. Each path has two relay switch sides in a row, one normally open (NO) and one normally closed (NC), so it takes four relays: two worked by A and two by B. Early computers were rooms full of relays wired like this.",
   "table": {
     "heads": [
       "A",
@@ -33,7 +33,7 @@
       ]
     ]
   },
-  "hint": "The plain way: {switch} A works two {relay} coils, and so does B. Path 1: + through an NO relay of A, then an NC relay of B, to {bulb} Q. Path 2: + through an NC relay of A, then an NO relay of B, to Q. Q to −. The neat way: a switch can feed more than its coil. Let A's own output be path 1, passing through B's NC relay to Q, and B's output be path 2, passing through A's NC relay.",
+  "hint": "{switch} A works two {relay} coils, and so does B. Path 1: + through an NO relay of A, then an NC relay of B, to {bulb} Q. Path 2: + through an NC relay of A, then an NO relay of B, to Q. Q to −.",
   "battery": 6,
   "inputs": [
     "A",
@@ -80,9 +80,13 @@
       "sw=B"
     ]
   },
+  "require": {
+    "relay": 1
+  },
+  "shortcut_note": "Here a switch does two jobs: it works a coil and it also carries the lamp's current. Inside a computer A and B are voltages arriving from other gates, and a voltage can only work a coil. Rebuild it so each switch only works relay coils: two for A and two for B.",
   "stars": [
-    5,
-    7
+    7,
+    8
   ],
   "new_blocks": [],
   "solution": {
@@ -91,36 +95,50 @@
         "id": "sa",
         "type": "switch",
         "param": "sw=A",
-        "x": -360,
-        "y": 60
+        "x": -420,
+        "y": 50
       },
       {
         "id": "sb",
         "type": "switch",
         "param": "sw=B",
-        "x": 200,
-        "y": 60
+        "x": 240,
+        "y": 50
       },
       {
-        "id": "ra",
+        "id": "a1",
         "type": "relay",
-        "param": "relay=NC",
-        "x": -450,
-        "y": 230
+        "param": "relay=NO",
+        "x": -470,
+        "y": 210
       },
       {
-        "id": "rb",
+        "id": "a2",
         "type": "relay",
         "param": "relay=NC",
-        "x": 110,
-        "y": 230
+        "x": -250,
+        "y": 210
+      },
+      {
+        "id": "b1",
+        "type": "relay",
+        "param": "relay=NC",
+        "x": 70,
+        "y": 210
+      },
+      {
+        "id": "b2",
+        "type": "relay",
+        "param": "relay=NO",
+        "x": 290,
+        "y": 210
       },
       {
         "id": "q",
         "type": "bulb",
         "param": "Q",
-        "x": -140,
-        "y": 400
+        "x": -90,
+        "y": 420
       }
     ],
     "wires": [
@@ -133,25 +151,25 @@
       [
         "sa",
         0,
-        "ra",
-        0
-      ],
-      [
-        "ra",
-        0,
-        "goal",
+        "a1",
         0
       ],
       [
         "sa",
         0,
-        "rb",
-        1
+        "a2",
+        0
       ],
       [
-        "rb",
-        1,
-        "q",
+        "a1",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "a2",
+        0,
+        "goal",
         0
       ],
       [
@@ -163,23 +181,59 @@
       [
         "sb",
         0,
-        "rb",
-        0
-      ],
-      [
-        "rb",
-        0,
-        "goal",
+        "b1",
         0
       ],
       [
         "sb",
         0,
-        "ra",
+        "b2",
+        0
+      ],
+      [
+        "b1",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "b2",
+        0,
+        "goal",
+        0
+      ],
+      [
+        "src",
+        0,
+        "a1",
         1
       ],
       [
-        "ra",
+        "a1",
+        1,
+        "b1",
+        1
+      ],
+      [
+        "b1",
+        1,
+        "q",
+        0
+      ],
+      [
+        "src",
+        0,
+        "a2",
+        1
+      ],
+      [
+        "a2",
+        1,
+        "b2",
+        1
+      ],
+      [
+        "b2",
         1,
         "q",
         0

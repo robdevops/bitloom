@@ -64,5 +64,47 @@
         0
       ]
     ]
-  }
+  },
+  "checks": [
+    {
+      "source": [
+        "y",
+        "y",
+        "r"
+      ],
+      "goal": [
+        "k5"
+      ]
+    },
+    {
+      "source": [
+        "r",
+        "r",
+        "y",
+        "g",
+        "r",
+        "y",
+        "r"
+      ],
+      "goal": [
+        "k16"
+      ]
+    },
+    {
+      "source": [
+        "g",
+        "y",
+        "g",
+        "y",
+        "y",
+        "y",
+        "r",
+        "g"
+      ],
+      "goal": [
+        "k13"
+      ]
+    }
+  ],
+  "shortcut_note": "That makes 11 here, but it leans on this one basket: how many fruits it holds, or a number built to land on 11. A bill depends on which fruits are in the basket, so let {lookup} give each fruit its price, then add the prices with {measure} set to sum()."
 }

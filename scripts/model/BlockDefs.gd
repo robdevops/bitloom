@@ -148,7 +148,7 @@ const DEFS := {
 	},
 	"transistor": {
 		"name": "Transistor", "inputs": ["gate", "in"], "outputs": ["out"], "cat": "control", "sub": "",
-		"desc": "A switch with no moving parts. When its gate (left socket) is joined to +, current can flow from 'in' to 'out'. The gate itself takes no current: it only senses the voltage. A relay does the same job with a magnet, but a transistor is tiny and fast. A computer chip holds billions of them.",
+		"desc": "A switch with no moving parts. While the voltage on its gate (left socket) is high, current can flow from 'in' to 'out'. The gate is insulated and takes no current: it only senses the voltage. A relay does the same job with a magnet, but a transistor is tiny and fast. A computer chip holds billions of them.",
 	},
 }
 

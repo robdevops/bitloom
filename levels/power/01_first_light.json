@@ -3,7 +3,7 @@
   "pack": "power",
   "title": "First Light",
   "concept": "A complete loop",
-  "brief": "Welcome to Electronics. The INPUT socket is the battery's + side and the GOAL socket is its − side. Current only flows around a complete loop (engineers say the circuit has continuity): out of +, through the parts, and back into −. Make a loop through the {bulb} to light it. The tags on the wires show volts: how hard the battery pushes. The tag on each part shows its resistance in ohms (Ω).",
+  "brief": "Welcome to Electronics. The INPUT socket is the battery's + side and the GOAL socket is its − side. Current only flows around a complete loop (engineers say the circuit has continuity): out of +, through the parts, and back into −. Make a loop through the {bulb} to light it. Think of water in pipes. The tags on the wires show volts: the pressure the battery pushes with. The tag on each part shows its resistance in ohms (Ω): how narrow a pipe it is.",
   "hint": "+ into the {bulb}, and the bulb out to −.",
   "battery": 6,
   "inputs": [],

@@ -185,8 +185,8 @@ func _test_parts() -> void:
 	bare.connect_ports(sw, 0, lamp, 0)
 	bare.connect_ports(lamp, 0, "goal", 0)
 	var br := l13.run(bare)
-	_check(br["success"] and br.get("shortcut", "") == "transistor", "a shortcut round the lesson's part passes, marked as a shortcut")
-	_check(l13.star_rating(2, true) == 1 and l13.star_rating(3) == 3 and l13.star_rating(9) == 2, "stars: 1 shortcut, 2 general, 3 general with nothing wasted")
+	_check(br["success"] and br.get("shortcut", "") == "transistor" and not LevelData.solved(br), "a shortcut round the lesson's part matches the goal but is not a pass")
+	_check(l13.star_rating(2, true) == 0 and l13.star_rating(3) == 3 and l13.star_rating(l13.stars[1]) >= 2 and l13.star_rating(99) == 1, "stars: none for a shortcut, 3 on target, 2 near it, 1 well over")
 	# two transistors in a row: AND
 	var l14 := _power_level(14)
 	var ag := CircuitGraph.from_dict(l14.solution)
@@ -466,10 +466,7 @@ func _old_save(version: int, stars: Dictionary, fails := {}, briefs := {}) -> Co
 ##    coil, a transistor's gate), and no two switches share one;
 ##  - the toolbar holds no part the reference answer doesn't use.
 ## SPARE lists the puzzles allowed spare parts, each for a stated reason.
-const SPARE := {
-	"res://levels/relay/08_relay_xor.json": "two answers: four relays (plain) or two (neat)",
-	"res://levels/mill/06_take_away.json": "two answers: flip-add-flip (six) or borrow (four)",
-}
+const SPARE := {}
 
 
 func _test_general_solutions() -> void:
@@ -487,6 +484,10 @@ func _test_general_solutions() -> void:
 				if int(lvl.tools[t]) < 99 and int(lvl.tools[t]) > int(used.get(t, 0)):
 					spare = t
 			_check(spare == "", "%s: no spare %s on the toolbar" % [name, spare])
+		if not lvl.checks.is_empty():
+			_check(LevelData.solved(lvl.run(sol)), name + ": the reference answer passes every hidden check")
+			_check(lvl.shortcut_note != "", name + ": a puzzle with hidden checks has its own shortcut note")
+			_check_tokens(lvl.shortcut_note, name + " shortcut note")
 		if lvl.require.is_empty():
 			continue
 		var res := lvl.run(sol)
@@ -903,6 +904,7 @@ func _test_levels() -> void:
 		_check(lvl.goal.size() > 0, name + ": has a goal")
 		_check_tokens(lvl.brief, name + " brief")
 		_check_tokens(lvl.hint, name + " hint")
+		_check_tokens(lvl.sums, name + " sums")
 	for t in BlockDefs.DEFS:
 		_check_tokens(BlockDefs.DEFS[t]["desc"], "desc of " + t)
 	var src := FileAccess.get_file_as_string("res://scripts/ui/Puzzle.gd")
@@ -1098,7 +1100,8 @@ func _test_level_samples() -> void:
 	var lr := l13.run(lg)
 	_check(lr["success"] and lr.get("shortcut", "") == "transistor", "samples: a loose required part does not count")
 	_check(l13.missing_part(CircuitGraph.from_dict(l13.solution)) == "", "samples: the wired-in transistor does count")
-	# relay XOR: the neat two-relay answer is allowed and is the 3-star one
+	# relay XOR: the two-relay answer lets a switch carry the lamp's current, so
+	# it is a shortcut with the puzzle's own note, not a pass
 	var r8 := LevelData.load_file(LevelData.RELAY_PACK[7])
 	var xg := r8.new_graph()
 	xg.add_block("switch", "sw=A", Vector2.ZERO, "sa")
@@ -1110,7 +1113,8 @@ func _test_level_samples() -> void:
 			["src", 0, "sb", 0], ["sb", 0, "rb", 0], ["rb", 0, "goal", 0], ["sb", 0, "ra", 1], ["ra", 1, "q", 0], ["q", 0, "goal", 0]]:
 		xg.connect_ports(w[0], w[1], w[2], w[3])
 	var xr := r8.run(xg)
-	_check(xr["success"] and r8.star_rating(xg.scored_blocks().size()) == 3, "samples: the two-relay XOR passes with three stars")
+	_check(xr["success"] and xr.get("shortcut", "") == "relay" and not LevelData.solved(xr), "samples: the two-relay XOR is a shortcut, not a pass")
+	_check(r8.shortcut_why("relay") == r8.shortcut_note and r8.shortcut_note.contains("two jobs"), "samples: the XOR shortcut card uses the puzzle's own note")
 	# Load and Hold: next = D OR NOT L has no hold loop and must fail
 	var m9 := _mem_level(9)
 	var hg := m9.new_graph()

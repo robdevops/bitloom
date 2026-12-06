@@ -3,7 +3,7 @@
   "pack": "power",
   "title": "No Moving Parts",
   "concept": "The transistor",
-  "brief": "A relay is a switch worked by a magnet. A {transistor} is a switch worked by voltage alone, with nothing that moves. It has three sockets: gate, in and out. While the gate is joined to +, current can flow from 'in' to 'out'. The gate takes no current of its own. Let switch A work the gate, and let the transistor switch the lamp.",
+  "brief": "A relay is a switch worked by a magnet, and its coil needs current for as long as it is on. A {transistor} is a switch worked by voltage alone, with nothing that moves. It has three sockets: gate, in and out. The gate is insulated from the rest and only senses voltage: while the voltage on it is high, current can flow from 'in' to 'out'. No current flows into the gate, apart from a brief trickle while it charges up each time it switches. That is why a chip uses most of its power when its transistors are switching, and why a phone warms up when it is working hard. Let switch A work the gate, and let the transistor switch the lamp.",
   "hint": "The signal: + to {switch} A, and A to the {transistor}'s gate. The lamp's loop: + to the transistor's 'in', its 'out' to the {led}, and the LED to −.",
   "battery": 6,
   "inputs": [

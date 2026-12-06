@@ -78,13 +78,21 @@ func _build() -> void:
 	_add("spawn", _tone(700, 1400, 0.08, "sine", 0.30))
 	_add("whoosh", _tone(180, 720, 0.32, "sine", 0.22, 0.85, 0.12))
 	_add("error", _mix(_tone(220, 200, 0.08, "square", 0.18), _tone(180, 165, 0.1, "square", 0.18), 0.1))
-	_add("star", _mix(_tone(1318, 1568, 0.22, "sine", 0.35), _tone(2637, 3136, 0.15, "sine", 0.10), 0.0))
+	# the stars: a three-note marimba jingle, do mi so, one note per star
+	for k in STAR_NOTES.size():
+		_add("star_%d" % (k + 1), _marimba(STAR_NOTES[k], 0.42))
 	var win := PackedFloat32Array()
 	var notes := [523.25, 659.25, 783.99, 1046.5]
 	for k in notes.size():
 		var n: float = notes[k]
 		win = _mix(win, _mix(_tone(n, n, 0.42, "tri", 0.30), _tone(n * 2.0, n * 2.0, 0.25, "sine", 0.10), 0.0), k * 0.09)
 	_add("win", win)
+	# the badly played recorder, three notes in a row, for the "It works,
+	# but..." card: right output, wrong idea
+	var almost := PackedFloat32Array()
+	for k in 3:
+		almost = _mix(almost, _flute(k), k * 0.35)
+	_add("almost", almost)
 	_build_scale()
 
 
@@ -223,6 +231,65 @@ func _tone(f0: float, f1: float, dur: float, wave: String, vol: float, noise := 
 			s = lerpf(s, rng.randf() * 2.0 - 1.0, noise)
 		var env := minf(1.0, t / attack) * pow(1.0 - k, 2.2)
 		buf[i] = s * env * vol
+	return buf
+
+
+## One note per star on the score card: C4, E4, G4.
+const STAR_NOTES := [261.63, 329.63, 392.0]
+
+
+## A marimba bar struck with a soft mallet. `wood` (0 to 1) makes it drier:
+## the note dies sooner and more of the sound is the mallet's knock on the
+## bar. A marimba bar's bright overtone is tuned two octaves up (4x).
+func _marimba(f: float, vol: float, wood := 0.7, bright := 4.0) -> PackedFloat32Array:
+	var dur := 0.6
+	var n := int(dur * RATE)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(f)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var body := sin(TAU * f * t) * exp(-t * lerpf(6.0, 13.0, wood))
+		var over := sin(TAU * f * bright * t) * exp(-t * lerpf(24.0, 45.0, wood)) * 0.3
+		var third := sin(TAU * f * 9.2 * t) * exp(-t * 90.0) * 0.1
+		# the knock: low-passed noise, the dull thud of wood
+		lp = lerpf(lp, rng.randf() * 2.0 - 1.0, 0.25)
+		var knock := lp * exp(-t * 160.0) * lerpf(0.3, 1.1, wood)
+		var fade := minf(1.0, (dur - t) / 0.03)
+		buf[i] = (body + over + third + knock) * minf(1.0, t / 0.0015) * fade * vol
+	return buf
+
+
+## A school recorder played badly, for a result that is nearly there:
+## breathy, each note starting flat and landing off pitch, an unsteady
+## wobble, and the last note overblown so it squeaks up an octave for a
+## moment before sagging flat.
+func _flute(k: int) -> PackedFloat32Array:
+	var f: float = [523.25, 659.25, 783.99][k] * [1.03, 0.965, 1.045][k]
+	var dur: float = [0.33, 0.33, 0.9][k]
+	var n := int(dur * RATE)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77 + k
+	var ph := 0.0
+	var lp := 0.0
+	var drift := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		drift = lerpf(drift, rng.randf() * 2.0 - 1.0, 0.0006)
+		var bend := -0.06 * exp(-t * 14.0) + 0.02 * sin(TAU * 5.3 * t) * minf(1.0, t / 0.15) + drift * 0.25
+		var squeak := 1.0 if k == 2 and t > 0.3 and t < 0.42 else 0.0
+		if k == 2 and t >= 0.42:
+			bend -= 0.05 * (t - 0.42) / 0.48
+		ph += f * pow(2.0, bend + squeak) / RATE
+		var tone := sin(TAU * ph) + 0.22 * sin(TAU * ph * 2.0) + 0.1 * sin(TAU * ph * 3.0)
+		lp = lerpf(lp, rng.randf() * 2.0 - 1.0, 0.35)
+		var breath := lp * (0.16 + 0.5 * exp(-t * 40.0))
+		var env := minf(1.0, t / 0.035) * minf(1.0, (dur - t) / 0.06)
+		buf[i] = (tone * 0.7 + breath) * env * (0.5 if squeak == 0.0 else 0.36)
 	return buf
 
 

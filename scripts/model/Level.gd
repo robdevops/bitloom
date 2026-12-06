@@ -161,6 +161,8 @@ var concept := ""
 var brief := ""
 ## Optional truth table for the ? card: {"heads": [...], "rows": [[...], ...]}.
 var table: Dictionary = {}
+## A worked-sums paragraph shown under the truth table on the puzzle's card.
+var sums: String = ""
 var hint := ""
 var source_specs: Array = []
 var goal_specs: Array = []
@@ -172,6 +174,13 @@ var options: Dictionary = {} # optional per-type override of param options
 ## Parts a solution must use, {type: how many}: the puzzle is about that part,
 ## even where a simpler circuit would light the same lamps.
 var require: Dictionary = {}
+## Extra lists a coding circuit must also get right: [{"source": [...],
+## "goal": [...]}]. They are not shown. A circuit that matches the shown
+## beads but fails one of these only fits this one list: a shortcut.
+var checks: Array = []
+## Tailored words for this puzzle's shortcut card: why the known way round
+## the lesson is not a general solution. Replaces the stock explanation.
+var shortcut_note: String = ""
 ## Gate House and Power Plant: names of the INPUT sockets (bits, or switches)
 ## and of the GOAL sockets (bits, or bulbs). One unnamed socket each otherwise.
 var inputs: Array = []
@@ -233,6 +242,7 @@ static func load_file(p: String) -> LevelData:
 	l.concept = d.get("concept", "")
 	l.brief = d.get("brief", "")
 	l.table = d.get("table", {})
+	l.sums = d.get("sums", "")
 	l.hint = d.get("hint", "")
 	l.source_specs = d.get("source", [])
 	l.goal_specs = d.get("goal", [])
@@ -251,6 +261,8 @@ static func load_file(p: String) -> LevelData:
 	l.new_blocks = d.get("new_blocks", [])
 	l.options = d.get("options", {})
 	l.require = d.get("require", {})
+	l.checks = d.get("checks", [])
+	l.shortcut_note = d.get("shortcut_note", "")
 	l.chip = d.get("chip", "")
 	l.solution = d.get("solution", {})
 	l.goal = []
@@ -324,12 +336,32 @@ func run(g: CircuitGraph, travel: Dictionary = {}) -> Dictionary:
 		res = SeqSolver.evaluate(g, self)
 	else:
 		res = g.evaluate(fresh_source(), goal, travel)
+	if not res.get("success", false):
+		return res
+	# Right output, but is it the general solution? A shortcut is not a pass:
+	# the card says why and the player keeps building (see solved()).
 	var lack := shortcut_part(g)
-	if lack != "" and res.get("success", false):
-		# right output without the part the lesson is about: a pass, but a
-		# shortcut (see star_rating)
+	if lack != "":
 		res["shortcut"] = lack
+	elif not (is_power() or is_memory()):
+		for c in checks:
+			var src: Array = []
+			for spec in c["source"]:
+				src.append(Bead.parse(spec))
+			var want: Array = []
+			for spec in c["goal"]:
+				want.append(Bead.parse(spec))
+			var cr: Dictionary = g.evaluate(src, want)
+			if not cr.get("success", false):
+				res["shortcut"] = "check"
+				res["check"] = {"source": src, "goal": want, "output": cr.get("output", [])}
+				break
 	return res
+
+
+## True when a run's result is a real pass: the right output, the general way.
+static func solved(res: Dictionary) -> bool:
+	return res.get("success", false) and not res.has("shortcut")
 
 
 ## The first required part the circuit doesn't use enough of, else "".
@@ -401,25 +433,33 @@ func param_options(t: String) -> Array:
 	return BlockDefs.param_options(t, _source_sample)
 
 
-## What the stars mean:
-##  1: solved, by any route (a shortcut that skips the lesson's part);
-##  2: solved the general way, with the part the lesson is about;
-##  3: the general way with nothing wasted (the target count or fewer).
+## What the stars mean. A shortcut is not a pass, so it earns none.
+##  3: the general solution with nothing wasted (the target count or fewer);
+##  2: the general solution with a few to spare;
+##  1: the general solution, well over the target.
 func star_rating(block_count: int, shortcut := false) -> int:
 	if shortcut:
-		return 1
-	return 3 if block_count <= stars[0] else 2
+		return 0
+	if block_count <= stars[0]:
+		return 3
+	return 2 if block_count <= stars[1] else 1
 
 
-## Why a shortcut round this part is not a general solution, for the win card.
+## Why a shortcut round this part is not a general solution, for the card.
 const SHORTCUT_WHY := {
-	"relay": "It works here because a switch can be wired in anywhere. Inside a computer a gate's inputs are voltages arriving from other gates, and a voltage can only work a relay's coil.",
-	"transistor": "It works here because a switch can be wired in anywhere. Inside a computer a gate's inputs are voltages arriving from other gates, and a voltage can only work a transistor's gate.",
+	"relay": "It works here because a switch can be wired in anywhere. Inside a computer a gate's inputs are voltages arriving from other gates, and a voltage can only work a relay's coil. Rebuild it so each switch only works the coil of its own relay.",
+	"transistor": "It works here because a switch can be wired in anywhere. Inside a computer a gate's inputs are voltages arriving from other gates, and a voltage can only work a transistor's gate. Rebuild it so each switch only works the gate of its own transistor.",
+	"check": "It fits this one list, not lists in general.",
 }
 
 
+## The puzzle's own tailored note if it has one, else the stock reason.
 func shortcut_why(part: String) -> String:
-	return SHORTCUT_WHY.get(part, "It skips the part this puzzle is about.")
+	if shortcut_note != "":
+		return shortcut_note
+	if SHORTCUT_WHY.has(part):
+		return SHORTCUT_WHY[part]
+	return "It gets there without the %s, which is what this puzzle is about." % BlockDefs.get_def(part).get("name", part)
 
 
 func tool_types() -> Array:

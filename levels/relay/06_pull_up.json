@@ -3,7 +3,7 @@
   "pack": "relay",
   "title": "Transistor NOT",
   "concept": "The pull-up",
-  "brief": "A {transistor} can only close a path, so how can it turn a lamp off? With a pull-up. Feed lamp Q from + through a 2 Ω {resistor}. A resistor only drops volts in step with the current through it: volts = amps × ohms. The lamp is 6 Ω, as in Dimmer, so the loop is 8 Ω and 0.75 A flows. The resistor drops 0.75 × 2 = 1.5 V, which leaves Q's wire at 4.5 V: lit. Now let the transistor join that same wire straight to −. When A switches the transistor on, the current takes that easy way down: 3 A flows, the resistor drops all 6 V, and nothing is left for the lamp. Engineers call the resistor a pull-up, because it holds the wire high until something pulls it low. It is also what stops this being a short circuit. This is how the first transistor chips made a NOT gate.",
+  "brief": "A {transistor} can only close a path, so how can it turn a lamp off? First power lamp Q: + to the lamp via a {resistor}, and the lamp to −. A plain wire in place of the resistor would work, but then the transistor could never turn the lamp off: joining + straight to − is just a short circuit, because the transistor passes it straight through like a switch. Then add a second path, from the resistor to − via the transistor. When A switches it on, the wire under the resistor drops to 0 V and the current bypasses the lamp. Engineers call it a pull-up resistor, because it pulls the wire's voltage up towards the 6 V of +, and they say the transistor pulls it down to 0 V. This is how the first transistor chips made a NOT gate.",
   "table": {
     "heads": [
       "A",
@@ -20,6 +20,7 @@
       ]
     ]
   },
+  "sums": "The sums. A 2 Ω resistor gives the battery's 6 V something to drop across. With A off, the lamp is 6 Ω, so 6 V ÷ 8 Ω = 0.75 A flows, the resistor drops 0.75 × 2 = 1.5 V, and Q's wire carries the remaining 4.5 V: lit. With A on, the resistor takes the whole 6 V: 6 ÷ 2 = 3 A.",
   "hint": "+ to the {resistor} (2 Ω), and the resistor to {bulb} Q, Q to −. From the resistor's bottom socket, a second wire into the {transistor}'s 'in', and its 'out' to −. Gate: + to {switch} A, A to the gate.",
   "battery": 6,
   "inputs": [

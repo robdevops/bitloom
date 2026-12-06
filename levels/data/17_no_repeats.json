@@ -53,5 +53,68 @@
         0
       ]
     ]
-  }
+  },
+  "checks": [
+    {
+      "source": [
+        "b",
+        "g",
+        "b",
+        "b",
+        "y",
+        "g",
+        "r",
+        "r"
+      ],
+      "goal": [
+        "b",
+        "g",
+        "y",
+        "r"
+      ]
+    },
+    {
+      "source": [
+        "y",
+        "r",
+        "p",
+        "o",
+        "p",
+        "c",
+        "g",
+        "b"
+      ],
+      "goal": [
+        "y",
+        "r",
+        "p",
+        "o",
+        "c",
+        "g",
+        "b"
+      ]
+    },
+    {
+      "source": [
+        "g",
+        "c",
+        "p",
+        "o",
+        "b",
+        "c",
+        "y",
+        "r"
+      ],
+      "goal": [
+        "g",
+        "c",
+        "p",
+        "o",
+        "b",
+        "y",
+        "r"
+      ]
+    }
+  ],
+  "shortcut_note": "This fits only this one line of beads: it leans on where each colour first turns up, or on there being exactly four colours. {unique} remembers every colour it has already let through, so it works on any list."
 }

@@ -17,6 +17,63 @@
     "g14",
     "p10"
   ],
+  "checks": [
+    {
+      "source": [
+        "y2",
+        "r5",
+        "r5",
+        "g8",
+        "b1",
+        "p4",
+        "o9"
+      ],
+      "goal": [
+        "r10",
+        "r10",
+        "b2",
+        "o18"
+      ]
+    },
+    {
+      "source": [
+        "r1",
+        "g3",
+        "b5",
+        "y7",
+        "p9",
+        "o3",
+        "r7",
+        "g5"
+      ],
+      "goal": [
+        "r2",
+        "g6",
+        "b10",
+        "y14",
+        "p18",
+        "o6",
+        "r14",
+        "g10"
+      ]
+    },
+    {
+      "source": [
+        "b2",
+        "g4",
+        "r6",
+        "y8",
+        "p3",
+        "o2",
+        "b6",
+        "g8"
+      ],
+      "goal": [
+        "p6"
+      ]
+    }
+  ],
+  "shortcut_note": "That fits this one list, but it leans on where the odd numbers sit or on how many there are, so another list comes out wrong. Let {if} odd? test every bead, then send its YES beads into {map} set to x * 2.",
   "tools": {},
   "options": {
     "if": [

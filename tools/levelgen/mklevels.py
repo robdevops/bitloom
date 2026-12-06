@@ -141,7 +141,7 @@ def lamp_table(heads, fn, n):
     return {"heads": heads, "rows": [[word(x) for x in b] + [word(fn(*b))] for b in itertools.product([0, 1], repeat=n)]}
 
 def power_level(n, fname, title, concept, brief, hint, inputs, outputs, moments, goal, tools, stars, new, blocks, wires, options=None,
-                pack="power", require=None, table=None):
+                pack="power", require=None, table=None, note=None, sums=None):
     opts = {}
     if "bulb" in tools:
         opts["bulb"] = outputs
@@ -152,13 +152,15 @@ def power_level(n, fname, title, concept, brief, hint, inputs, outputs, moments,
     if options:
         opts.update(options)
     write(pack, fname, {
-        "id": n, "pack": pack, "title": title, "concept": concept, "brief": brief, **({"table": table} if table else {}), "hint": hint,
+        "id": n, "pack": pack, "title": title, "concept": concept, "brief": brief, **({"table": table} if table else {}),
+        **({"sums": sums} if sums else {}), "hint": hint,
         "battery": 6, "inputs": inputs, "outputs": outputs, "source": moments, "goal": goal,
-        "tools": tools, "options": opts, **({"require": require} if require else {}), "stars": stars, "new_blocks": new,
+        "tools": tools, "options": opts, **({"require": require} if require else {}),
+        **({"shortcut_note": note} if note else {}), "stars": stars, "new_blocks": new,
         "solution": {"blocks": blocks, "wires": wires}})
 
 power_level(1, "01_first_light.json", "First Light", "A complete loop",
-  "Welcome to Electronics. The INPUT socket is the battery's + side and the GOAL socket is its − side. Current only flows around a complete loop (engineers say the circuit has continuity): out of +, through the parts, and back into −. Make a loop through the {bulb} to light it. The tags on the wires show volts: how hard the battery pushes. The tag on each part shows its resistance in ohms (Ω).",
+  "Welcome to Electronics. The INPUT socket is the battery's + side and the GOAL socket is its − side. Current only flows around a complete loop (engineers say the circuit has continuity): out of +, through the parts, and back into −. Make a loop through the {bulb} to light it. Think of water in pipes. The tags on the wires show volts: the pressure the battery pushes with. The tag on each part shows its resistance in ohms (Ω): how narrow a pipe it is.",
   "+ into the {bulb}, and the bulb out to −.",
   [], ["L1"], ["1"], ["L"], {"bulb": 1}, [1, 1], ["bulb"],
   [blk("b1", "bulb", "L1", -58, 180)],
@@ -172,21 +174,21 @@ power_level(2, "02_switch_on.json", "Switch On", "Opening and closing a loop",
   [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0]])
 
 power_level(3, "03_dimmer.json", "Dimmer", "Ohm's law: amps = volts ÷ ohms",
-  "The bulb alone is 6 Ω, so the battery's 6 volts push 1 amp (1000 mA) through it: fully lit. Add a {resistor} to the same loop and there are more ohms to push through, so less current flows and the bulb only glows. Amps = volts ÷ ohms. Make the bulb dim.",
+  "Current, measured in amps, is how much flows: the litres a second in the pipe. Ohm's law gives it: amps = volts ÷ ohms. The bulb alone is 6 Ω, so the battery's 6 volts push 6 ÷ 6 = 1 amp (1000 mA) through it: fully lit. Add a 6 Ω {resistor} to the same loop and the pipe is narrower: 12 Ω in all, so only 6 ÷ 12 = 0.5 A flows and the bulb just glows. Make the bulb dim.",
   "+ to the {resistor}, the resistor to the {bulb}, the bulb to −.",
   [], ["L1"], ["1"], ["D"], {"bulb": 1, "resistor": 1}, [2, 2], ["resistor"],
   [blk("b1", "resistor", "r=6", -58, 110), blk("b2", "bulb", "L1", -58, 260)],
   [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0]])
 
 power_level(4, "04_in_a_row.json", "In a Row", "Series circuits",
-  "Two bulbs one after the other are in series. The same current goes through both, and they share the battery's 6 volts: 3 volts each. Watch the volts drop along the wires. Both bulbs glow dimly. Tap a bulb to name it L1 or L2.",
+  "Two bulbs one after the other are in series. The same current goes through both, and they share the battery's 6 volts: 3 volts each. Ohm's law turned round gives the volts across a part: volts = amps × ohms. Here 0.5 A × 6 Ω = 3 V for each bulb. Watch the volts drop along the wires. Both bulbs glow dimly. Tap a bulb to name it L1 or L2.",
   "+ to {bulb} L1, L1 to {bulb} L2, L2 to −.",
   [], ["L1", "L2"], ["1"], [["D", "D"]], {"bulb": 2}, [2, 2], [],
   [blk("b1", "bulb", "L1", -58, 110), blk("b2", "bulb", "L2", -58, 260)],
   [["src", 0, "b1", 0], ["b1", 0, "b2", 0], ["b2", 0, "goal", 0]])
 
 power_level(5, "05_side_by_side.json", "Side by Side", "Parallel circuits",
-  "Give each bulb its own path from + to − and they are in parallel. Each gets the full 6 volts, so both shine brightly. The battery works twice as hard: the top strip shows it giving 2 A instead of 1 A. Power is volts × amps, measured in watts, so 6 V × 2 A = 12 W. In circuits a socket can take several wires: drag a second wire from the same socket to branch.",
+  "Give each bulb its own path from + to − and they are in parallel. Each gets the full 6 volts, so both shine brightly. The battery works twice as hard: the top strip shows it giving 2 A instead of 1 A. Power, measured in watts, is how fast energy is used: pressure × flow, or watts = volts × amps. Each bulb takes 6 V × 1 A = 6 W, and the battery gives 6 V × 2 A = 12 W. A phone charger marked 5 V, 2 A is a 10 W charger. In circuits a socket can take several wires: drag a second wire from the same socket to branch.",
   "Two wires from +, one to each {bulb}. Both bulbs to −.",
   [], ["L1", "L2"], ["1"], [["L", "L"]], {"bulb": 2}, [2, 2], [],
   [blk("b1", "bulb", "L1", -160, 180), blk("b2", "bulb", "L2", 60, 180)],
@@ -257,7 +259,7 @@ power_level(12, "12_changeover.json", "Changeover", "One switch, two outcomes",
    ["src", 0, "b3", 1], ["b3", 1, "b4", 0], ["b4", 0, "goal", 0]])
 
 power_level(13, "13_no_moving_parts.json", "No Moving Parts", "The transistor",
-  "A relay is a switch worked by a magnet. A {transistor} is a switch worked by voltage alone, with nothing that moves. It has three sockets: gate, in and out. While the gate is joined to +, current can flow from 'in' to 'out'. The gate takes no current of its own. Let switch A work the gate, and let the transistor switch the lamp.",
+  "A relay is a switch worked by a magnet, and its coil needs current for as long as it is on. A {transistor} is a switch worked by voltage alone, with nothing that moves. It has three sockets: gate, in and out. The gate is insulated from the rest and only senses voltage: while the voltage on it is high, current can flow from 'in' to 'out'. No current flows into the gate, apart from a brief trickle while it charges up each time it switches. That is why a chip uses most of its power when its transistors are switching, and why a phone warms up when it is working hard. Let switch A work the gate, and let the transistor switch the lamp.",
   "The signal: + to {switch} A, and A to the {transistor}'s gate. The lamp's loop: + to the transistor's 'in', its 'out' to the {led}, and the LED to −.",
   ["A"], ["L1"], ["0", "1", "0", "1"], ["X", "L", "X", "L"], {"led": 1, "switch": 1, "transistor": 1}, [3, 3], ["transistor"],
   [blk("b1", "switch", "sw=A", -220, 80), blk("b2", "transistor", "", -58, 210), blk("b3", "led", "L1", -20, 350)],
@@ -288,11 +290,11 @@ SW2 = {"switch": ["sw=A", "sw=B"]}
 A_COIL = [["src", 0, "s1", 0], ["s1", 0, "r1", 0], ["r1", 0, "goal", 0]]
 B_COIL = [["src", 0, "s2", 0], ["s2", 0, "r2", 0], ["r2", 0, "goal", 0]]
 
-def relay_level(n, fname, title, concept, brief, hint, inputs, fn, tools, stars, blocks, wires, require=None, options=None, new=None):
+def relay_level(n, fname, title, concept, brief, hint, inputs, fn, tools, stars, blocks, wires, require=None, options=None, new=None, note=None, sums=None):
     k = len(inputs)
     rows = table(k) if k > 1 else ["0", "1"]
     power_level(n, fname, title, concept, brief, hint, inputs, ["Q"], rows, lamp(fn, k), tools, stars, new or [], blocks, wires,
-                options, pack="relay", require=require, table=tt(inputs + ["Q"], fn, k))
+                options, pack="relay", require=require, table=tt(inputs + ["Q"], fn, k), note=note, sums=sums)
 
 relay_level(1, "01_relay_not.json", "NOT from a Relay", "The first gate",
   "Digital circuits use high and low voltage to stand for 1 and 0. From here on, read a wire's voltage tag as a number: near the battery's 6 V is a 1, near 0 V is a 0. A gate is a circuit whose output is worked out from its inputs. You built the first one already: with a normally closed (NC) {relay}, lamp Q is on when A is off. The table shows what Q must do. That is a NOT gate, made from one relay.",
@@ -338,16 +340,17 @@ relay_level(5, "05_relay_nor.json", "NOR from Relays", "Neither",
   require={"relay": 2}, options=SW2)
 
 relay_level(6, "06_pull_up.json", "Transistor NOT", "The pull-up",
-  "A {transistor} can only close a path, so how can it turn a lamp off? With a pull-up. Feed lamp Q from + through a 2 Ω {resistor}. A resistor only drops volts in step with the current through it: volts = amps × ohms. The lamp is 6 Ω, as in Dimmer, so the loop is 8 Ω and 0.75 A flows. The resistor drops 0.75 × 2 = 1.5 V, which leaves Q's wire at 4.5 V: lit. Now let the transistor join that same wire straight to −. When A switches the transistor on, the current takes that easy way down: 3 A flows, the resistor drops all 6 V, and nothing is left for the lamp. Engineers call the resistor a pull-up, because it holds the wire high until something pulls it low. It is also what stops this being a short circuit. This is how the first transistor chips made a NOT gate.",
+  "A {transistor} can only close a path, so how can it turn a lamp off? First power lamp Q: + to the lamp via a {resistor}, and the lamp to −. A plain wire in place of the resistor would work, but then the transistor could never turn the lamp off: joining + straight to − is just a short circuit, because the transistor passes it straight through like a switch. Then add a second path, from the resistor to − via the transistor. When A switches it on, the wire under the resistor drops to 0 V and the current bypasses the lamp. Engineers call it a pull-up resistor, because it pulls the wire's voltage up towards the 6 V of +, and they say the transistor pulls it down to 0 V. This is how the first transistor chips made a NOT gate.",
   "+ to the {resistor} (2 Ω), and the resistor to {bulb} Q, Q to −. From the resistor's bottom socket, a second wire into the {transistor}'s 'in', and its 'out' to −. Gate: + to {switch} A, A to the gate.",
   ["A"], lambda a: 1 - a, {"bulb": 1, "switch": 1, "transistor": 1, "resistor": 1}, [4, 4],
   [blk("s1", "switch", "sw=A", -300, 90), blk("res", "resistor", "r=2", 40, 90), blk("t1", "transistor", "", -150, 240), blk("q", "bulb", "Q", 120, 300)],
   [["src", 0, "s1", 0], ["s1", 0, "t1", 0], ["src", 0, "res", 0], ["res", 0, "q", 0], ["q", 0, "goal", 0],
    ["res", 0, "t1", 1], ["t1", 0, "goal", 0]],
-  require={"transistor": 1}, options={"resistor": ["r=2", "r=6"]})
+  require={"transistor": 1}, options={"resistor": ["r=2", "r=6"]},
+  sums="The sums. A 2 Ω resistor gives the battery's 6 V something to drop across. With A off, the lamp is 6 Ω, so 6 V ÷ 8 Ω = 0.75 A flows, the resistor drops 0.75 × 2 = 1.5 V, and Q's wire carries the remaining 4.5 V: lit. With A on, the resistor takes the whole 6 V: 6 ÷ 2 = 3 A.")
 
 relay_level(7, "07_transistor_nand.json", "Transistor NAND", "The gate inside every chip",
-  "Put two transistors one after the other under a pull-up, and the lamp's wire is only pulled down to − when A and B are both on. That is a NAND gate, and it is the most important circuit in this game: every other gate, and so every computer, can be built from NANDs alone.",
+  "Put two transistors one after the other between the lamp's wire and −, under the same pull-up resistor as before. Only when A and B are both on do they make a path: the wire is pulled down to 0 V, the current bypasses the lamp and it goes dark. Otherwise the resistor holds the wire up at 4.5 V and the lamp stays lit. That is a NAND gate, and it is the most important circuit in this game: every other gate, and so every computer, can be built from NANDs alone.",
   "+ to the {resistor} (2 Ω) to {bulb} Q to −. From the resistor's bottom socket into the first {transistor}'s 'in', its 'out' into the second one's 'in', and that 'out' to −. {switch} A works the first gate and B the second.",
   ["A", "B"], lambda a, b: 1 - (a & b), {"bulb": 1, "switch": 2, "transistor": 2, "resistor": 1}, [6, 6],
   [blk("s1", "switch", "sw=A", -360, 60), blk("s2", "switch", "sw=B", -360, 220), blk("res", "resistor", "r=2", 60, 60),
@@ -357,14 +360,18 @@ relay_level(7, "07_transistor_nand.json", "Transistor NAND", "The gate inside ev
   require={"transistor": 2}, options={"switch": ["sw=A", "sw=B"], "resistor": ["r=2", "r=6"]})
 
 relay_level(8, "08_relay_xor.json", "XOR from Relays", "One or the other, not both",
-  "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path to the lamp for each. The plain way uses four relays: each path has two relay switch sides in a row, one normally open (NO) and one normally closed (NC). There is a neater way with only two relays, and it earns three stars. Early computers were rooms full of relays wired like this.",
-  "The plain way: {switch} A works two {relay} coils, and so does B. Path 1: + through an NO relay of A, then an NC relay of B, to {bulb} Q. Path 2: + through an NC relay of A, then an NO relay of B, to Q. Q to −. The neat way: a switch can feed more than its coil. Let A's own output be path 1, passing through B's NC relay to Q, and B's output be path 2, passing through A's NC relay.",
-  ["A", "B"], lambda a, b: a ^ b, {"bulb": 1, "switch": 2, "relay": 4}, [5, 7],
-  [blk("sa", "switch", "sw=A", -360, 60), blk("sb", "switch", "sw=B", 200, 60),
-   blk("ra", "relay", "relay=NC", -450, 230), blk("rb", "relay", "relay=NC", 110, 230), blk("q", "bulb", "Q", -140, 400)],
-  [["src", 0, "sa", 0], ["sa", 0, "ra", 0], ["ra", 0, "goal", 0], ["sa", 0, "rb", 1], ["rb", 1, "q", 0],
-   ["src", 0, "sb", 0], ["sb", 0, "rb", 0], ["rb", 0, "goal", 0], ["sb", 0, "ra", 1], ["ra", 1, "q", 0], ["q", 0, "goal", 0]],
-  options=SW2)
+  "XOR gives 1 when A and B are different. There are two ways for that to happen: A on with B off, or A off with B on. Build one path to the lamp for each. Each path has two relay switch sides in a row, one normally open (NO) and one normally closed (NC), so it takes four relays: two worked by A and two by B. Early computers were rooms full of relays wired like this.",
+  "{switch} A works two {relay} coils, and so does B. Path 1: + through an NO relay of A, then an NC relay of B, to {bulb} Q. Path 2: + through an NC relay of A, then an NO relay of B, to Q. Q to −.",
+  ["A", "B"], lambda a, b: a ^ b, {"bulb": 1, "switch": 2, "relay": 4}, [7, 8],
+  [blk("sa", "switch", "sw=A", -420, 50), blk("sb", "switch", "sw=B", 240, 50),
+   blk("a1", "relay", "relay=NO", -470, 210), blk("a2", "relay", "relay=NC", -250, 210),
+   blk("b1", "relay", "relay=NC", 70, 210), blk("b2", "relay", "relay=NO", 290, 210), blk("q", "bulb", "Q", -90, 420)],
+  [["src", 0, "sa", 0], ["sa", 0, "a1", 0], ["sa", 0, "a2", 0], ["a1", 0, "goal", 0], ["a2", 0, "goal", 0],
+   ["src", 0, "sb", 0], ["sb", 0, "b1", 0], ["sb", 0, "b2", 0], ["b1", 0, "goal", 0], ["b2", 0, "goal", 0],
+   ["src", 0, "a1", 1], ["a1", 1, "b1", 1], ["b1", 1, "q", 0],
+   ["src", 0, "a2", 1], ["a2", 1, "b2", 1], ["b2", 1, "q", 0], ["q", 0, "goal", 0]],
+  require={"relay": 1}, options=SW2,
+  note="Here a switch does two jobs: it works a coil and it also carries the lamp's current. Inside a computer A and B are voltages arriving from other gates, and a voltage can only work a coil. Rebuild it so each switch only works relay coils: two for A and two for B.")
 
 # ---------------------------------------------------------------- Number Mill
 def bits(v, n):
@@ -479,12 +486,13 @@ def sub2(a1, a0, b1, b0):
 
 mill_level(6, "06_take_away.json", "Take Away", "Subtracting with an adder",
   "A computer has no separate machine for subtracting. It uses its adder and some {not} gates. One way: flip the bits of A, add B, then flip the answer. Flipping a 2-bit word turns A into 3 − A, so the adder makes 3 − A + B, and flipping that gives back A − B. When B is bigger than A the answer wraps round below zero: 1 − 2 gives 11, which is two's complement for −1.",
-  "The way in the card: a {not} on A1 and on A0. Add them to B with a {ha} for the right-hand column and an {add} for the left, as in Two Columns. Then a {not} on each S on its way to D1 and D0. Leave the last Co unwired. That takes six. Three stars need four: flip only A0 before the {ha}. Its C is then 1 exactly when the column has to borrow (A0 is 0 and B0 is 1), so send C to the {add}'s Ci with A1 and B1 unflipped. Only the {ha}'s S still needs flipping.",
+  "The way in the card: a {not} on A1 and on A0. Add them to B with a {ha} for the right-hand column and an {add} for the left, as in Two Columns. Then a {not} on each S on its way to D1 and D0. Leave the last Co unwired.",
   ["A1", "A0", "B1", "B0"], ["D1", "D0"], RS, sub2,
-  {"not": 4, "ha": 1, "add": 1}, [4, 6], [],
-  [blk("b1", "not", "", -60, 50), blk("b2", "ha", "", 120, 160), blk("b3", "not", "", 240, 330), blk("b4", "add", "", -220, 280)],
-  [["src", 1, "b1", 0], ["b1", 0, "b2", 0], ["src", 3, "b2", 1], ["b2", 1, "b3", 0], ["b3", 0, "goal", 1],
-   ["src", 0, "b4", 0], ["src", 2, "b4", 1], ["b2", 0, "b4", 2], ["b4", 1, "goal", 0]],
+  {"not": 4, "ha": 1, "add": 1}, [6, 7], [],
+  [blk("b1", "not", "", -60, 40), blk("b5", "not", "", -260, 40), blk("b2", "ha", "", 120, 150), blk("b4", "add", "", -220, 190),
+   blk("b3", "not", "", 240, 340), blk("b6", "not", "", -160, 360)],
+  [["src", 1, "b1", 0], ["src", 0, "b5", 0], ["b1", 0, "b2", 0], ["src", 3, "b2", 1], ["b2", 1, "b3", 0], ["b3", 0, "goal", 1],
+   ["b5", 0, "b4", 0], ["src", 2, "b4", 1], ["b2", 0, "b4", 2], ["b4", 1, "b6", 0], ["b6", 0, "goal", 0]],
   table={**mill_table(["A1", "A0", "B1", "B0", "D1", "D0"], 2, RS, sub2, "A − B", lambda a1, a0, b1, b0: "%d − %d = %s" % (num(a1, a0), num(b1, b0), sgn(num(a1, a0) - num(b1, b0)))),
          "caption": "D is the answer. When B is bigger than A, read 11 as −1 and 10 as −2. A 2-bit word can't tell 2 from −2, or 1 from −3: it keeps only the last two bits."})
 
