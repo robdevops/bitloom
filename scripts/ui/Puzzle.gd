@@ -356,7 +356,7 @@ func _on_finished() -> void:
 		var n := graph.scored_blocks().size()
 		var stars := level.star_rating(n)
 		Game.set_stars(index, stars)
-		Sfx.play("win")
+		# no fanfare here: the stars ring out on the card
 		stage.confetti()
 		_set_state("won")
 		_show_win_banner(stars, n)

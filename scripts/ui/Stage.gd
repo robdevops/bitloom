@@ -1026,7 +1026,8 @@ func _draw() -> void:
 			if is_hot:
 				draw_polyline(pts, Color(Art.BEADS["on"], clampf(0.08 + amps * 0.12, 0.0, 0.3)), 16.0, true)
 			# in a short circuit only the path the short runs along turns red
-			var shorted: bool = power_view.get("short", false) and runner != null
+			# (during a run, and when peeking at a step that shorts)
+			var shorted: bool = power_view.get("short", false) and (runner != null or peek >= 0)
 			if shorted and power_view.has("short_wires"):
 				shorted = i in (power_view["short_wires"] as Array)
 			col = Art.BAD if shorted else Art.WIRE

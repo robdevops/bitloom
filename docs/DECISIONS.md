@@ -139,3 +139,5 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **Sums go under the truth table.** A card can carry a `sums` paragraph below its table, so the idea reads first and the arithmetic second. Transistor NOT uses it.
 - **Cards reopen until solved.** A puzzle opens its ? card on every visit until it has stars, not only the first time.
 - **Tapped pieces land in open space.** A piece tapped on the toolbar goes to the half of the board (left or right) holding fewer pieces, at the spot furthest from other pieces and that half's edges.
+- **No fanfare before the stars.** The win arpeggio is gone; the star notes on the card are the win sound.
+- **A shorted path is red in peek too**, not only during a run.

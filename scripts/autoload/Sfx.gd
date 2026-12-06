@@ -81,12 +81,6 @@ func _build() -> void:
 	# the stars: a three-note marimba jingle, do mi so, one note per star
 	for k in STAR_NOTES.size():
 		_add("star_%d" % (k + 1), _marimba(STAR_NOTES[k], 0.42))
-	var win := PackedFloat32Array()
-	var notes := [523.25, 659.25, 783.99, 1046.5]
-	for k in notes.size():
-		var n: float = notes[k]
-		win = _mix(win, _mix(_tone(n, n, 0.42, "tri", 0.30), _tone(n * 2.0, n * 2.0, 0.25, "sine", 0.10), 0.0), k * 0.09)
-	_add("win", win)
 	# the badly played recorder, three notes in a row, for the "It works,
 	# but..." card: right output, wrong idea
 	var almost := PackedFloat32Array()
