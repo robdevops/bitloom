@@ -815,6 +815,16 @@ func _ready() -> void:
 	main.current.show_pack("mill")
 	await _wait(0.5)
 	await _shot("29o_mill_levels")
+	# the Number Mill intro card carries a binary/decimal table
+	Game._intros.erase("mill")
+	main.show_puzzle(nm0)
+	await _wait(1.0)
+	var mill_intro = main.current._intro
+	print("CHECK Number Mill intro shows the bits table: ", mill_intro != null and mill_intro.find_children("*", "", true, false).any(func(n): return n.get("heads") is Array and (n.get("heads") as Array).size() == 9 and n.get("heads")[0] == "number"))
+	await _shot("29o2_mill_intro")
+	if mill_intro != null:
+		mill_intro.close()
+	await _wait(0.4)
 	main.show_puzzle(nm0 + 1)
 	await _wait(0.8)
 	pp = main.current

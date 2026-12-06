@@ -141,3 +141,4 @@ The findings and fixes are in `docs/REVIEW.md`. Choices made while fixing:
 - **Tapped pieces land in open space.** A piece tapped on the toolbar goes to the half of the board (left or right) holding fewer pieces, at the spot furthest from other pieces and that half's edges.
 - **No fanfare before the stars.** The win arpeggio is gone; the star notes on the card are the win sound.
 - **A shorted path is red in peek too**, not only during a run.
+- **Number Mill intro.** Names the Integrated Circuit (IC) chip and the Arithmetic Logic Unit (ALU) in full, and shows the numbers 0 to 7 with their bits. Intro cards now scale down to fit a short screen.

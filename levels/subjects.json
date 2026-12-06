@@ -63,14 +63,43 @@
     "first": "res://levels/mill/01_place_value.json",
     "title": "Number Mill",
     "tagline": "How a computer does sums",
-    "doing": "You're building a computer's arithmetic. A row of bits is a number, and the adders you made in Logic Gates come back as chips: one component each. Chain them and you can add, count, subtract and compare.",
-    "used_for": "Every sum a computer does: the score going up, the price with tax, the next frame of a video. The circuit you finish with is a small version of the ALU, the calculating heart of every processor.",
+    "doing": "You're building a computer's arithmetic. A row of bits is a number, and the adders you made in the previous section come back as single components: Integrated Circuit (IC) chips. Chain them and you can add, count, subtract and compare.",
+    "used_for": "Every sum a computer does: the score going up, the price with tax, the next frame of a video. The circuit you finish with is a small version of the Arithmetic Logic Unit (ALU), the calculating heart of every processor.",
     "how": "Bits are numbered from the right: A0 is worth 1, A1 is worth 2, A2 is worth 4. Each row on the INPUT strip is a sum to try. A chip is locked until you've solved the puzzle where you build it.",
     "learn": [
       "ha",
       "add"
     ],
-    "layer": "The layer above gates: gates packed into chips that work on whole numbers."
+    "layer": "The layer above gates: gates packed into chips that work on whole numbers.",
+    "table": {
+      "heads": [
+        "number",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "rows": [
+        [
+          "A2 A1 A0",
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      ],
+      "outs": [
+        0
+      ]
+    }
   },
   {
     "id": "memory",

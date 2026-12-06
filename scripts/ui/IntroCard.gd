@@ -57,6 +57,14 @@ func _ready() -> void:
 	_part(vb, "WHAT YOU'RE DOING", str(subject.get("doing", "")))
 	_part(vb, "WHAT IT'S USED FOR", str(subject.get("used_for", "")))
 	_part(vb, "HOW IT WORKS", str(subject.get("how", "")))
+	var table: Dictionary = subject.get("table", {})
+	if not table.is_empty():
+		var tt := Puzzle._TruthTable.new()
+		tt.heads = table.get("heads", [])
+		tt.rows = table.get("rows", [])
+		for o in table.get("outs", []):
+			tt.outs.append(int(o))
+		vb.add_child(tt)
 	var learn: Array = subject.get("learn", [])
 	if not learn.is_empty():
 		var chips := ""
@@ -82,10 +90,17 @@ func _ready() -> void:
 	modulate.a = 0.0
 	_card.offset_transform_enabled = true
 	_card.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
-	_card.offset_transform_scale = Vector2(0.9, 0.9)
+	# a long card is scaled down to fit the screen, never cut off
+	var need := _card.get_combined_minimum_size()
+	var fit := minf(1.0, minf((size.y - 24.0) / maxf(need.y, 1.0), (size.x - 24.0) / maxf(need.x, 1.0)))
+	if fit < 1.0:
+		# an over-tall card sits with its top at the screen's top edge: scale it
+		# about a point that leaves an even margin above and below
+		_card.offset_transform_pivot_ratio = Vector2(0.5, clampf(12.0 / maxf((1.0 - fit) * need.y, 1.0), 0.0, 0.5))
+	_card.offset_transform_scale = Vector2(0.9, 0.9) * fit
 	var tw := create_tween().set_parallel()
 	tw.tween_property(self, "modulate:a", 1.0, 0.2)
-	tw.tween_property(_card, "offset_transform_scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_card, "offset_transform_scale", Vector2.ONE * fit, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.play("tick")
 
 
