@@ -342,30 +342,54 @@ func add_block(type: String, stage_pos: Vector2) -> void:
 	edited.emit()
 
 
-## Tap on a toolbar button: find a free spot near the middle of the board.
+## Tap on a toolbar button: the piece is placed for the player (see auto_place).
 func add_block_auto(type: String) -> void:
+	add_block(type, auto_place(type))
+
+
+## Where a piece tapped on the toolbar lands: on the half of the board (left
+## or right of the middle) that holds fewer pieces, at the spot in that half
+## furthest from every other piece and from the half's edges, which is the
+## middle of its largest open space.
+func auto_place(type: String) -> Vector2:
 	var sz := BlockNode.size_for(type)
-	var best := Vector2.ZERO
-	var found := false
-	var cols := [0, -1, 1, -2, 2, -3, 3]
-	for row in 4:
-		for c in cols:
-			var p := _clamp_pos(Vector2(size.x * 0.5 - sz.x * 0.5 + c * (sz.x + 30), STRIP_H + 24 + row * (sz.y + 30)), sz)
-			var r := Rect2(p, sz).grow(16)
-			var free := true
+	var mid := size.x * 0.5
+	var left := 0
+	var right := 0
+	for n in nodes.values():
+		if n.position.x + n.size.x * 0.5 < mid:
+			left += 1
+		else:
+			right += 1
+	var lo := _clamp_pos(Vector2.ZERO, sz)
+	var hi := _clamp_pos(size, sz)
+	var x0 := lo.x
+	var x1 := hi.x
+	# a half must be wide enough to hold the piece; a narrow phone board is one space
+	if mid - 12.0 - sz.x >= lo.x:
+		if left <= right:
+			x1 = mid - 12.0 - sz.x
+		else:
+			x0 = mid + 12.0
+	var best := Vector2((x0 + x1) * 0.5, (lo.y + hi.y) * 0.5)
+	var best_room := -INF
+	var y := lo.y
+	while y <= hi.y:
+		var x := x0
+		while x <= x1:
+			var r := Rect2(Vector2(x, y), sz)
+			var room := minf(minf(x - x0, x1 - x), minf(y - lo.y, hi.y - y)) + 40.0
 			for n in nodes.values():
-				if Rect2(n.position, n.size).intersects(r):
-					free = false
-					break
-			if free:
-				best = p
-				found = true
-				break
-		if found:
-			break
-	if not found:
-		best = Vector2(size.x * 0.5 - sz.x * 0.5, size.y * 0.5 - sz.y * 0.5)
-	add_block(type, best)
+				var o := Rect2(n.position, n.size)
+				var dx := maxf(maxf(o.position.x - r.end.x, r.position.x - o.end.x), 0.0)
+				var dy := maxf(maxf(o.position.y - r.end.y, r.position.y - o.end.y), 0.0)
+				room = minf(room, -1.0 if r.intersects(o) else Vector2(dx, dy).length())
+			if room > best_room:
+				best_room = room
+				best = Vector2(x, y)
+			x += SNAP * 2.0
+		y += SNAP * 2.0
+	return _snap(best, sz)
 
 
 func delete_block(id: String) -> void:
@@ -1145,8 +1169,8 @@ func _draw_power_tags(ci: CanvasItem) -> void:
 			continue
 		_tag(ci, p + Vector2(10, 0), "%s V · %s" % [_num(v), _amps(a)], Art.BEADS["on"] if v > 0.05 else Art.MUTED, -1)
 	if not power_view.is_empty() and not (short and wire_v.has(NAN) and not wire_v.any(func(x): return not is_nan(x))):
-		_tag(ci, src_port() + Vector2(34, 13), "%s V" % _num(level.battery), Art.BAD.lightened(0.2), -1)
-		_tag(ci, goal_port() + Vector2(34, -13), "0 V", Art.BEADS["blue"].lightened(0.3), -1)
+		_tag(ci, src_port() + Vector2(20, 13), "%s V" % _num(level.battery), Art.BAD.lightened(0.2), -1)
+		_tag(ci, goal_port() + Vector2(20, -13), "0 V", Art.BEADS["blue"].lightened(0.3), -1)
 	var term_v: Dictionary = power_view.get("term_v", {})
 	var amps: Dictionary = power_view.get("amps", {})
 	var coil: Dictionary = power_view.get("coil", {})
@@ -1255,6 +1279,15 @@ func _draw_port(ci: CanvasItem, p: Vector2, connected: bool, hl: bool, is_input:
 		ci.draw_arc(p, r, 0, TAU, 24, Art.MUTED if is_input else Art.ACCENT, 2.0, true)
 
 
+## A battery socket drawn as the terminal itself: a red + or a black -.
+func _draw_terminal_port(ci: CanvasItem, p: Vector2, hl: bool, plus: bool) -> void:
+	var r := PORT_R * (1.5 if hl else 1.25)
+	ci.draw_circle(p, r + 4, Color(0, 0, 0, 0.45), true, -1.0, true)
+	Art.draw_terminal(ci, p, r, plus)
+	if hl:
+		ci.draw_arc(p, r + 3, 0, TAU, 32, Art.ACCENT, 2.0, true)
+
+
 func _draw_overlay() -> void:
 	var ci := _overlay
 	var hp: Dictionary = _hover_port if _hover_port != null else {}
@@ -1263,27 +1296,31 @@ func _draw_overlay() -> void:
 		var srcp := src_port(j)
 		if _src_pulse > 0.0:
 			ci.draw_circle(srcp, PORT_R + 10 * _src_pulse, Color(Art.ACCENT, 0.3 * _src_pulse), true, -1.0, true)
-		_draw_port(ci, srcp, graph.wire_from(CircuitGraph.SRC, j) >= 0, hp.get("id", "") == CircuitGraph.SRC and hp.get("idx", -1) == j, false)
+		var src_hl: bool = hp.get("id", "") == CircuitGraph.SRC and hp.get("idx", -1) == j
+		if level.is_power():
+			_draw_terminal_port(ci, srcp, src_hl, true)
+		else:
+			_draw_port(ci, srcp, graph.wire_from(CircuitGraph.SRC, j) >= 0, src_hl, false)
 		var name := ""
 		if level.is_power():
 			name = "+"
 		elif (graph.n_src > 1 or level.is_memory()) and j < level.inputs.size():
 			name = level.inputs[j]
-		if name == "+":
-			Art.draw_terminal(ci, srcp + Vector2(25, 8), 9.0, true)
-		elif name != "":
+		if name != "" and name != "+":
 			Art.text(ci, srcp + Vector2(16, 13), name, 13, Art.ACCENT, -1, Art.bold())
 	for j in graph.n_goal:
 		var gp := goal_port(j)
-		_draw_port(ci, gp, graph.wire_to(CircuitGraph.GOAL, j) >= 0, hp.get("id", "") == CircuitGraph.GOAL and hp.get("idx", -1) == j, true)
+		var goal_hl: bool = hp.get("id", "") == CircuitGraph.GOAL and hp.get("idx", -1) == j
+		if level.is_power():
+			_draw_terminal_port(ci, gp, goal_hl, false)
+		else:
+			_draw_port(ci, gp, graph.wire_to(CircuitGraph.GOAL, j) >= 0, goal_hl, true)
 		var name := ""
 		if level.is_power():
 			name = "\u2212"
 		elif (graph.n_goal > 1 or level.is_memory()) and j < level.outputs.size():
 			name = level.outputs[j]
-		if level.is_power():
-			Art.draw_terminal(ci, gp + Vector2(25, -8), 9.0, false)
-		elif name != "":
+		if name != "" and not level.is_power():
 			Art.text(ci, gp + Vector2(16, -13), name, 13, Art.GOLD, -1, Art.bold())
 	if level.is_power():
 		_draw_power_tags(ci)

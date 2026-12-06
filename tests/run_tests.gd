@@ -934,6 +934,21 @@ func _test_stage() -> void:
 	sw.add_block_auto("switch")
 	var sids: Array = sw.graph.user_blocks()
 	_check(sw.graph.blocks[sids[0]]["param"] == "sw=A" and sw.graph.blocks[sids[1]]["param"] == "sw=B", "switches: the second one dropped in is B")
+	# tapped pieces land on the emptier half, clear of each other
+	var half_w: float = sw.size.x * 0.5
+	var c0: float = sw.nodes[sids[0]].position.x + sw.nodes[sids[0]].size.x * 0.5
+	var c1: float = sw.nodes[sids[1]].position.x + sw.nodes[sids[1]].size.x * 0.5
+	_check((c0 < half_w) != (c1 < half_w), "auto-place: the second piece goes to the other half of the board")
+	sw.add_block_auto("bulb")
+	sw.add_block_auto("bulb")
+	var clear := true
+	var all_ids: Array = sw.graph.user_blocks()
+	for i in all_ids.size():
+		for j in i:
+			var ra := Rect2(sw.nodes[all_ids[i]].position, sw.nodes[all_ids[i]].size)
+			if ra.grow(8).intersects(Rect2(sw.nodes[all_ids[j]].position, sw.nodes[all_ids[j]].size)):
+				clear = false
+	_check(clear, "auto-place: four pieces dropped in do not touch")
 	sw._cycle_param(sids[0])
 	_check(sw.graph.blocks[sids[0]]["param"] == "sw=B" and sw.graph.blocks[sids[1]]["param"] == "sw=A", "switches: changing A to B swaps the other to A")
 	sw.queue_free()
